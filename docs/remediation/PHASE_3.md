@@ -41,9 +41,11 @@ The existing [staging alias](https://deartomorrow.site/) returned an anonymous 3
 
 On 28 November 2026, Supabase Auth logged one successful signup at 14:19:15 UTC and two requests for the same address rejected by its per-address email cooldown. Resend recorded delivery. The delivered link pointed first to the Supabase verification endpoint and specified the staging origin as its return address. The Auth record was still unconfirmed when inspected. The protected Preview at `7f4e22d` blocked anonymous callback access with Vercel Authentication, and the approved Chrome session reached the application callback.
 
-The hosted confirmation template used the default verification link. The template was updated to send the configured application callback the token hash and email verification type, and the change persisted after a dashboard reload. The signup form now prevents repeated submissions while a request is pending and shows where to look for an already dispatched confirmation message. Real confirmation from a fresh message, password recovery and Google consent remain open.
+The hosted confirmation template used the default verification link. The template was updated to send the configured application callback the token hash and email verification type, and the change persisted after a dashboard reload. The signup form now prevents repeated submissions while a request is pending and shows where to look for an already dispatched confirmation message.
 
-Later on 28 November, the protected Preview at `187c422` returned HTTP 409 for two signup submissions. Vercel reported an unrecognized Server Action on both requests. Supabase recorded zero new accounts, confirmation sends or confirmation audit events during the failure window. Production builds of `7f4e22d` and `187c422` both handled a fresh form. Sending the previous build’s signup action identifier to the newer build reproduced the 409 and error page. Signup now uses a stable same-origin POST endpoint with the existing Supabase rate limits. Hosted registration and inbox confirmation remain open.
+Later on 28 November, the protected Preview at `187c422` returned HTTP 409 for two signup submissions. Vercel reported an unrecognized Server Action on both requests. Supabase recorded zero new accounts, confirmation sends or confirmation audit events during the failure window. Production builds of `7f4e22d` and `187c422` both handled a fresh form. Sending the previous build’s signup action identifier to the newer build reproduced the 409 and error page. Signup now uses a stable same-origin POST endpoint with the existing Supabase rate limits.
+
+On 29 November, the protected Preview at `23a844b` logged one registration POST to `/signup/submit` with HTTP 303 at 02:09:52 PKT. Supabase recorded one signup and confirmation dispatch to the exact Preview callback. The browser opened `/auth/confirm` at 02:10:23 PKT, and Supabase accepted verification with HTTP 200, marked the email confirmed and recorded the sign-in. The user reached `/welcome` and authenticated `/my-space` on the same Preview. The fresh message's link was used successfully. The test window contained zero duplicate signup POSTs, HTTP 409s, Auth email rate-limit events or generated-link requests. Password recovery, Google consent and verification on the release origin remain open.
 
 ### Account operations across deployments
 
@@ -56,7 +58,7 @@ The protected Preview at `23a844b` builds `POST /signup/submit`. The source and 
 | Account lookup and sending a connection request | The interactive form catches these errors before the shared error screen. Its stale-action handling offers a page reload and prevents retry against the stale page. |
 | Email and OAuth callback routes, private API reads and writes | These use stable HTTP routes and have no Server Action identifier. Their session, token, ownership and revision checks still apply. |
 
-A tab loaded before the corrected build can still display its older error UI until the next full navigation. Delivery of a fresh confirmation email and actual hosted account access remain open.
+A tab loaded before the corrected build can still display its older error UI until the next full navigation.
 
 ## DT-QA-16
 

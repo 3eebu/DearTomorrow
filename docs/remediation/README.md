@@ -1,6 +1,6 @@
 # Dear Tomorrow remediation tracker
 
-Updated 28 November 2026. The original audit is preserved verbatim at [1fa2c6f](https://github.com/3eebu/DearTomorrow/tree/1fa2c6fbadc9d8c82136579829f83c5ec6fba14c/docs/audit). This tracker records later work separately. Severity refers to the original audit.
+Updated 29 November 2026. The original audit is preserved verbatim at [1fa2c6f](https://github.com/3eebu/DearTomorrow/tree/1fa2c6fbadc9d8c82136579829f83c5ec6fba14c/docs/audit). This tracker records later work separately. Severity refers to the original audit.
 
 | Finding | Original priority | Status | Subject |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Updated 28 November 2026. The original audit is preserved verbatim at [1fa2c6f](
 | DT-QA-06 | P2 | Open | Landscape and personal Tree distinction |
 | DT-QA-07 | P2 | [Implemented and profiled in development](PHASE_3.md#dt-qa-07) | Cloud library scaling |
 | DT-QA-08 | P1 | [Open · protected HTTPS required](PHASE_3.md#dt-qa-08) | Large transfers and recovery over hosted HTTPS |
-| DT-QA-09 | P1 | [Open · actual inbox and Google consent required](PHASE_3.md#dt-qa-09) | Actual email and Google on the release origin |
+| DT-QA-09 | P1 | [Preview signup and email confirmation passed. Recovery, Google consent and release-origin checks open](PHASE_3.md#dt-qa-09) | Actual email and Google on the release origin |
 | DT-QA-10 | P1 | [Isolated drill passed. Provider restore and alert receipt pending external verification](PHASE_4.md#dt-qa-10) | Recovery, retention and incident response |
 | DT-QA-11 | P1 | [Draft screens implemented. Founder and legal review pending](PHASE_4.md#dt-qa-11) | Public privacy and service information |
 | DT-QA-12 | P2 | [Race mitigation and isolated retention checks passed. Hosted retention pending](PHASE_4.md#dt-qa-12) | Unused attachment retention |
