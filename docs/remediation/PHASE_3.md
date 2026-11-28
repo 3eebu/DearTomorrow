@@ -45,6 +45,19 @@ The hosted confirmation template used the default verification link. The templat
 
 Later on 28 November, the protected Preview at `187c422` returned HTTP 409 for two signup submissions. Vercel reported an unrecognized Server Action on both requests. Supabase recorded zero new accounts, confirmation sends or confirmation audit events during the failure window. Production builds of `7f4e22d` and `187c422` both handled a fresh form. Sending the previous build’s signup action identifier to the newer build reproduced the 409 and error page. Signup now uses a stable same-origin POST endpoint with the existing Supabase rate limits. Hosted registration and inbox confirmation remain open.
 
+### Account operations across deployments
+
+The protected Preview at `23a844b` builds `POST /signup/submit`. The source and production browser regression show that the email signup form submits a native request without a Server Action identifier. Anonymous GET and POST requests to the hosted endpoint were redirected to Vercel Authentication.
+
+| Operation | Outdated browser behavior |
+|---|---|
+| Password sign-in, recovery email request, Google sign-in initiation | Each uses a Server Action. The production browser test reproduced HTTP 409 before the provider call on each path. The error screen reloads with GET and requires a fresh submission. |
+| Password reset, sign-out, account closure, profile edits, sharing, and accepting or revoking a connection | These forms use Server Actions and carry the same deployment risk. The shared error screen reloads the page without replaying the rejected submission. Repeat sensitive operations only after reviewing the refreshed account state. |
+| Account lookup and sending a connection request | The interactive form catches these errors before the shared error screen. Its stale-action handling offers a page reload and prevents retry against the stale page. |
+| Email and OAuth callback routes, private API reads and writes | These use stable HTTP routes and have no Server Action identifier. Their session, token, ownership and revision checks still apply. |
+
+A tab loaded before the corrected build can still display its older error UI until the next full navigation. Delivery of a fresh confirmation email and actual hosted account access remain open.
+
 ## DT-QA-16
 
 Settings offers a password setup link to the verified address on the current account. After using the recovery link, the owner sets a password, signs in, returns to Settings and enters the password again with `DELETE`. Password-based closure retains the same confirmation. The reset action and page require a short-lived, server-signed proof bound to the recovered session. A regular authenticated session cannot use the application’s reset action alone. [Supabase supports adding a password to an OAuth account](https://supabase.com/docs/guides/auth/auth-identity-linking#how-to-add-emailpassword-sign-in-to-an-oauth-account).

@@ -1,6 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {useRouter} from 'next/navigation';
+import {unstable_isUnrecognizedActionError,useRouter} from 'next/navigation';
 import Link from 'next/link';
 import {findAccount,manageConnection,sendRequest} from '@/lib/accounts/actions';
 
@@ -20,43 +20,54 @@ export function ConnectionFinder() {
   const [code,setCode]=useState(''),[match,setMatch]=useState<{name:string;match:string}|null>(null);
   const [alert,setAlert]=useState(''),[sent,setSent]=useState('');
   const [pending,setPending]=useState(false);
+  const [outdated,setOutdated]=useState(false);
   const router=useRouter();
   async function find(event:FormEvent) {
     event.preventDefault();setAlert('');setSent('');
-    if(pending)return;
+    if(pending||outdated)return;
     setPending(true);
     try {
       const result=await findAccount(code);
       if(result.error||!result.name||!result.match)setAlert(result.error||'No available account matched that ID.');
       else {setMatch({name:result.name,match:result.match});requestAnimationFrame(()=>document.getElementById('dt-match')?.focus());}
-    } catch {setAlert('The connection could not be checked. Try again.');}
+    } catch(error) {
+      if(unstable_isUnrecognizedActionError(error))setOutdated(true);
+      else setAlert('The connection could not be checked. Try again.');
+    }
     finally {setPending(false);}
   }
   async function send() {
-    if(!match||pending)return;
+    if(!match||pending||outdated)return;
     setAlert('');setPending(true);
     try {
       const result=await sendRequest(match.match);
       if(result.error||!result.ok)setAlert(result.error||'The request could not be sent.');
       else {setSent(`Your request to ${match.name} is pending.`);setCode('');setMatch(null);router.refresh();}
-    } catch {setAlert('The request could not be confirmed. Check your pending requests before trying again.');}
+    } catch(error) {
+      if(unstable_isUnrecognizedActionError(error))setOutdated(true);
+      else setAlert('The request could not be confirmed. Check your pending requests before trying again.');
+    }
     finally {setPending(false);}
   }
   return <section aria-label="Find someone by ID">
     {alert&&<p className="dt-account-notice" role="alert">{alert}</p>}
+    {outdated&&<div className="dt-account-notice" role="alert">
+      <p>This page was updated. Reload it to continue.</p>
+      <button className="dt-account-link" type="button" onClick={()=>window.location.reload()}>Reload page</button>
+    </div>}
     {sent&&<p className="dt-account-notice" role="status">{sent}</p>}
     {pending&&<p className="dt-account-notice" role="status" aria-live="polite">{match?'Sending your invitation…':'Looking for that account…'}</p>}
     {match?<div className="dt-account-card dt-account-match">
       <Portrait name={match.name}/><h2 id="dt-match" tabIndex={-1}>{match.name}</h2>
       <p>Is this the person you&apos;re looking for?</p>
       <div className="dt-account-actions">
-        <button className="dt-account-primary" disabled={pending} onClick={send}>Send connection request</button>
-        <button className="dt-account-secondary" disabled={pending} onClick={()=>{setMatch(null);setAlert('');requestAnimationFrame(()=>document.getElementById('dt-find-id')?.focus());}}>Go back</button>
+        <button className="dt-account-primary" disabled={pending||outdated} onClick={send}>Send connection request</button>
+        <button className="dt-account-secondary" disabled={pending||outdated} onClick={()=>{setMatch(null);setAlert('');requestAnimationFrame(()=>document.getElementById('dt-find-id')?.focus());}}>Go back</button>
       </div>
     </div>:<form className="dt-account-form dt-connect-form" onSubmit={find}>
       <label>Dear Tomorrow ID<input id="dt-find-id" value={code} onChange={event=>setCode(event.target.value)} maxLength={80}
         placeholder="7F8E6H3A-G9264BCH-53DE8F7A" autoComplete="off" autoCapitalize="characters" spellCheck={false} required/></label>
-      <button className="dt-account-primary" disabled={pending}>{pending?'Looking…':'Find account'}</button>
+      <button className="dt-account-primary" disabled={pending||outdated}>{pending?'Looking…':'Find account'}</button>
     </form>}
   </section>;
 }

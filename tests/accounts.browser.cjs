@@ -57,21 +57,22 @@ async function checkSignupSubmission(browser) {
   }
 }
 
-async function checkOldActionRecovery(browser) {
+async function checkOldActionRecovery(browser,{path,button,heading,credentials=false}) {
   const page=await browser.newPage();
+  const url=base+path;
   let posts=0;
-  await page.route(base+'/login',route=>{
+  await page.route(url,route=>{
     const request=route.request();
     if(request.method()!=='POST')return route.continue();
     posts++;
     return route.continue({headers:{...request.headers(),'next-action':oldActionId}});
   });
   try {
-    await page.goto(base+'/login',{waitUntil:'networkidle'});
-    await page.getByLabel('Email address').fill('fictional@example.test');
-    await page.getByLabel('Password',{exact:true}).fill('fictional-password');
-    const response=page.waitForResponse(result=>result.url()===base+'/login'&&result.request().method()==='POST');
-    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.goto(url,{waitUntil:'networkidle'});
+    if(credentials)await page.getByLabel('Email address').fill('fictional@example.test');
+    if(credentials==='password')await page.getByLabel('Password',{exact:true}).fill('fictional-password');
+    const response=page.waitForResponse(result=>result.url()===url&&result.request().method()==='POST');
+    await page.getByRole('button',{name:button,exact:true}).click();
     const rejected=await response;
     assert.equal(rejected.status(),409);
     assert.equal(rejected.headers()['x-nextjs-action-not-found'],'1');
@@ -81,7 +82,7 @@ async function checkOldActionRecovery(browser) {
     const refreshed=page.waitForNavigation();
     await retry.click();
     assert.equal((await refreshed).request().method(),'GET');
-    await page.getByRole('heading',{name:'Welcome back.',exact:true}).waitFor();
+    await page.getByRole('heading',{name:heading,exact:true}).waitFor();
     assert.equal(posts,1);
   } finally {await page.close();}
 }
@@ -91,7 +92,12 @@ async function run() {
   const errors=[];
   try {
     await checkSignupSubmission(browser);
-    await checkOldActionRecovery(browser);
+    await checkOldActionRecovery(browser,{path:'/login',button:'Sign in',heading:'Welcome back.',credentials:'password'});
+    await checkOldActionRecovery(browser,{path:'/forgot-password',button:'Send recovery link',heading:'Find your way back.',credentials:'email'});
+    if(expectGoogle) {
+      await checkOldActionRecovery(browser,{path:'/login',button:'Continue with Google',heading:'Welcome back.'});
+      await checkOldActionRecovery(browser,{path:'/signup',button:'Continue with Google',heading:'Create your account'});
+    }
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const signup=await noJs.newPage();
     await signup.goto(base+'/signup');

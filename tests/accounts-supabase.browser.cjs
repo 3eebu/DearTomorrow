@@ -21,6 +21,28 @@ const photoName = 'book-photo.png';
 const bucketName = 'dear-tomorrow-private';
 let stage = 'checking the local environment';
 
+async function checkStaleConnectionAction(page,button) {
+  const url=app+'/connect';
+  const rejectOldAction=route=>{
+    const request=route.request();
+    if(request.method()!=='POST')return route.continue();
+    return route.continue({headers:{...request.headers(),'next-action':'00'+'a'.repeat(40)}});
+  };
+  await page.route(url,rejectOldAction);
+  try {
+    const response=page.waitForResponse(result=>result.url()===url&&result.request().method()==='POST');
+    await page.getByRole('button',{name:button,exact:true}).click();
+    const rejected=await response;
+    assert.equal(rejected.status(),409);
+    assert.equal(rejected.headers()['x-nextjs-action-not-found'],'1');
+    const alert=page.getByRole('alert').filter({hasText:'This page was updated.'});
+    await alert.waitFor({timeout:3000});
+    const refreshed=page.waitForNavigation();
+    await alert.getByRole('button',{name:'Reload page',exact:true}).click();
+    assert.equal((await refreshed).request().method(),'GET');
+  } finally {await page.unroute(url,rejectOldAction);}
+}
+
 async function emailLink(address, type) {
   const search = inbox + '/api/v1/search?query=' + encodeURIComponent('to:' + address);
   for (let attempt = 0; attempt < 35; attempt++) {
@@ -200,8 +222,19 @@ async function main() {
     await a.waitForURL('**/settings?message=saved');
     assert.equal(await a.locator('.dt-account-id-card code').innerText(), accounts[0].code);
 
-    stage = 'requesting and accepting the connection';
+    stage = 'recovering from an outdated account lookup';
     await b.goto(app + '/connect');
+    await b.getByLabel('Dear Tomorrow ID').fill(accounts[0].code);
+    await checkStaleConnectionAction(b,'Find account');
+    await b.getByLabel('Dear Tomorrow ID').fill(accounts[0].code);
+    await b.getByRole('button', {name:'Find account'}).click();
+    await b.getByRole('heading', {name:updatedName, exact:true}).waitFor();
+
+    stage = 'recovering from an outdated invitation';
+    await checkStaleConnectionAction(b,'Send connection request');
+    assert.equal(await b.getByRole('status').filter({hasText:'is pending'}).count(),0);
+
+    stage = 'requesting and accepting the connection';
     await b.getByLabel('Dear Tomorrow ID').fill(accounts[0].code);
     await b.getByRole('button', {name:'Find account'}).click();
     await b.getByRole('heading', {name:updatedName, exact:true}).waitFor();
