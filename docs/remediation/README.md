@@ -12,7 +12,7 @@ Updated 29 November 2026. The original audit is preserved verbatim at [1fa2c6f](
 | DT-QA-06 | P2 | Open | Landscape and personal Tree distinction |
 | DT-QA-07 | P2 | [Implemented and profiled in development](PHASE_3.md#dt-qa-07) | Cloud library scaling |
 | DT-QA-08 | P1 | [Open · protected HTTPS required](PHASE_3.md#dt-qa-08) | Large transfers and recovery over hosted HTTPS |
-| DT-QA-09 | P1 | [Preview signup and email confirmation passed. Recovery, Google consent and release-origin checks open](PHASE_3.md#dt-qa-09) | Actual email and Google on the release origin |
+| DT-QA-09 | P1 | [Preview signup, confirmation and password recovery passed. Google consent and release-origin checks open](PHASE_3.md#dt-qa-09) | Actual email and Google on the release origin |
 | DT-QA-10 | P1 | [Isolated drill passed. Provider restore and alert receipt pending external verification](PHASE_4.md#dt-qa-10) | Recovery, retention and incident response |
 | DT-QA-11 | P1 | [Draft screens implemented. Founder and legal review pending](PHASE_4.md#dt-qa-11) | Public privacy and service information |
 | DT-QA-12 | P2 | [Race mitigation and isolated retention checks passed. Hosted retention pending](PHASE_4.md#dt-qa-12) | Unused attachment retention |
@@ -26,3 +26,5 @@ Updated 29 November 2026. The original audit is preserved verbatim at [1fa2c6f](
 | DT-QA-20 | P2 | [Resolved in Phase 2](PHASE_2.md#dt-qa-20) | Production font delivery |
 
 Phases 1, 2 and 3 used isolated production builds and the designated development backend. Phase 4 used a separate local restore target. Protected staging has its own revision. [Development status](../PROGRESS.md) · [Phase 1 evidence](PHASE_1.md) · [Phase 2 evidence and screenshots](PHASE_2.md) · [Phase 3 evidence](PHASE_3.md) · [Phase 4 evidence](PHASE_4.md) · [Recovery and incident runbook](PHASE_4_OPERATIONS.md)
+
+[Phase 5 performance backlog and hosted baseline](PHASE_5.md)

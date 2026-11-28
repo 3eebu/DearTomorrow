@@ -22,11 +22,14 @@ export function AccountNav({enabled}:{enabled:boolean}) {
         if(!request.signal.aborted)setUser(data.id?data:null);
       }).catch(()=>{if(!request.signal.aborted)setUser(null);});
     }
+    function restore(event:PageTransitionEvent) {
+      if(event.persisted)refresh();
+    }
     refresh();
-    window.addEventListener('pageshow',refresh);
+    window.addEventListener('pageshow',restore);
     window.addEventListener('focus',refresh);
     document.addEventListener('visibilitychange',refresh);
-    return ()=>{pending?.abort();window.removeEventListener('pageshow',refresh);window.removeEventListener('focus',refresh);
+    return ()=>{pending?.abort();window.removeEventListener('pageshow',restore);window.removeEventListener('focus',refresh);
       document.removeEventListener('visibilitychange',refresh);};
   },[enabled,pathname]);
   return <nav className="dt-account-nav" aria-label="Account">

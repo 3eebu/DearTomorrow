@@ -4,19 +4,20 @@ import {requestRecovery,resetPassword,signIn,signInWithProvider} from '@/lib/acc
 import {supabaseConfig} from '@/lib/accounts/config';
 import {availableSocialProviders} from '@/lib/accounts/social-providers';
 import {AccountNotice,AccountShell} from './account-shell';
+import {AuthSubmit} from './auth-submit';
 import {SignupForm} from './signup-form';
 
 const forms={
   signup:{title:'Create your account',description:'Some memories deserve a place of their own.'},
-  login:{title:'Welcome back.',description:null,action:signIn,button:'Sign in'},
-  forgot:{title:'Find your way back.',description:'We’ll send you a link to reset your password.',action:requestRecovery,button:'Send recovery link'},
-  reset:{title:'Set a new password',description:null,action:resetPassword,button:'Save new password'},
+  login:{title:'Welcome back.',description:null,action:signIn,button:'Sign in',pending:'Signing in…'},
+  forgot:{title:'Find your way back.',description:'We’ll send you a link to reset your password.',action:requestRecovery,button:'Send recovery link',pending:'Sending recovery link…'},
+  reset:{title:'Set a new password',description:null,action:resetPassword,button:'Save new password',pending:'Saving new password…'},
 };
 
 export async function AuthPage({mode,message}:{mode:keyof typeof forms;message?:string}) {
   const form=forms[mode];
   const enabled=!!supabaseConfig();
-  const providers=mode==='signup'||mode==='login' ? await availableSocialProviders() : [];
+  const providers=mode==='signup'||mode==='login' ? await availableSocialProviders({forDisplay:true}) : [];
   const hasPasswordRequirements=mode==='signup'||mode==='reset';
   const fields=<>
     {mode==='signup'&&<label>Display name<input name="name" required maxLength={60} autoComplete="nickname"/></label>}
@@ -37,18 +38,18 @@ export async function AuthPage({mode,message}:{mode:keyof typeof forms;message?:
       {mode==='signup'&&<p className="dt-signup-information">Before you register, read our <Link href="/privacy">privacy information</Link> and <Link href="/terms">service information</Link>.</p>}
       {mode==='signup'?<SignupForm enabled={enabled}>{fields}</SignupForm>:<form action={forms[mode].action} className="dt-account-form">
         {fields}
-        <button className="dt-tactile-primary" type="submit" disabled={!enabled}>{forms[mode].button} <span aria-hidden="true">↗</span></button>
+        <AuthSubmit className="dt-tactile-primary" disabled={!enabled} pendingLabel={forms[mode].pending}>{forms[mode].button} <span aria-hidden="true">↗</span></AuthSubmit>
       </form>}
       {providers.length>0&&<>
         <p className="dt-auth-divider">or continue with</p>
         <form action={signInWithProvider} className="dt-social-form" aria-label="Other ways to sign in">
-          {providers.includes('google')&&<button type="submit" name="provider" value="google" className="dt-social-google">
+          {providers.includes('google')&&<AuthSubmit name="provider" value="google" className="dt-social-google" pendingLabel="Connecting to Google…">
             <Image src="/auth/google-g.png" width={18} height={18} alt="" unoptimized/>
             <span>Continue with Google</span>
-          </button>}
-          {providers.includes('apple')&&<button type="submit" name="provider" value="apple" className="dt-social-apple" aria-label="Continue with Apple">
+          </AuthSubmit>}
+          {providers.includes('apple')&&<AuthSubmit name="provider" value="apple" className="dt-social-apple" aria-label="Continue with Apple" pendingLabel="Connecting to Apple…">
             <Image src="/auth/apple-continue.png" width={260} height={48} alt="" unoptimized/>
-          </button>}
+          </AuthSubmit>}
         </form>
       </>}
       <p className="dt-auth-switch">

@@ -57,14 +57,17 @@ async function checkSignupSubmission(browser) {
   }
 }
 
-async function checkOldActionRecovery(browser,{path,button,heading,credentials=false}) {
+async function checkOldActionRecovery(browser,{path,button,pendingLabel,heading,credentials=false}) {
   const page=await browser.newPage();
   const url=base+path;
   let posts=0;
-  await page.route(url,route=>{
+  let releaseRequest;
+  const waitForRelease=new Promise(resolve=>{releaseRequest=resolve;});
+  await page.route(url,async route=>{
     const request=route.request();
     if(request.method()!=='POST')return route.continue();
     posts++;
+    await waitForRelease;
     return route.continue({headers:{...request.headers(),'next-action':oldActionId}});
   });
   try {
@@ -72,7 +75,14 @@ async function checkOldActionRecovery(browser,{path,button,heading,credentials=f
     if(credentials)await page.getByLabel('Email address').fill('fictional@example.test');
     if(credentials==='password')await page.getByLabel('Password',{exact:true}).fill('fictional-password');
     const response=page.waitForResponse(result=>result.url()===url&&result.request().method()==='POST');
+    const started=performance.now();
     await page.getByRole('button',{name:button,exact:true}).click();
+    const pending=page.getByRole('button',{name:pendingLabel,exact:true});
+    await pending.waitFor();
+    assert.ok(await pending.isDisabled());
+    assert.equal(await pending.getAttribute('aria-busy'),'true');
+    console.log(`${button} pending feedback in ${Math.round(performance.now()-started)} ms with its response held.`);
+    releaseRequest();
     const rejected=await response;
     assert.equal(rejected.status(),409);
     assert.equal(rejected.headers()['x-nextjs-action-not-found'],'1');
@@ -84,6 +94,26 @@ async function checkOldActionRecovery(browser,{path,button,heading,credentials=f
     assert.equal((await refreshed).request().method(),'GET');
     await page.getByRole('heading',{name:heading,exact:true}).waitFor();
     assert.equal(posts,1);
+  } finally {
+    releaseRequest();
+    await page.close();
+  }
+}
+
+async function checkAccountNavRestore(browser) {
+  const page=await browser.newPage();
+  const sessionUrl=base+'/api/account-session';
+  let requests=0;
+  page.on('request',request=>{if(request.url()===sessionUrl)requests++;});
+  try {
+    await page.goto(base+'/login',{waitUntil:'networkidle'});
+    assert.ok(requests>0);
+    const before=requests;
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:false})));
+    const restored=page.waitForResponse(response=>response.url()===sessionUrl);
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    assert.equal((await restored).status(),200);
+    assert.equal(requests,before+1);
   } finally {await page.close();}
 }
 
@@ -92,11 +122,12 @@ async function run() {
   const errors=[];
   try {
     await checkSignupSubmission(browser);
-    await checkOldActionRecovery(browser,{path:'/login',button:'Sign in',heading:'Welcome back.',credentials:'password'});
-    await checkOldActionRecovery(browser,{path:'/forgot-password',button:'Send recovery link',heading:'Find your way back.',credentials:'email'});
+    await checkAccountNavRestore(browser);
+    await checkOldActionRecovery(browser,{path:'/login',button:'Sign in',pendingLabel:'Signing in…',heading:'Welcome back.',credentials:'password'});
+    await checkOldActionRecovery(browser,{path:'/forgot-password',button:'Send recovery link',pendingLabel:'Sending recovery link…',heading:'Find your way back.',credentials:'email'});
     if(expectGoogle) {
-      await checkOldActionRecovery(browser,{path:'/login',button:'Continue with Google',heading:'Welcome back.'});
-      await checkOldActionRecovery(browser,{path:'/signup',button:'Continue with Google',heading:'Create your account'});
+      await checkOldActionRecovery(browser,{path:'/login',button:'Continue with Google',pendingLabel:'Connecting to Google…',heading:'Welcome back.'});
+      await checkOldActionRecovery(browser,{path:'/signup',button:'Continue with Google',pendingLabel:'Connecting to Google…',heading:'Create your account'});
     }
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const signup=await noJs.newPage();

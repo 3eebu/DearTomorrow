@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const ts = require('typescript');
+const {loadServerModule} = require('./phase4-server-fixture.cjs');
 
 const source = readFileSync(path.join(__dirname,'../src/lib/accounts/oauth.ts'),'utf8');
 const {outputText} = ts.transpileModule(source,{
@@ -43,4 +44,24 @@ test('failed Auth exchanges and unrelated responses remain untouched',async()=>{
   const filtered = withoutProviderTokens(project,async url=>String(url).includes('/settings') ? settings : denied);
   assert.equal(await filtered(project+'/auth/v1/settings'),settings);
   assert.equal(await filtered(project+'/auth/v1/token'),denied);
+});
+
+test('provider display can reuse public settings while initiation checks current settings',async()=>{
+  const requests=[];
+  const {availableSocialProviders}=loadServerModule('src/lib/accounts/social-providers.ts',{
+    './config':{supabaseConfig:()=>({url:project,key:'fictional-publishable-key'})},
+  },{
+    process:{env:{DEAR_TOMORROW_GOOGLE_SIGN_IN:'true'}},
+    AbortSignal,
+    fetch:async(url,options)=>{
+      requests.push(options);
+      assert.equal(url,project+'/auth/v1/settings');
+      return Response.json({external:{google:requests.length===1}});
+    },
+  });
+  assert.deepEqual(Array.from(await availableSocialProviders({forDisplay:true})),['google']);
+  assert.deepEqual(Array.from(await availableSocialProviders()),[]);
+  assert.equal(requests[0].next.revalidate,60);
+  assert.equal(requests[1].cache,'no-store');
+  assert.equal(requests[1].next,undefined);
 });
