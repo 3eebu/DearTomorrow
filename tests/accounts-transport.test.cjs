@@ -138,6 +138,7 @@ test('the private route consumes a large upload once and streams an authorized l
     '@/lib/accounts/media':{packMedia:async value=>value,restoreMedia:async value=>value,PrivateMediaUnavailable:class extends Error{}},
     '@/lib/accounts/service-events':{recordServiceEvent(){}},
     '@/lib/accounts/cloud-transport':transport,
+    '@/lib/accounts/request-body':load('request-body',{Buffer}),
   };
   const source=readFileSync(join(__dirname,'../src/app/api/private-space/route.ts'),'utf8');
   const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});

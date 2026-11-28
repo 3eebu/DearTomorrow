@@ -117,4 +117,7 @@
 .dt-system-page h1{max-width:14ch;font-size:clamp(2.6rem,8vw,5rem);line-height:1.04;letter-spacing:-.045em;margin:12px auto}
 .dt-system-page>p:not(.dt-overline){max-width:38ch;color:#715b51}
 .dt-system-actions{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:20px}
+.dt-system-actions>button{min-height:44px;padding:10px 20px;border:1px solid #642f40;border-radius:6px;background:#642f40;color:#fff;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.dt-system-actions>button:hover{background:#4f2633}
+.dt-system-actions>button:focus-visible{outline:2px solid #642f40;outline-offset:3px}
 .dt-system-actions>a{color:#642f40;text-decoration:underline;text-underline-offset:.25em;min-height:44px;display:inline-flex;align-items:center}

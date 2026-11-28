@@ -8,21 +8,13 @@ import {appOrigin,supabaseConfig} from './config';
 import {oauthAuthorizeUrl,oauthCallbackPath} from './oauth';
 import {availableSocialProviders} from './social-providers';
 import {displayName,normalizeDearId} from './identity';
+import {email,field,validPassword} from './form-fields';
 import {uuidPattern} from './documents';
 import {removeOwnedMedia,saveImage} from './media';
 import {recordAuthError,recordServiceEvent} from './service-events';
 import {revalidatePath} from 'next/cache';
 import type {User} from '@supabase/supabase-js';
 
-function field(form:FormData,key:string) {
-  const value=form.get(key);
-  return typeof value==='string'?value:'';
-}
-function email(form:FormData) {
-  const value=field(form,'email').trim();
-  return value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)?value:null;
-}
-const validPassword=(value:string)=>value.length>=10&&value.length<=128;
 async function landing(client:NonNullable<Awaited<ReturnType<typeof accountClient>>>,user:User) {
   redirect(await accountLanding(client,user.id) ?? '/welcome');
 }
@@ -43,20 +35,6 @@ export async function signInWithProvider(form:FormData) {
   redirect(destination);
 }
 
-export async function signUp(form:FormData) {
-  const client=await accountClient();
-  if(!client)redirect('/signup?message=unavailable');
-  const name=displayName(field(form,'name')),address=email(form),password=field(form,'password');
-  if(!name||!address||!validPassword(password))redirect('/signup?message=details');
-  const {data,error}=await client.auth.signUp({email:address,password,options:{
-    data:{display_name:name},emailRedirectTo:appOrigin()+'/auth/confirm',
-  }});
-  if(error)recordAuthError(error.status);
-  if(error?.status===429)redirect('/signup?message=signup-rate');
-  if(error && error.status!==422)redirect('/signup?message=try');
-  if(data.session&&data.user?.email_confirmed_at)await landing(client,data.user);
-  redirect('/login?message=verification');
-}
 export async function signIn(form:FormData) {
   const client=await accountClient();
   if(!client)redirect('/login?message=unavailable');

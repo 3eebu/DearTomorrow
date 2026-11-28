@@ -6,15 +6,19 @@ const path=require('node:path');
 const base=process.env.ACCOUNTS_URL||'http://127.0.0.1:3002';
 const shots=process.env.ACCOUNTS_SHOTS;
 const expectGoogle=process.env.ACCOUNTS_EXPECT_GOOGLE==='true';
+const oldActionId='00'+'a'.repeat(40);
 
 async function checkSignupSubmission(browser) {
   const page=await browser.newPage();
   let submissions=0;
   let releaseRequest;
   const waitForRelease=new Promise(resolve=>{releaseRequest=resolve;});
-  await page.route(base+'/signup',async route=>{
+  const isSignupPost=request=>request.url()===base+'/signup/submit'&&request.method()==='POST';
+  await page.route(base+'/signup/submit',async route=>{
     if(route.request().method()!=='POST')return route.continue();
     submissions++;
+    assert.equal(route.request().isNavigationRequest(),true);
+    assert.equal(route.request().headers()['next-action'],undefined);
     await waitForRelease;
     await route.continue();
   });
@@ -23,19 +27,21 @@ async function checkSignupSubmission(browser) {
     // Whitespace passes native required-field checks and fails server validation before any email is sent.
     await page.getByLabel('Display name').fill(' ');
     await page.getByLabel('Email address').fill('fictional@example.test');
-    const password=page.getByLabel('Password',{exact:true});
-    await password.fill('fictional-password');
+    await page.getByLabel('Password',{exact:true}).fill('fictional-password');
     const form=page.locator('main .dt-account-form');
-    await form.evaluate(element=>{
+    const firstRequest=page.waitForRequest(isSignupPost);
+    const pending=await form.evaluate(async element=>{
       element.requestSubmit();
       element.requestSubmit();
+      await new Promise(resolve=>setTimeout(resolve,0));
+      const button=element.querySelector('button[type=submit]');
+      element.requestSubmit();
+      return {disabled:button.disabled,label:button.textContent.trim()};
     });
-    const pending=page.getByRole('button',{name:'Creating account…'});
-    await pending.waitFor();
-    assert.ok(await pending.isDisabled());
-    await password.press('Enter');
-    await form.evaluate(element=>element.requestSubmit());
-    await page.waitForRequest(request=>request.url()===base+'/signup'&&request.method()==='POST',{timeout:500})
+    assert.equal(pending.disabled,true);
+    assert.match(pending.label,/^Creating account…/);
+    await firstRequest;
+    await page.waitForRequest(isSignupPost,{timeout:500})
       .then(()=>assert.fail('Another signup POST was sent while the first was pending.'),error=>{
         if(error.name!=='TimeoutError')throw error;
       });
@@ -51,11 +57,50 @@ async function checkSignupSubmission(browser) {
   }
 }
 
+async function checkOldActionRecovery(browser) {
+  const page=await browser.newPage();
+  let posts=0;
+  await page.route(base+'/login',route=>{
+    const request=route.request();
+    if(request.method()!=='POST')return route.continue();
+    posts++;
+    return route.continue({headers:{...request.headers(),'next-action':oldActionId}});
+  });
+  try {
+    await page.goto(base+'/login',{waitUntil:'networkidle'});
+    await page.getByLabel('Email address').fill('fictional@example.test');
+    await page.getByLabel('Password',{exact:true}).fill('fictional-password');
+    const response=page.waitForResponse(result=>result.url()===base+'/login'&&result.request().method()==='POST');
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    const rejected=await response;
+    assert.equal(rejected.status(),409);
+    assert.equal(rejected.headers()['x-nextjs-action-not-found'],'1');
+    await page.getByText('Reload this page to get the latest version, then try again.',{exact:true}).waitFor();
+    const retry=page.getByRole('button',{name:'Try again',exact:true});
+    assert.ok(await retry.evaluate(button=>button.getBoundingClientRect().height>=44));
+    const refreshed=page.waitForNavigation();
+    await retry.click();
+    assert.equal((await refreshed).request().method(),'GET');
+    await page.getByRole('heading',{name:'Welcome back.',exact:true}).waitFor();
+    assert.equal(posts,1);
+  } finally {await page.close();}
+}
+
 async function run() {
   const browser=await chromium.launch({executablePath:process.env.ACCOUNTS_CHROMIUM});
   const errors=[];
   try {
     await checkSignupSubmission(browser);
+    await checkOldActionRecovery(browser);
+    const noJs=await browser.newContext({javaScriptEnabled:false});
+    const signup=await noJs.newPage();
+    await signup.goto(base+'/signup');
+    await signup.getByLabel('Display name').fill(' ');
+    await signup.getByLabel('Email address').fill('fictional@example.test');
+    await signup.getByLabel('Password',{exact:true}).fill('fictional-password');
+    await signup.getByRole('button',{name:'Create account',exact:true}).click();
+    await signup.waitForURL(base+'/signup?message=details');
+    await noJs.close();
     for(const [width,height] of [[1440,1050],[820,1180],[390,844],[320,760]]) {
       const profile=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500,reducedMotion:'reduce'});
       const page=await profile.newPage();
@@ -150,7 +195,7 @@ async function run() {
     assert.equal(new URL(withoutVerifier.headers().location).origin,new URL(base).origin);
     assert.equal(withoutVerifier.headers()['set-cookie'],undefined);
     assert.deepEqual(errors,[]);
-    console.log('Signup submission protection, guest and authenticated-route boundaries, fixed callback origin, and responsive signup, login, and recovery checked.');
+    console.log('Native signup, duplicate submission prevention, stale action recovery, private route boundaries, and responsive account pages checked.');
   } finally {await browser.close();}
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

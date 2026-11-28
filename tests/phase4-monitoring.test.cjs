@@ -62,6 +62,7 @@ test('save route avoids stale uploads, retains import retry semantics and report
     '@/lib/accounts/media':{packMedia:async payload=>{uploads++;return payload;},PrivateMediaUnavailable},
     '@/lib/accounts/service-events':events,
     '@/lib/accounts/cloud-transport':{cloudRequestBytes:10000,directCloudRequestBytes:10000},
+    '@/lib/accounts/request-body':loadServerModule('src/lib/accounts/request-body.ts'),
   });
   const send = (expected,extra={})=>POST(new Request(origin+'/api/private-space',{
     method:'POST',headers:{origin,'x-dear-account':owner},

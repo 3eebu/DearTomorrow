@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import {requestRecovery,resetPassword,signIn,signInWithProvider,signUp} from '@/lib/accounts/actions';
+import {requestRecovery,resetPassword,signIn,signInWithProvider} from '@/lib/accounts/actions';
 import {supabaseConfig} from '@/lib/accounts/config';
 import {availableSocialProviders} from '@/lib/accounts/social-providers';
 import {AccountNotice,AccountShell} from './account-shell';
@@ -35,7 +35,7 @@ export async function AuthPage({mode,message}:{mode:keyof typeof forms;message?:
       </div>
       <AccountNotice message={message??(!enabled?'unavailable':undefined)}/>
       {mode==='signup'&&<p className="dt-signup-information">Before you register, read our <Link href="/privacy">privacy information</Link> and <Link href="/terms">service information</Link>.</p>}
-      {mode==='signup'?<SignupForm action={signUp} enabled={enabled}>{fields}</SignupForm>:<form action={forms[mode].action} className="dt-account-form">
+      {mode==='signup'?<SignupForm enabled={enabled}>{fields}</SignupForm>:<form action={forms[mode].action} className="dt-account-form">
         {fields}
         <button className="dt-tactile-primary" type="submit" disabled={!enabled}>{forms[mode].button} <span aria-hidden="true">↗</span></button>
       </form>}

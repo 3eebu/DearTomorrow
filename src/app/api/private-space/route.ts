@@ -6,6 +6,7 @@ import {isSpaceKind} from '@/lib/accounts/identity';
 import {packMedia,PrivateMediaUnavailable,restoreMedia} from '@/lib/accounts/media';
 import {recordServiceEvent} from '@/lib/accounts/service-events';
 import {cloudChunkBytes,cloudMaxParts,cloudRequestBytes,directCloudRequestBytes} from '@/lib/accounts/cloud-transport';
+import {BodyTooLarge,boundedBytes} from '@/lib/accounts/request-body';
 import type {BookShelfEntry} from '@/lib/book-shelf';
 import type {Tree} from '@/lib/memory-tree';
 
@@ -16,24 +17,6 @@ const conflict=()=>{
   return failure(409,'Another tab saved a newer version. Export this draft and reopen your library before retrying.');
 };
 const databaseUnavailable=(status:number)=>status===0||status>=500;
-class BodyTooLarge extends Error {}
-async function boundedBytes(request:NextRequest,limit:number) {
-  const reader=request.body?.getReader();
-  if(!reader)throw new Error('A document is required.');
-  const chunks:Uint8Array[]=[];
-  let size=0;
-  try {
-    for(;;) {
-      const {value,done}=await reader.read();
-      if(done)break;
-      size+=value.length;
-      if(size>limit)throw new BodyTooLarge();
-      chunks.push(value);
-    }
-  } finally {await reader.cancel().catch(()=>{});}
-  return Buffer.concat(chunks);
-}
-
 function streamedJson(value:unknown) {
   const body=new Blob([JSON.stringify(value)]);
   let offset=0;
