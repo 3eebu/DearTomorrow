@@ -1,0 +1,30 @@
+{
+  "engine": "158.0.4370.45",
+  "viewport": [
+    1080,
+    360
+  ],
+  "results": [
+    {
+      "kind": "DOM images",
+      "frames": 65,
+      "rafP50ms": 6.099999999999966,
+      "rafP95ms": 6.199999999999989,
+      "submitP95ms": 0.10000000149011612
+    },
+    {
+      "kind": "SVG with painted textures",
+      "frames": 65,
+      "rafP50ms": 6.099999999999909,
+      "rafP95ms": 6.100000000000136,
+      "submitP95ms": 0.10000000149011612
+    },
+    {
+      "kind": "Canvas 2D",
+      "frames": 65,
+      "rafP50ms": 6.099999999999909,
+      "rafP95ms": 6.2000000000000455,
+      "submitP95ms": 0.10000000149011612
+    }
+  ]
+}

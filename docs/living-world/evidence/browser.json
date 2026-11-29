@@ -1,0 +1,66 @@
+[
+  {
+    "device": "desktop",
+    "width": 1440,
+    "height": 960,
+    "engine": "158.0.4370.45",
+    "sample": {
+      "frames": 101,
+      "medianMs": 6.099999999999909,
+      "p95Ms": 6.100000000000136,
+      "over33ms": 0
+    },
+    "texturesRequested": 11,
+    "pageErrors": 0,
+    "privateRequests": 0,
+    "checks": "drawer travel, close, chair hide/restore, independent combinations, focused cats, camera history, keyboard, reduced motion, refresh, collection link, overflow"
+  },
+  {
+    "device": "tablet",
+    "width": 820,
+    "height": 1180,
+    "engine": "158.0.4370.45",
+    "sample": {
+      "frames": 101,
+      "medianMs": 6.099999999999909,
+      "p95Ms": 6.2000000000000455,
+      "over33ms": 1
+    },
+    "texturesRequested": 11,
+    "pageErrors": 0,
+    "privateRequests": 0,
+    "checks": "drawer travel, close, chair hide/restore, independent combinations, focused cats, camera history, keyboard, reduced motion, refresh, collection link, overflow"
+  },
+  {
+    "device": "phone",
+    "width": 390,
+    "height": 844,
+    "engine": "158.0.4370.45",
+    "sample": {
+      "frames": 101,
+      "medianMs": 6.099999999999909,
+      "p95Ms": 6.2000000000000455,
+      "over33ms": 1
+    },
+    "texturesRequested": 11,
+    "pageErrors": 0,
+    "privateRequests": 0,
+    "checks": "drawer travel, close, chair hide/restore, independent combinations, focused cats, camera history, keyboard, reduced motion, refresh, collection link, overflow"
+  },
+  {
+    "device": "webkit-phone",
+    "width": 390,
+    "height": 844,
+    "engine": "26.5",
+    "sample": {
+      "frames": 101,
+      "medianMs": 16,
+      "p95Ms": 16,
+      "over33ms": 0
+    },
+    "texturesRequested": 11,
+    "pageErrors": 0,
+    "privateRequests": 0,
+    "checks": "drawer travel, close, chair hide/restore, independent combinations, focused cats, camera history, keyboard, reduced motion, refresh, collection link, overflow"
+  }
+]
