@@ -1,0 +1,46 @@
+{
+  "chromium": {
+    "viewport": [
+      390,
+      844
+    ],
+    "cachePreparationMs": 383,
+    "svg": {
+      "frames": 89,
+      "median": 6.1,
+      "p95": 6.2
+    },
+    "canvas2D": {
+      "frames": 89,
+      "median": 6.1,
+      "p95": 6.4
+    },
+    "webGL": {
+      "frames": 89,
+      "median": 6.1,
+      "p95": 6.1
+    }
+  },
+  "webkit": {
+    "viewport": [
+      390,
+      844
+    ],
+    "cachePreparationMs": 1206,
+    "svg": {
+      "frames": 89,
+      "median": 40,
+      "p95": 52
+    },
+    "canvas2D": {
+      "frames": 89,
+      "median": 12,
+      "p95": 16
+    },
+    "webGL": {
+      "frames": 89,
+      "median": 12,
+      "p95": 20
+    }
+  }
+}

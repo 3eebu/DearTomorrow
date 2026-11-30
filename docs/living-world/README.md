@@ -1,5 +1,7 @@
 # The Living World · L1 review
 
+The next milestone is available in the [L2 reconstruction and visual review](l2/README.md).
+
 The sunset reading nook is a development-only study on `codex/library-studio-rd`, based on integrated refinement commit `a5483cc08117015ab69a24b08b3ad2dec2b4e8aa`. Open [the local room](http://127.0.0.1:3174/lab/living-world) while the development server is running. To start it from this branch, install the locked dependencies with `npm ci` and run `npm run dev -- --hostname 127.0.0.1 --port 3174`. The study needs no account or environment secrets.
 
 ![The interactive reading nook on desktop](evidence/desktop-room.jpg)

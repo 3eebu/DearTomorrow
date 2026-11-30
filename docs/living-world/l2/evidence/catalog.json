@@ -1,0 +1,99 @@
+{
+  "originalManifest": 112,
+  "registered": 204,
+  "paintedInstances": 169,
+  "logicalGroups": 17,
+  "opticalAndGuidePasses": 18,
+  "nonpaintingStorageSockets": 2,
+  "locallyPaintedMasters": 20,
+  "catalogTextures": 151,
+  "catalogBytes": 6134786,
+  "defaultDistinctPaintedSources": 120,
+  "zoomExamples": [
+    {
+      "id": "shelf-backing",
+      "source": [
+        1161,
+        1095
+      ],
+      "box": [
+        505,
+        446
+      ],
+      "nativeScaleRelativeToDesktop": 2.67
+    },
+    {
+      "id": "desk-top",
+      "source": [
+        1596,
+        917
+      ],
+      "box": [
+        812,
+        470
+      ],
+      "nativeScaleRelativeToDesktop": 2.26
+    },
+    {
+      "id": "drawer-top-front",
+      "source": [
+        695,
+        150
+      ],
+      "box": [
+        163,
+        92
+      ],
+      "nativeScaleRelativeToDesktop": 1.89
+    },
+    {
+      "id": "volume-1",
+      "source": [
+        104,
+        280
+      ],
+      "box": [
+        21.08,
+        79
+      ],
+      "nativeScaleRelativeToDesktop": 4.11
+    },
+    {
+      "id": "chest-lid",
+      "source": [
+        479,
+        165
+      ],
+      "box": [
+        174,
+        65
+      ],
+      "nativeScaleRelativeToDesktop": 2.94
+    },
+    {
+      "id": "chair-shawl",
+      "source": [
+        228,
+        324
+      ],
+      "box": [
+        174,
+        379
+      ],
+      "nativeScaleRelativeToDesktop": 0.99
+    },
+    {
+      "id": "botanical-print",
+      "source": [
+        251,
+        349
+      ],
+      "box": [
+        56,
+        86
+      ],
+      "nativeScaleRelativeToDesktop": 4.71
+    }
+  ],
+  "evidence": "Browser object removal and restoration sampled in desktop.json; registration includes logical groups and storage guides."
+}

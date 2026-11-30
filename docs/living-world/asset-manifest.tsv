@@ -1,113 +1,113 @@
-id	parent or surface	bounds x y w h	profile	reveal or dependency	variants / motion / interaction
-room	-	0 0 1670 941	shell	world root	registered composition
-ceiling	room	0 0 1670 239	shell	continue boards beneath beams and vines	board finish
-beam-arch	ceiling	660 0 548 256	timber	plaster behind main rib	stain and patina
-beam-right	ceiling	1085 0 585 167	timber	plaster above bookcase	stain
-post-left	room	0 0 119 670	timber	full height behind hanging flowers	wood finish
-post-right	room	1621 51 49 755	timber	wall behind shelf	wood finish
-walls	room	4 32 1666 716	shell	plaster behind frames bench and removable shelf	warm plaster variants
-floor	room	0 705 1670 236	shell	complete boards beneath chair desk rugs shelf	oak or chestnut
-baseboard	walls	889 694 773 118	timber	rebuild behind bench shelf and fluffy rug	matching trim
-window-recess	walls	57 26 909 602	shell	continuous jambs behind curtain and stems	frame style
-outside	window-recess	70 44 835 545	landscape	fixed arched aperture clips all children	alpine default; new matte per approved biome
-sky	outside	102 39 760 399	sky	complete field through aperture beyond mullions	seven local or manual time keys
-sun	sky	118 320 121 78	light	off-axis sunset source; disc indistinct here	position by time
-moon-stars	sky	102 39 760 399	sky	not visible at sunset; future night pass	lunar disc and sparse star atlas
-clouds-far	sky	135 88 698 282	sky	clean sky behind clouds	slow drift
-clouds-near	sky	121 177 692 218	sky	distant clouds underneath	two nonrepeating silhouettes
-mountains-far	outside	128 266 688 169	landscape	reconstruct ridges across window bars	alpine
-mountains-mid	outside	144 285 689 179	landscape	extend snow and dark strata through masks	seasonal snow caps
-valley	outside	124 367 694 182	landscape	terrain beneath fog and flowering trees	seasonal palettes
-forest	valley	152 380 670 166	landscape	near and far belts	wind at exposed tips
-water	valley	412 456 129 90	landscape	continuous reflective lake	separate glint/reflection loop
-mist	valley	206 410 541 89	sky	preserve shoreline contrast	depth-dependent density
-blossom-trees	outside	509 420 325 137	botanical	forest behind clusters	spring bloom / restrained wind
-window-plants	outside	707 441 131 116	botanical	valley behind leaves	wind
-arch-frame	window-recess	65 12 844 603	timber	mask aperture inside arch	carved wood / finish
-mullions	arch-frame	168 60 692 516	timber	separate vertical and horizontal stock	match frame
-glass-panes	arch-frame	108 53 736 519	glass	one mask per visible pane; outdoor art underneath	tint and reflection
-casement-hardware	arch-frame	800 386 49 168	metal	verify handle site against clean jamb; hardware partly obscured	supported handle and pivot
-sill	arch-frame	65 542 840 84	timber	continuous ledge behind desk pots	stain
-curtain	window-recess	702 38 248 487	cloth	complete jamb and outdoor for open pose	draw/open, hem sway
-curtain-tie	curtain	860 388 76 55	detail	fabric behind tie	brass or braided tie
-crown-vines	ceiling	0 0 995 218	botanical	continuous arch ceiling behind garland	hang/hide, leaf tint
-left-climber	post-left	4 45 498 539	botanical	restore all interrupted window lines	vine and leaf sets
-wisteria	left-climber	29 17 210 314	botanical	green foliage beneath racemes	purple raceme variants
-garland-flowers	crown-vines	12 0 962 130	botanical	leaves and arch beneath mixed white/pink blossoms	species and tint
-right-ivy	room	1513 0 157 335	botanical	wall/beam behind upper-right trailing plant	trailing shape
-desk	floor	37 592 782 349	furniture	complete floor and bench base across desk footprint	compatible desk variants
-desk-top	desk	38 592 779 160	timber	clean full tabletop under every prop	material with shared contact plane
-desk-carcass	desk	78 684 735 257	furniture	complete pedestal, side, legs, underside and rail	finish, sloped registration
-drawer-top	desk-carcass	280 725 155 90	container	empty dark cavity; floor and side walls; clean brass front	open/close, later rename and organize
-drawer-middle	desk-carcass	280 795 155 94	container	independent box and middle cavity	open/close and store
-drawer-bottom	desk-carcass	280 866 155 75	container	complete clipped lower edge for close-up	open/close and store
-desk-center-drawer	desk-carcass	449 663 330 100	container	interior rails behind chair and fabric	open/close and store
-desk-pulls	desk-carcass	330 705 281 229	metal	four separate child instances fitted to each face	brass cup pull / small bail
-desk-vase	desk-top	88 583 114 96	ceramic	under tabletop contact; empty mouth even when flowers removed	porcelain / celadon
-desk-bouquet	desk-vase	43 461 186 136	botanical	stems terminate inside rim	pink cosmos / lavender; later roses tulips lilies and more
-desk-lamp	desk-top	92 344 254 324	metal	complete hinged stem base shade and warm bulb	on/off; brass patina
-desk-frame	desk-top	231 528 94 109	detail	plinth behind frame and photo insert	brass / carved
-desk-picture	desk-frame	244 548 65 72	photo	neutral backing inside frame	authorized picture or illustrated sample
-teacup	saucer	337 573 97 62	ceramic	rim beneath liquid and handle aperture	porcelain motif
-saucer	desk-top	321 614 117 32	ceramic	table shadow and unoccluded oval	glaze
-tea-surface	teacup	347 581 65 13	glass	inside oval rim	tea or coffee
-steam	tea-surface	346 510 58 73	atmosphere	no static steam in dynamic plate	thin rising wisps
-desk-quill	inkwell	518 474 66 101	detail	quill socket behind feather	feather / nib
-inkwell	desk-top	508 563 46 56	glass	cap and surface beneath bottle	ink color
-desk-bell	desk-top	201 553 39 89	metal	tabletop below small brass bell-shaped object	inspect, patina
-brass-finial	desk-top	582 545 40 63	metal	tabletop behind brass object beside holder	inspect
-field-guide	desk-top	400 590 307 91	book	flat surface and separate leaves/spine	illustrated botanical sample
-book-ribbon	field-guide	594 653 23 59	cloth	page gutter behind marker	ribbon color
-closed-journal	desk-top	193 630 151 64	book	clean tabletop; ornamental journal	cover / placement
-delivery-envelope	desk-top	351 649 98 40	record	clean delivery slot behind authored sample	sealed, focus, unfold only after authorization
-votive-glass	desk-top	620 514 76 96	glass	desk surface; open patterned shell	glass finish, glow receiver
-candlestick-dish	desk-top	680 579 78 36	ceramic	tabletop under dish	glazed saucer
-candle	candlestick-dish	696 554 42 52	detail	dish behind wax	wax and height
-candle-flame	candle	708 532 14 32	light	clean wick and background	flicker / extinguish
-sill-pot	sill	773 545 78 61	ceramic	window ledge behind planter	glazed clay
-sill-flowers	sill-pot	747 492 118 66	botanical	pot rim under yellow and ivory blooms	bouquet
-chair	floor	479 592 388 349	furniture	desk front, bench planks, floorboards and rug behind chair	remove/restore; compatible orientation
-chair-frame	chair	480 594 378 347	timber	back and legs; open heart/slat holes	wood finish
-chair-seat	chair	486 762 277 109	cloth	complete wooden seat below pink cushion	fabric and color
-chair-shawl	chair	576 607 181 334	cloth	complete slats and seat beneath shawl and tassels	embroidery and fringe
-bench	floor	711 548 426 272	furniture	draw complete wall/baseboard and floor	alcove-compatible variant
-bench-base	bench	772 627 357 196	timber	continuous panels under chair and hanging throw	stain; no implied functional door until authored
-bench-seat	bench	761 590 363 97	cloth	rebuild uninterrupted seat under tabby and pillows	upholstery
-bench-throw	bench-seat	881 589 181 185	cloth	fully painted seat and base beneath fringe	rose or embroidered throw
-pillow-floral	bench-seat	843 484 144 116	cloth	bare coordinate on cushion	floral linen
-pillow-blue	bench-seat	929 480 118 113	cloth	wall and cushion behind corners	indigo print
-pillow-gold	bench-seat	1026 509 80 94	cloth	wall and cushion underneath	ochre velvet
-tabby	bench-seat	887 553 148 65	pet	complete cushion and throw behind paws	tabby coat / focus
-botanical-frame	walls	1000 240 81 133	detail	plaster plus hanging loop	gilt frame
-botanical-print	botanical-frame	1010 276 60 82	photo	empty mount	botanical plate or authorized photo
-photo-left	walls	1006 372 58 74	photo	stud, clip, mount and unbroken plaster	authorized hanging photograph
-photo-right	walls	1062 381 50 78	photo	own clip on angled mount	authorized hanging photograph
-shelf	floor	1141 191 529 618	furniture	clean wall and floor behind entire cabinet	compatible bookcase width/depth
-shelf-case	shelf	1141 207 529 452	timber	continuous backing, uprights and empty shelf wells	wood finish
-shelf-crown	shelf	1163 196 507 71	timber	display surface must extend beneath lantern and dome	edge profile
-shelf-rails	shelf-case	1165 363 495 296	timber	three complete boards with front lip and occluding edges	height-compatible surfaces
-shelf-books-upper	shelf-case	1178 258 432 121	book	empty backing; individual spines as children	authorized book spines; sample art in L1
-shelf-books-middle	shelf-case	1179 400 425 109	book	empty backing; preserve shelf baseline	spine title/foil/thickness from reader
-shelf-books-lower	shelf-case	1182 531 130 91	book	bare lower shelf behind row	browse overflow
-cabinet-left	shelf	1170 633 150 112	container	door thickness, inside surfaces and hinge	open/close; organize
-cabinet-center	shelf	1312 644 145 113	container	continuous backing behind center door	open/close; organize
-cabinet-right	shelf	1449 649 174 126	container	interior behind door	open/close; organize
-cabinet-pulls	shelf	1224 667 328 72	metal	individual knobs on authored doors	brass or enamel
-shelf-ivy	shelf-crown	1105 199 119 296	botanical	left case rail and backing	climbing growth variant
-shelf-lantern	shelf-crown	1197 84 102 153	metal	wall behind frame, transparent glass and separate emitter	lit/unlit
-lantern-flame	shelf-lantern	1226 150 42 51	light	neutral inside glass	localized warm flicker
-glass-dome	shelf-crown	1300 109 107 125	glass	glass shell, wooden foot and clean wall	display insert
-dome-sprig	glass-dome	1311 138 80 82	light	transparent glass around lit branches	warm pin lights
-shelf-picture-frame	shelf-crown	1441 79 162 112	detail	plaster behind frame	gilt / wood
-shelf-landscape-print	shelf-picture-frame	1465 96 116 68	photo	clean backing	landscape or authorized photo
-crown-book-stack	shelf-crown	1406 164 180 66	book	display surface under horizontal volumes	decorative stack or authorized books
-gift-box	shelf-case	1314 562 112 71	container	shelf and empty interior; matching lid	open only if eligible; no commerce
-gift-ribbon	gift-box	1324 544 88 83	cloth	unwrapped lid underneath	bow and ribbon color
-shelf-journal-stack	shelf-case	1432 575 145 75	book	full shelf behind differently sized spines	individual placement or grouped ornament
-shelf-vase	shelf-case	1570 572 94 90	ceramic	bare shelf and empty vase mouth	floral porcelain
-shelf-flowers	shelf-vase	1533 477 137 112	botanical	wall and vase lip under white petals	white blossom stems
-floor-rug	floor	697 793 973 148	cloth	completed floor beneath patterned rug	woven patterns / supported sizes
-cat-rug	floor	1171 740 355 112	cloth	floorboards and independent rug fringe	sheepskin / woven round
-ginger	cat-rug	1252 714 191 86	pet	complete fluffy rug under sleeping cat	ginger coat / focus
-foreground-flowers	room	0 600 259 341	botanical	desk side and floor behind soft out-of-focus stems	hide or compatible foreground grouping
-study-note	drawer-top	323 748 70 31	record	illustrative folded paper inside drawer only	fictional fixture in L1
+id	parent or surface	bounds x y w h	profile	reveal or dependency	variants / motion / interaction	L2 scene IDs	artwork	alpha	registration	isolated removal	visual evidence	interaction	motion
+room	-	0 0 1670 941	shell	world root	registered composition	world	compiled from catalog	n/a	1670 x 941 world	container	02-assembled.jpg	studio; full room	camera
+ceiling	room	0 0 1670 239	shell	continue boards beneath beams and vines	board finish	ceiling	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+beam-arch	ceiling	660 0 548 256	timber	plaster behind main rib	stain and patina	beam-arch	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+beam-right	ceiling	1085 0 585 167	timber	plaster above bookcase	stain	beam-right	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+post-left	room	0 0 119 670	timber	full height behind hanging flowers	wood finish	post-left	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+post-right	room	1621 51 49 755	timber	wall behind shelf	wood finish	post-right	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+walls	room	4 32 1666 716	shell	plaster behind frames bench and removable shelf	warm plaster variants	walls	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+floor	room	0 705 1670 236	shell	complete boards beneath chair desk rugs shelf	oak or chestnut	floor	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+baseboard	walls	889 694 773 118	timber	rebuild behind bench shelf and fluffy rug	matching trim	baseboard	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+window-recess	walls	57 26 909 602	shell	continuous jambs behind curtain and stems	frame style	window-recess	optical / geometric pass	geometry	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+outside	window-recess	70 44 835 545	landscape	fixed arched aperture clips all children	alpine default; new matte per approved biome	outside	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+sky	outside	102 39 760 399	sky	complete field through aperture beyond mullions	seven local or manual time keys	sky	L2 painted master	opaque sky	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+sun	sky	118 320 121 78	light	off-axis sunset source; disc indistinct here	position by time	sun	optical / geometric pass	geometry	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+moon-stars	sky	102 39 760 399	sky	not visible at sunset; future night pass	lunar disc and sparse star atlas	moon-stars	optical / geometric pass	geometry	registered	tested in desktop Studio	moon-detail.jpg	inspect; hide	separate pass; motion untested
+clouds-far	sky	135 88 698 282	sky	clean sky behind clouds	slow drift	clouds-far	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+clouds-near	sky	121 177 692 218	sky	distant clouds underneath	two nonrepeating silhouettes	clouds-near	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+mountains-far	outside	128 266 688 169	landscape	reconstruct ridges across window bars	alpine	mountains-far	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+mountains-mid	outside	144 285 689 179	landscape	extend snow and dark strata through masks	seasonal snow caps	mountains-mid	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+valley	outside	124 367 694 182	landscape	terrain beneath fog and flowering trees	seasonal palettes	valley	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+forest	valley	152 380 670 166	landscape	near and far belts	wind at exposed tips	forest	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+water	valley	412 456 129 90	landscape	continuous reflective lake	separate glint/reflection loop	water	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+mist	valley	206 410 541 89	sky	preserve shoreline contrast	depth-dependent density	mist	optical / geometric pass	geometry	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+blossom-trees	outside	509 420 325 137	botanical	forest behind clusters	spring bloom / restrained wind	blossom-trees	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+window-plants	outside	707 441 131 116	botanical	valley behind leaves	wind	window-plants	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	10-outdoors.jpg	inspect; hide	separate pass; motion untested
+arch-frame	window-recess	65 12 844 603	timber	mask aperture inside arch	carved wood / finish	arch-frame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+mullions	arch-frame	168 60 692 516	timber	separate vertical and horizontal stock	match frame	mullions	optical / geometric pass	geometry	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+glass-panes	arch-frame	108 53 736 519	glass	one mask per visible pane; outdoor art underneath	tint and reflection	glass-panes	optical / geometric pass	geometry	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+casement-hardware	arch-frame	800 386 49 168	metal	verify handle site against clean jamb; hardware partly obscured	supported handle and pivot	casement-hardware	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+sill	arch-frame	65 542 840 84	timber	continuous ledge behind desk pots	stain	sill	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	03-empty-architecture.jpg	inspect; hide	separate pass; motion untested
+curtain	window-recess	702 38 248 487	cloth	complete jamb and outdoor for open pose	draw/open, hem sway	curtain	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+curtain-tie	curtain	860 388 76 55	detail	fabric behind tie	brass or braided tie	curtain-tie	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+crown-vines	ceiling	0 0 995 218	botanical	continuous arch ceiling behind garland	hang/hide, leaf tint	crown-vines	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+left-climber	post-left	4 45 498 539	botanical	restore all interrupted window lines	vine and leaf sets	left-climber	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+wisteria	left-climber	29 17 210 314	botanical	green foliage beneath racemes	purple raceme variants	wisteria	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+garland-flowers	crown-vines	12 0 962 130	botanical	leaves and arch beneath mixed white/pink blossoms	species and tint	garland-flowers	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+right-ivy	room	1513 0 157 335	botanical	wall/beam behind upper-right trailing plant	trailing shape	right-ivy	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk	floor	37 592 782 349	furniture	complete floor and bench base across desk footprint	compatible desk variants	desk	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk-top	desk	38 592 779 160	timber	clean full tabletop under every prop	material with shared contact plane	desk-top	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk-carcass	desk	78 684 735 257	furniture	complete pedestal, side, legs, underside and rail	finish, sloped registration	desk-carcass	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+drawer-top	desk-carcass	280 725 155 90	container	empty dark cavity; floor and side walls; clean brass front	open/close, later rename and organize	drawer-top	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14a-open-drawer.jpg	inspect; fixture placement or storage pose	open / closed endpoints
+drawer-middle	desk-carcass	280 795 155 94	container	independent box and middle cavity	open/close and store	drawer-middle	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14a-open-drawer.jpg	inspect; fixture placement or storage pose	open / closed endpoints
+drawer-bottom	desk-carcass	280 866 155 75	container	complete clipped lower edge for close-up	open/close and store	drawer-bottom	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14a-open-drawer.jpg	inspect; fixture placement or storage pose	open / closed endpoints
+desk-center-drawer	desk-carcass	449 663 330 100	container	interior rails behind chair and fabric	open/close and store	drawer-center	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14a-open-drawer.jpg	inspect; fixture placement or storage pose	open / closed endpoints
+desk-pulls	desk-carcass	330 705 281 229	metal	four separate child instances fitted to each face	brass cup pull / small bail	drawer-center-pull, drawer-bottom-pull, drawer-middle-pull, drawer-top-pull	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14a-open-drawer.jpg	inspect; hide	separate pass; motion untested
+desk-vase	desk-top	88 583 114 96	ceramic	under tabletop contact; empty mouth even when flowers removed	porcelain / celadon	desk-vase	L1 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; swap variant	separate pass; motion untested
+desk-bouquet	desk-vase	43 461 186 136	botanical	stems terminate inside rim	pink cosmos / lavender; later roses tulips lilies and more	desk-bouquet	L1 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; swap variant	separate pass; motion untested
+desk-lamp	desk-top	92 344 254 324	metal	complete hinged stem base shade and warm bulb	on/off; brass patina	desk-lamp	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk-frame	desk-top	231 528 94 109	detail	plinth behind frame and photo insert	brass / carved	desk-frame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk-picture	desk-frame	244 548 65 72	photo	neutral backing inside frame	authorized picture or illustrated sample	desk-picture	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+teacup	saucer	337 573 97 62	ceramic	rim beneath liquid and handle aperture	porcelain motif	teacup	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+saucer	desk-top	321 614 117 32	ceramic	table shadow and unoccluded oval	glaze	saucer	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+tea-surface	teacup	347 581 65 13	glass	inside oval rim	tea or coffee	tea-surface	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+steam	tea-surface	346 510 58 73	atmosphere	no static steam in dynamic plate	thin rising wisps	steam	optical / geometric pass	geometry	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk-quill	inkwell	518 474 66 101	detail	quill socket behind feather	feather / nib	desk-quill	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+inkwell	desk-top	508 563 46 56	glass	cap and surface beneath bottle	ink color	inkwell	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+desk-bell	desk-top	201 553 39 89	metal	tabletop below small brass bell-shaped object	inspect, patina	desk-bell	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+brass-finial	desk-top	582 545 40 63	metal	tabletop behind brass object beside holder	inspect	brass-finial	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+field-guide	desk-top	400 590 307 91	book	flat surface and separate leaves/spine	illustrated botanical sample	field-guide	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+book-ribbon	field-guide	594 653 23 59	cloth	page gutter behind marker	ribbon color	book-ribbon	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+closed-journal	desk-top	193 630 151 64	book	clean tabletop; ornamental journal	cover / placement	closed-journal	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+delivery-envelope	desk-top	351 649 98 40	record	clean delivery slot behind authored sample	sealed, focus, unfold only after authorization	delivery-envelope	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+votive-glass	desk-top	620 514 76 96	glass	desk surface; open patterned shell	glass finish, glow receiver	votive-glass	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+candlestick-dish	desk-top	680 579 78 36	ceramic	tabletop under dish	glazed saucer	candlestick-dish	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+candle	candlestick-dish	696 554 42 52	detail	dish behind wax	wax and height	candle	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+candle-flame	candle	708 532 14 32	light	clean wick and background	flicker / extinguish	candle-flame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+sill-pot	sill	773 545 78 61	ceramic	window ledge behind planter	glazed clay	sill-pot	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+sill-flowers	sill-pot	747 492 118 66	botanical	pot rim under yellow and ivory blooms	bouquet	sill-flowers	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+chair	floor	479 592 388 349	furniture	desk front, bench planks, floorboards and rug behind chair	remove/restore; compatible orientation	chair	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+chair-frame	chair	480 594 378 347	timber	back and legs; open heart/slat holes	wood finish	chair-frame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+chair-seat	chair	486 762 277 109	cloth	complete wooden seat below pink cushion	fabric and color	chair-seat	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+chair-shawl	chair	576 607 181 334	cloth	complete slats and seat beneath shawl and tassels	embroidery and fringe	chair-shawl	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+bench	floor	711 548 426 272	furniture	draw complete wall/baseboard and floor	alcove-compatible variant	bench	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+bench-base	bench	772 627 357 196	timber	continuous panels under chair and hanging throw	stain; no implied functional door until authored	bench-base	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+bench-seat	bench	761 590 363 97	cloth	rebuild uninterrupted seat under tabby and pillows	upholstery	bench-seat	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+bench-throw	bench-seat	881 589 181 185	cloth	fully painted seat and base beneath fringe	rose or embroidered throw	bench-throw	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+pillow-floral	bench-seat	843 484 144 116	cloth	bare coordinate on cushion	floral linen	pillow-floral	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+pillow-blue	bench-seat	929 480 118 113	cloth	wall and cushion behind corners	indigo print	pillow-blue	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+pillow-gold	bench-seat	1026 509 80 94	cloth	wall and cushion underneath	ochre velvet	pillow-gold	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+tabby	bench-seat	887 553 148 65	pet	complete cushion and throw behind paws	tabby coat / focus	tabby	L1 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+botanical-frame	walls	1000 240 81 133	detail	plaster plus hanging loop	gilt frame	botanical-frame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+botanical-print	botanical-frame	1010 276 60 82	photo	empty mount	botanical plate or authorized photo	botanical-print	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+photo-left	walls	1006 372 58 74	photo	stud, clip, mount and unbroken plaster	authorized hanging photograph	photo-left	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+photo-right	walls	1062 381 50 78	photo	own clip on angled mount	authorized hanging photograph	photo-right	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf	floor	1141 191 529 618	furniture	clean wall and floor behind entire cabinet	compatible bookcase width/depth	shelf	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	06-empty-shelf.jpg	inspect; hide	separate pass; motion untested
+shelf-case	shelf	1141 207 529 452	timber	continuous backing, uprights and empty shelf wells	wood finish	shelf-case	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	06-empty-shelf.jpg	inspect; hide	separate pass; motion untested
+shelf-crown	shelf	1163 196 507 71	timber	display surface must extend beneath lantern and dome	edge profile	shelf-crown	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf-rails	shelf-case	1165 363 495 296	timber	three complete boards with front lip and occluding edges	height-compatible surfaces	surface-upper, edge-upper, surface-middle, edge-middle, surface-lower, edge-lower	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	06-empty-shelf.jpg	inspect; hide	separate pass; motion untested
+shelf-books-upper	shelf-case	1178 258 432 121	book	empty backing; individual spines as children	authorized book spines; sample art in L1	volume-1, volume-2, volume-3, volume-4, volume-5, volume-6, volume-7, volume-8, volume-9, volume-10, volume-11, volume-12	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; fixture placement or storage pose	pull transform
+shelf-books-middle	shelf-case	1179 400 425 109	book	empty backing; preserve shelf baseline	spine title/foil/thickness from reader	volume-13, volume-14, volume-15, volume-16, volume-17, volume-18, volume-19, volume-20, volume-21	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; fixture placement or storage pose	pull transform
+shelf-books-lower	shelf-case	1182 531 130 91	book	bare lower shelf behind row	browse overflow	volume-22, volume-23, volume-24	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; fixture placement or storage pose	pull transform
+cabinet-left	shelf	1170 633 150 112	container	door thickness, inside surfaces and hinge	open/close; organize	cabinet-left	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14b-open-cabinet.jpg	inspect; fixture placement or storage pose	painted pose pair
+cabinet-center	shelf	1312 644 145 113	container	continuous backing behind center door	open/close; organize	cabinet-center	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14b-open-cabinet.jpg	inspect; fixture placement or storage pose	painted pose pair
+cabinet-right	shelf	1449 649 174 126	container	interior behind door	open/close; organize	cabinet-right	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14b-open-cabinet.jpg	inspect; fixture placement or storage pose	painted pose pair
+cabinet-pulls	shelf	1224 667 328 72	metal	individual knobs on authored doors	brass or enamel	cabinet-left-knob, cabinet-center-knob, cabinet-right-knob	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14b-open-cabinet.jpg	inspect; fixture placement or storage pose	painted pose pair
+shelf-ivy	shelf-crown	1105 199 119 296	botanical	left case rail and backing	climbing growth variant	shelf-ivy	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf-lantern	shelf-crown	1197 84 102 153	metal	wall behind frame, transparent glass and separate emitter	lit/unlit	shelf-lantern	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+lantern-flame	shelf-lantern	1226 150 42 51	light	neutral inside glass	localized warm flicker	lantern-flame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+glass-dome	shelf-crown	1300 109 107 125	glass	glass shell, wooden foot and clean wall	display insert	glass-dome	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+dome-sprig	glass-dome	1311 138 80 82	light	transparent glass around lit branches	warm pin lights	dome-sprig	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf-picture-frame	shelf-crown	1441 79 162 112	detail	plaster behind frame	gilt / wood	shelf-picture-frame	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf-landscape-print	shelf-picture-frame	1465 96 116 68	photo	clean backing	landscape or authorized photo	shelf-landscape-print	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+crown-book-stack	shelf-crown	1406 164 180 66	book	display surface under horizontal volumes	decorative stack or authorized books	crown-book-0, crown-book-1, crown-book-2	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+gift-box	shelf-case	1314 562 112 71	container	shelf and empty interior; matching lid	open only if eligible; no commerce	gift-box	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; fixture placement or storage pose	painted pose pair
+gift-ribbon	gift-box	1324 544 88 83	cloth	unwrapped lid underneath	bow and ribbon color	gift-ribbon	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+shelf-journal-stack	shelf-case	1432 575 145 75	book	full shelf behind differently sized spines	individual placement or grouped ornament	shelf-journal-0, shelf-journal-1, shelf-journal-2, shelf-journal-3	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf-vase	shelf-case	1570 572 94 90	ceramic	bare shelf and empty vase mouth	floral porcelain	shelf-vase	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+shelf-flowers	shelf-vase	1533 477 137 112	botanical	wall and vase lip under white petals	white blossom stems	shelf-flowers	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+floor-rug	floor	697 793 973 148	cloth	completed floor beneath patterned rug	woven patterns / supported sizes	floor-rug	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+cat-rug	floor	1171 740 355 112	cloth	floorboards and independent rug fringe	sheepskin / woven round	cat-rug	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+ginger	cat-rug	1252 714 191 86	pet	complete fluffy rug under sleeping cat	ginger coat / focus	ginger	L1 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate transform; no rig
+foreground-flowers	room	0 600 259 341	botanical	desk side and floor behind soft out-of-focus stems	hide or compatible foreground grouping	foreground-flowers	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	02-assembled.jpg	inspect; hide	separate pass; motion untested
+study-note	drawer-top	323 748 70 31	record	illustrative folded paper inside drawer only	fictional fixture in L1	study-note	L2 painted master	matted or registered cutout	registered	tested in desktop Studio	14a-open-drawer.jpg	inspect; hide	separate pass; motion untested
