@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {belongs,categories,collect,initial,moveVolume,places,paintedScale,textureUrl,visible,type Node,type Options,type Place} from './model';
 import {pick} from './picking';
+import {useCameraCache} from './camera-cache';
 import {PaintDefinitions,PaintedNode,Shadow,cameraTransform} from './painting';
 import {omissions,presets,type Preset} from './presets';
 import styles from './atelier.module.css';
@@ -18,6 +19,7 @@ export function Atelier(){
   const [shade,setShade]=useState('With artwork'),[filter,setFilter]=useState(''),[category,setCategory]=useState('All');
   const [preset,setPreset]=useState<Preset>('Assembled room'),[notice,setNotice]=useState('');
   const clickSerial=useRef(0);
+  const artwork=useRef<SVGSVGElement>(null), snapshot=useRef<HTMLCanvasElement>(null);
   const [size,setSize]=useState([1280,720]);
   const panel=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),stage=useRef<HTMLDivElement>(null);
   const scene=useMemo(()=>collect(options),[options]);
@@ -26,7 +28,11 @@ export function Atelier(){
   const focus=lookup.get(history.at(-1)??'');
   const camera=solo?selectedNode:focus;
   const rendered=scene.filter(n=>!n.group&&visible(n,hidden,lookup)&&(!solo||belongs(n,selected,lookup)));
+  const sunlight=!solo&&shade==='With artwork'&&rendered.some(n=>n.id==='window-shadow');
   const search=scene.filter(n=>(category==='All'||category===n.category)&&(n.name+' '+n.id).toLowerCase().includes(filter.toLowerCase()));
+  const cacheRevision=useMemo(()=>({scene,hidden}),[scene,hidden]);
+  const canUseCache=size[0]<=850&&!studio&&!solo&&!guides&&!response&&shade==='With artwork';
+  const cacheReady=useCameraCache(canUseCache,cacheRevision,artwork,snapshot);
   useEffect(()=>{
     const svg=stage.current;if(!svg)return;
     const observer=new ResizeObserver(([entry])=>setSize([entry.contentRect.width,entry.contentRect.height]));
@@ -83,22 +89,40 @@ export function Atelier(){
   }}>
     <h1 className={styles.sr}>Sunset reading nook</h1>
     <div ref={stage} className={styles.stage} data-checker={solo||shade==='Shadows only'}>
-    <div className={styles.camera} data-room-camera=""
-      onTransitionRun={e=>{if(e.target===e.currentTarget)e.currentTarget.style.willChange='transform';}}
-      onTransitionEnd={e=>{if(e.target===e.currentTarget)e.currentTarget.style.removeProperty('will-change');}}
-      onTransitionCancel={e=>{if(e.target===e.currentTarget)e.currentTarget.style.removeProperty('will-change');}}
-      style={{transform:cameraTransform(camera?.box,size[0],size[1],fit,pan,solo?5:3.3,solo,paintedScale(camera))}}>
-    <svg width="1670" height="941" viewBox="0 0 1670 941" aria-label="Painted reading room" role="img">
-      <PaintDefinitions/>
-      <g onClick={async e=>{
-        const transform=e.currentTarget.getScreenCTM();if(!transform)return;
+    <div className={styles.camera} data-room-camera="" data-cache-ready={cacheReady?'true':undefined}
+      onTransitionRun={e=>{
+        if(e.target!==e.currentTarget)return;
+        e.currentTarget.style.willChange='transform';
+        if(cacheReady){
+          e.currentTarget.dataset.travelFrame='cached';
+          e.currentTarget.dataset.usedCameraCache='true';
+        }
+      }}
+      onTransitionEnd={e=>{
+        if(e.target!==e.currentTarget)return;
+        delete e.currentTarget.dataset.travelFrame;
+        e.currentTarget.style.removeProperty('will-change');
+      }}
+      onTransitionCancel={e=>{
+        if(e.target!==e.currentTarget)return;
+        delete e.currentTarget.dataset.travelFrame;
+        e.currentTarget.style.removeProperty('will-change');
+      }}
+      onClick={async e=>{
+        const transform=artwork.current?.getScreenCTM();
+        if(!transform)return;
         const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(transform.inverse());
         const serial=++clickSerial.current, target=await pick(rendered,point.x,point.y);
         if(serial===clickSerial.current&&target)hit(target);
-      }}>
+      }}
+      style={{transform:cameraTransform(camera?.box,size[0],size[1],fit,pan,solo?5:3.3,solo,paintedScale(camera))}}>
+    <canvas ref={snapshot} className={styles.travelFrame} aria-hidden="true"/>
+    <svg ref={artwork} width="1670" height="941" viewBox="0 0 1670 941" aria-label="Painted reading room" role="img">
+      <PaintDefinitions/>
+      <g>
         {rendered.map(n=><g key={n.id} data-instance={n.id} pointerEvents={['ambient','glow','mist','window','glass'].includes(n.effect??'')?'none':undefined} className={styles.art}>
           {n.shade&&shade!=='Artwork only'&&<Shadow n={n}/>}
-          {(n.effect==='shelf-shadow'?shade!=='Artwork only':shade!=='Shadows only')&&<PaintedNode n={solo&&n.id===selected?{...n,opacity:1}:n} response={response}/>}
+          {(n.effect==='shelf-shadow'?shade!=='Artwork only':shade!=='Shadows only')&&<PaintedNode n={solo&&n.id===selected?{...n,opacity:1}:n} response={response} sunlight={sunlight}/>}
         </g>)}
         {guides&&<g pointerEvents="none" aria-hidden="true">{rendered.filter(n=>n.id===selected||(!solo&&search.includes(n)&&n.category===category)).map(n=><g key={n.id}>
           <rect x={n.box[0]} y={n.box[1]} width={n.box[2]} height={n.box[3]} fill="none" stroke="#fff0a5" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>

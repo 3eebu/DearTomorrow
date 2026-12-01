@@ -134,6 +134,13 @@ async function build(){
   await split('case','case-backing','case-frame',[[.056,.065],[.946,.065],[.946,.878],[.056,.878]]);
   await split('desk','desk-top','desk-body',[[0,0],[1,0],[1,.15],[.20,.334],[0,.207]]);
   await split('shelf-slab','shelf-surface','shelf-edge',[[0,0],[1,0],[1,.69],[0,.74]]);
+  // These masters have native alpha. Keep the actual authored detail at close-up scale.
+  for(const [name,width] of [['shawl-cinematic',820],['alpine-cinematic',1640],['foreground-cinematic',680],['curtain-cinematic',740]]){
+    const trimmed=await bitmap(name).trim({background:'#00000000',threshold:16}).png().toBuffer();
+    await save(name,sharp(trimmed).resize({width,withoutEnlargement:true}));
+  }
+  await split('shawl-cinematic','shawl-hd-fringe','shawl-hd-fabric',
+    [[0,.616],[.455,.836],[.806,.598],[.806,.433],[.97,.383],[1,.375],[1,1],[0,1]]);
   await split('tie','tie-tassel','tie-cord',[[.74,.38],[1,.38],[1,1],[.74,1]]);
   await split('throw','throw-fringe','throw-fabric',[[.37,.59],[.685,.86],[1,.53],[1,1],[.37,1]]);
   await split('shawl','shawl-fringe','shawl-fabric',[[0,.61],[.43,.875],[.795,.662],[.795,.4],[1,.4],[1,1],[0,1]]);

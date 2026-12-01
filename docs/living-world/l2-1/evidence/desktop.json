@@ -1,0 +1,902 @@
+{
+  "device": "desktop",
+  "width": 1440,
+  "height": 810,
+  "engine": "158.0.4370.45",
+  "cold": {
+    "navigationToDecodedMs": 609,
+    "textures": 122,
+    "rgbaMiB": 93.16,
+    "wireBytes": 5484074,
+    "bodyBytes": 5447474
+  },
+  "warm": {
+    "navigationToDecodedMs": 481,
+    "textures": 122,
+    "rgbaMiB": 93.16,
+    "wireBytes": 36600,
+    "bodyBytes": 0
+  },
+  "camera": {
+    "frames": 72,
+    "medianMs": 6.1,
+    "p95Ms": 9,
+    "over33ms": 2
+  },
+  "cachedTravel": false,
+  "clickToSecondFrameMs": 101.6,
+  "petPicking": "Painted cat selected through the scene",
+  "remove": {
+    "registered": 204,
+    "drawEntries": 186,
+    "results": {
+      "Beyond the window": [
+        "sky",
+        "sun",
+        "clouds-far",
+        "clouds-near",
+        "mountains-far",
+        "snow-peaks",
+        "mountains-mid",
+        "forest",
+        "valley",
+        "water",
+        "reflection-water",
+        "mist",
+        "window-plants",
+        "blossom-trees"
+      ],
+      "Evening sky": [
+        "sky"
+      ],
+      "Moon and stars study": [
+        "moon-stars"
+      ],
+      "Setting sun": [
+        "sun"
+      ],
+      "High cirrus": [
+        "clouds-far"
+      ],
+      "Sunlit cloud bank": [
+        "clouds-near"
+      ],
+      "Distant ridgeline": [
+        "mountains-far"
+      ],
+      "Snow peaks": [
+        "snow-peaks"
+      ],
+      "Middle ridges": [
+        "mountains-mid"
+      ],
+      "Distant pines": [
+        "forest"
+      ],
+      "Valley floor": [
+        "valley"
+      ],
+      "Alpine lake": [
+        "water"
+      ],
+      "Lake reflections": [
+        "reflection-water"
+      ],
+      "Valley atmosphere": [
+        "mist"
+      ],
+      "Near woodland": [
+        "window-plants"
+      ],
+      "Flowering trees": [
+        "blossom-trees"
+      ],
+      "Plaster ground": [
+        "underplaster"
+      ],
+      "Plaster walls": [
+        "underplaster",
+        "walls"
+      ],
+      "Timber ceiling": [
+        "ceiling"
+      ],
+      "Curved ceiling rib": [
+        "beam-arch"
+      ],
+      "Right structural brace": [
+        "beam-right"
+      ],
+      "Left column": [
+        "post-left"
+      ],
+      "Window column": [
+        "post-window"
+      ],
+      "Arched surround": [
+        "arch-frame"
+      ],
+      "Window ledge": [
+        "sill"
+      ],
+      "Skirting": [
+        "baseboard"
+      ],
+      "Floorboards": [
+        "floor"
+      ],
+      "Right wall column": [
+        "post-right"
+      ],
+      "Inner jamb reveal": [
+        "window-recess"
+      ],
+      "Window glass": [
+        "glass-panes"
+      ],
+      "Window divisions": [
+        "mullions"
+      ],
+      "Casement latch": [
+        "casement-hardware"
+      ],
+      "Floral floor rug": [
+        "floor-rug"
+      ],
+      "Window bench": [
+        "bench-base",
+        "bench-seat",
+        "bench-throw",
+        "throw-fringe",
+        "pillow-blue",
+        "pillow-floral",
+        "pillow-gold",
+        "tabby"
+      ],
+      "Paneled bench base": [
+        "bench-base"
+      ],
+      "Bench cushion": [
+        "bench-seat"
+      ],
+      "Rose bench throw": [
+        "bench-throw",
+        "throw-fringe"
+      ],
+      "Bench throw fringe": [
+        "throw-fringe"
+      ],
+      "Midnight cushion": [
+        "pillow-blue"
+      ],
+      "Embroidered cushion": [
+        "pillow-floral"
+      ],
+      "Ochre cushion": [
+        "pillow-gold"
+      ],
+      "Window cat": [
+        "tabby"
+      ],
+      "Ivory curtain": [
+        "curtain",
+        "curtain-tie",
+        "tie-tassel"
+      ],
+      "Rope tieback": [
+        "curtain-tie",
+        "tie-tassel"
+      ],
+      "Tieback tassel": [
+        "tie-tassel"
+      ],
+      "Botanical plate": [
+        "botanical-print"
+      ],
+      "Hanging frame": [
+        "botanical-print",
+        "botanical-frame"
+      ],
+      "Mountain print": [
+        "photo-left"
+      ],
+      "Flower print": [
+        "photo-right"
+      ],
+      "Open bookcase": [
+        "shelf-backing",
+        "shelf-case",
+        "shelf-crown",
+        "board-shadow-upper",
+        "surface-upper",
+        "volume-1",
+        "volume-2",
+        "volume-3",
+        "volume-4",
+        "volume-5",
+        "volume-6",
+        "volume-7",
+        "volume-8",
+        "volume-9",
+        "volume-10",
+        "volume-11",
+        "volume-12",
+        "edge-upper",
+        "board-shadow-middle",
+        "surface-middle",
+        "volume-13",
+        "volume-14",
+        "volume-15",
+        "volume-16",
+        "volume-17",
+        "volume-18",
+        "volume-19",
+        "volume-20",
+        "volume-21",
+        "edge-middle",
+        "board-shadow-lower",
+        "surface-lower",
+        "volume-22",
+        "volume-23",
+        "volume-24",
+        "gift-body",
+        "gift-lining",
+        "gift-space",
+        "gift-front",
+        "gift-lid",
+        "gift-ribbon",
+        "shelf-journal-0",
+        "shelf-journal-1",
+        "shelf-journal-2",
+        "shelf-journal-3",
+        "shelf-vase",
+        "shelf-flowers",
+        "edge-lower",
+        "shelf-landscape-print",
+        "shelf-picture-frame",
+        "crown-book-0",
+        "crown-book-1",
+        "crown-book-2",
+        "shelf-lantern",
+        "lantern-flame",
+        "lantern-light",
+        "dome-sprig",
+        "glass-dome",
+        "shelf-ivy"
+      ],
+      "Interior plank backing": [
+        "shelf-backing"
+      ],
+      "Bookcase stiles and inner sides": [
+        "shelf-case"
+      ],
+      "Display cornice": [
+        "shelf-crown",
+        "shelf-landscape-print",
+        "shelf-picture-frame",
+        "crown-book-0",
+        "crown-book-1",
+        "crown-book-2",
+        "shelf-lantern",
+        "lantern-flame",
+        "lantern-light",
+        "dome-sprig",
+        "glass-dome",
+        "shelf-ivy"
+      ],
+      "upper shelf": [
+        "board-shadow-upper",
+        "surface-upper",
+        "volume-1",
+        "volume-2",
+        "volume-3",
+        "volume-4",
+        "volume-5",
+        "volume-6",
+        "volume-7",
+        "volume-8",
+        "volume-9",
+        "volume-10",
+        "volume-11",
+        "volume-12",
+        "edge-upper"
+      ],
+      "upper shelf shadow": [
+        "board-shadow-upper"
+      ],
+      "upper shelf surface": [
+        "surface-upper"
+      ],
+      "Summer Light": [
+        "volume-1"
+      ],
+      "The Alpine Path": [
+        "volume-2"
+      ],
+      "First Bloom": [
+        "volume-3"
+      ],
+      "Wild Thyme": [
+        "volume-4"
+      ],
+      "Moon Garden": [
+        "volume-5"
+      ],
+      "Homeward": [
+        "volume-6"
+      ],
+      "Snow Line": [
+        "volume-7"
+      ],
+      "Marigolds": [
+        "volume-8"
+      ],
+      "Blue Hour": [
+        "volume-9"
+      ],
+      "Linden": [
+        "volume-10"
+      ],
+      "The Little Lake": [
+        "volume-11"
+      ],
+      "Daybreak": [
+        "volume-12"
+      ],
+      "upper shelf front lip": [
+        "edge-upper"
+      ],
+      "middle shelf": [
+        "board-shadow-middle",
+        "surface-middle",
+        "volume-13",
+        "volume-14",
+        "volume-15",
+        "volume-16",
+        "volume-17",
+        "volume-18",
+        "volume-19",
+        "volume-20",
+        "volume-21",
+        "edge-middle"
+      ],
+      "middle shelf shadow": [
+        "board-shadow-middle"
+      ],
+      "middle shelf surface": [
+        "surface-middle"
+      ],
+      "Pressed Roses": [
+        "volume-13"
+      ],
+      "September": [
+        "volume-14"
+      ],
+      "Paper Birds": [
+        "volume-15"
+      ],
+      "Our Orchard": [
+        "volume-16"
+      ],
+      "Midsummer": [
+        "volume-17"
+      ],
+      "Golden Hour": [
+        "volume-18"
+      ],
+      "After Rain": [
+        "volume-19"
+      ],
+      "The Blue Gate": [
+        "volume-20"
+      ],
+      "Meadow Song": [
+        "volume-21"
+      ],
+      "middle shelf front lip": [
+        "edge-middle"
+      ],
+      "lower shelf": [
+        "board-shadow-lower",
+        "surface-lower",
+        "volume-22",
+        "volume-23",
+        "volume-24",
+        "gift-body",
+        "gift-lining",
+        "gift-space",
+        "gift-front",
+        "gift-lid",
+        "gift-ribbon",
+        "shelf-journal-0",
+        "shelf-journal-1",
+        "shelf-journal-2",
+        "shelf-journal-3",
+        "shelf-vase",
+        "shelf-flowers",
+        "edge-lower"
+      ],
+      "lower shelf shadow": [
+        "board-shadow-lower"
+      ],
+      "lower shelf surface": [
+        "surface-lower"
+      ],
+      "Dusk": [
+        "volume-22"
+      ],
+      "Olive Branch": [
+        "volume-23"
+      ],
+      "Star Atlas": [
+        "volume-24"
+      ],
+      "Floral gift box": [
+        "gift-body",
+        "gift-lining",
+        "gift-space",
+        "gift-front",
+        "gift-lid",
+        "gift-ribbon"
+      ],
+      "Gift box base": [
+        "gift-body",
+        "gift-lining",
+        "gift-space",
+        "gift-front"
+      ],
+      "Tissue lining": [
+        "gift-lining"
+      ],
+      "Gift storage space": [
+        "gift-space"
+      ],
+      "Gift box front wall": [
+        "gift-front"
+      ],
+      "Gift box lid": [
+        "gift-lid",
+        "gift-ribbon"
+      ],
+      "Gift ribbon": [
+        "gift-ribbon"
+      ],
+      "Rose Almanac": [
+        "shelf-journal-0"
+      ],
+      "A Walk in Thyme": [
+        "shelf-journal-1"
+      ],
+      "The Honey House": [
+        "shelf-journal-2"
+      ],
+      "After Midnight": [
+        "shelf-journal-3"
+      ],
+      "Floral jug": [
+        "shelf-vase",
+        "shelf-flowers"
+      ],
+      "Ivory stems": [
+        "shelf-flowers"
+      ],
+      "lower shelf front lip": [
+        "edge-lower"
+      ],
+      "left lower cabinet": [
+        "cabinet-left-body",
+        "cabinet-left-hinge-0",
+        "cabinet-left-hinge-1",
+        "cabinet-left-door",
+        "cabinet-left-knob"
+      ],
+      "left cabinet interior": [
+        "cabinet-left-body"
+      ],
+      "left door hinge 1": [
+        "cabinet-left-hinge-0"
+      ],
+      "left door hinge 2": [
+        "cabinet-left-hinge-1"
+      ],
+      "left cabinet door": [
+        "cabinet-left-door",
+        "cabinet-left-knob"
+      ],
+      "left brass knob": [
+        "cabinet-left-knob"
+      ],
+      "center lower cabinet": [
+        "cabinet-center-body",
+        "cabinet-center-hinge-0",
+        "cabinet-center-hinge-1",
+        "cabinet-center-door",
+        "cabinet-center-knob"
+      ],
+      "center cabinet interior": [
+        "cabinet-center-body"
+      ],
+      "center door hinge 1": [
+        "cabinet-center-hinge-0"
+      ],
+      "center door hinge 2": [
+        "cabinet-center-hinge-1"
+      ],
+      "center cabinet door": [
+        "cabinet-center-door",
+        "cabinet-center-knob"
+      ],
+      "center brass knob": [
+        "cabinet-center-knob"
+      ],
+      "right lower cabinet": [
+        "cabinet-right-body",
+        "cabinet-right-hinge-0",
+        "cabinet-right-hinge-1",
+        "cabinet-right-door",
+        "cabinet-right-knob"
+      ],
+      "right cabinet interior": [
+        "cabinet-right-body"
+      ],
+      "right door hinge 1": [
+        "cabinet-right-hinge-0"
+      ],
+      "right door hinge 2": [
+        "cabinet-right-hinge-1"
+      ],
+      "right cabinet door": [
+        "cabinet-right-door",
+        "cabinet-right-knob"
+      ],
+      "right brass knob": [
+        "cabinet-right-knob"
+      ],
+      "Sheepskin rug": [
+        "cat-rug"
+      ],
+      "Hearth cat": [
+        "ginger"
+      ],
+      "Framed alpine print": [
+        "shelf-landscape-print"
+      ],
+      "Gilt landscape frame": [
+        "shelf-landscape-print",
+        "shelf-picture-frame"
+      ],
+      "Small Constellations": [
+        "crown-book-0"
+      ],
+      "Sunwoven": [
+        "crown-book-1"
+      ],
+      "Red Clover": [
+        "crown-book-2"
+      ],
+      "Brass lantern": [
+        "shelf-lantern",
+        "lantern-flame",
+        "lantern-light"
+      ],
+      "Lantern flame": [
+        "lantern-flame",
+        "lantern-light"
+      ],
+      "Lantern illumination": [
+        "lantern-light"
+      ],
+      "Copper sprig": [
+        "dome-sprig"
+      ],
+      "Glass dome": [
+        "dome-sprig",
+        "glass-dome"
+      ],
+      "Bookcase ivy": [
+        "shelf-ivy"
+      ],
+      "Right ivy": [
+        "right-ivy"
+      ],
+      "Keepsake chest": [
+        "chest-body",
+        "chest-lining",
+        "chest-space",
+        "chest-front",
+        "chest-lid",
+        "chest-hinge-0",
+        "chest-hinge-1",
+        "chest-lock"
+      ],
+      "Carved chest body": [
+        "chest-body",
+        "chest-lining",
+        "chest-space",
+        "chest-front",
+        "chest-lock"
+      ],
+      "Velvet lining": [
+        "chest-lining"
+      ],
+      "Storage volume": [
+        "chest-space"
+      ],
+      "Chest front wall": [
+        "chest-front"
+      ],
+      "Hinged chest lid": [
+        "chest-lid"
+      ],
+      "Brass hinge 1": [
+        "chest-hinge-0"
+      ],
+      "Brass hinge 2": [
+        "chest-hinge-1"
+      ],
+      "Chest escutcheon": [
+        "chest-lock"
+      ],
+      "Writing desk": [
+        "desk-carcass",
+        "desk-top",
+        "drawer-center-tray",
+        "drawer-center-lining",
+        "drawer-center-front",
+        "drawer-center-pull",
+        "drawer-bottom-tray",
+        "drawer-bottom-lining",
+        "drawer-bottom-front",
+        "drawer-bottom-pull",
+        "drawer-middle-tray",
+        "drawer-middle-lining",
+        "drawer-middle-front",
+        "drawer-middle-pull",
+        "drawer-top-tray",
+        "drawer-top-lining",
+        "study-note",
+        "drawer-top-front",
+        "drawer-top-pull",
+        "desk-lamp",
+        "lamp-light",
+        "desk-picture",
+        "desk-frame",
+        "desk-bell",
+        "saucer",
+        "teacup",
+        "tea-surface",
+        "steam",
+        "inkwell",
+        "desk-quill",
+        "brass-finial",
+        "field-guide",
+        "book-ribbon",
+        "closed-journal",
+        "delivery-envelope",
+        "votive-glass",
+        "candlestick-dish",
+        "candle",
+        "candle-flame",
+        "candle-light",
+        "desk-vase",
+        "desk-bouquet"
+      ],
+      "Pedestal and desk legs": [
+        "desk-carcass"
+      ],
+      "Empty wooden tabletop": [
+        "desk-top"
+      ],
+      "center drawer": [
+        "drawer-center-tray",
+        "drawer-center-lining",
+        "drawer-center-front",
+        "drawer-center-pull"
+      ],
+      "center drawer box": [
+        "drawer-center-tray"
+      ],
+      "center drawer lining": [
+        "drawer-center-lining"
+      ],
+      "center drawer face": [
+        "drawer-center-front",
+        "drawer-center-pull"
+      ],
+      "center drawer pull": [
+        "drawer-center-pull"
+      ],
+      "bottom drawer": [
+        "drawer-bottom-tray",
+        "drawer-bottom-lining",
+        "drawer-bottom-front",
+        "drawer-bottom-pull"
+      ],
+      "bottom drawer box": [
+        "drawer-bottom-tray"
+      ],
+      "bottom drawer lining": [
+        "drawer-bottom-lining"
+      ],
+      "bottom drawer face": [
+        "drawer-bottom-front",
+        "drawer-bottom-pull"
+      ],
+      "bottom drawer pull": [
+        "drawer-bottom-pull"
+      ],
+      "middle drawer": [
+        "drawer-middle-tray",
+        "drawer-middle-lining",
+        "drawer-middle-front",
+        "drawer-middle-pull"
+      ],
+      "middle drawer box": [
+        "drawer-middle-tray"
+      ],
+      "middle drawer lining": [
+        "drawer-middle-lining"
+      ],
+      "middle drawer face": [
+        "drawer-middle-front",
+        "drawer-middle-pull"
+      ],
+      "middle drawer pull": [
+        "drawer-middle-pull"
+      ],
+      "top drawer": [
+        "drawer-top-tray",
+        "drawer-top-lining",
+        "study-note",
+        "drawer-top-front",
+        "drawer-top-pull"
+      ],
+      "top drawer box": [
+        "drawer-top-tray"
+      ],
+      "top drawer lining": [
+        "drawer-top-lining"
+      ],
+      "Folded study note": [
+        "study-note"
+      ],
+      "top drawer face": [
+        "drawer-top-front",
+        "drawer-top-pull"
+      ],
+      "top drawer pull": [
+        "drawer-top-pull"
+      ],
+      "Reading lamp": [
+        "desk-lamp",
+        "lamp-light"
+      ],
+      "Lamplight on the desk": [
+        "lamp-light"
+      ],
+      "Sepia landscape": [
+        "desk-picture"
+      ],
+      "Standing picture frame": [
+        "desk-picture",
+        "desk-frame"
+      ],
+      "Brass bell": [
+        "desk-bell"
+      ],
+      "Porcelain saucer": [
+        "saucer"
+      ],
+      "Floral teacup": [
+        "teacup",
+        "tea-surface",
+        "steam"
+      ],
+      "Amber tea": [
+        "tea-surface"
+      ],
+      "Tea steam": [
+        "steam"
+      ],
+      "Ink bottle": [
+        "inkwell",
+        "desk-quill"
+      ],
+      "Feather quill": [
+        "desk-quill"
+      ],
+      "Brass finial": [
+        "brass-finial"
+      ],
+      "Botanical notebook": [
+        "field-guide",
+        "book-ribbon"
+      ],
+      "Silk page marker": [
+        "book-ribbon"
+      ],
+      "Leather journal": [
+        "closed-journal"
+      ],
+      "Illustrated envelope": [
+        "delivery-envelope"
+      ],
+      "Pierced votive": [
+        "votive-glass"
+      ],
+      "Candle saucer": [
+        "candlestick-dish"
+      ],
+      "Ivory candle": [
+        "candle",
+        "candle-flame",
+        "candle-light"
+      ],
+      "Candle flame": [
+        "candle-flame",
+        "candle-light"
+      ],
+      "Candle illumination": [
+        "candle-light"
+      ],
+      "Terracotta planter": [
+        "sill-pot",
+        "sill-flowers"
+      ],
+      "Meadow posy": [
+        "sill-flowers"
+      ],
+      "Desk vase": [
+        "desk-vase",
+        "desk-bouquet"
+      ],
+      "Desk bouquet": [
+        "desk-bouquet"
+      ],
+      "Writing chair": [
+        "chair-frame",
+        "chair-seat",
+        "chair-shawl",
+        "shawl-fringe"
+      ],
+      "Heart-back chair": [
+        "chair-frame"
+      ],
+      "Rose seat cushion": [
+        "chair-seat"
+      ],
+      "Embroidered shawl": [
+        "chair-shawl",
+        "shawl-fringe"
+      ],
+      "Shawl tassels": [
+        "shawl-fringe"
+      ],
+      "Window climber": [
+        "left-climber",
+        "wisteria"
+      ],
+      "Crown garland": [
+        "crown-vines",
+        "garland-flowers"
+      ],
+      "Garland blossoms": [
+        "garland-flowers"
+      ],
+      "Hanging wisteria": [
+        "wisteria"
+      ],
+      "Foreground blossoms": [
+        "foreground-flowers"
+      ],
+      "Window light and shadow": [
+        "window-shadow"
+      ],
+      "Ambient room shade": [
+        "room-shade"
+      ]
+    }
+  },
+  "errors": [],
+  "privateRequests": []
+}

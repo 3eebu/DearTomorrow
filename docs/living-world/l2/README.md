@@ -1,5 +1,7 @@
 # Living World L2 · The reading nook
 
+The [L2.1 cinematic refinement](../l2-1/README.md) compares this baseline against the approved illustration and current room.
+
 [Open the local room](http://127.0.0.1:3174/lab/living-world/reconstruction) · [Original and reconstruction side by side](evidence/comparison.jpg) · [Asset manifest](../asset-manifest.tsv)
 
 The room opens in an immersive view. In **Room Studio → Room view → Empty bookshelf**, remove the books and inspect the bare walnut backing and three boards. Restore the complete room, select **Rose Almanac**, move it from the lower stack to the middle shelf, and pull it forward. The same fictional volume keeps its binding and title in both positions. Choose **Storage parts** to inspect the open chest, or select one cabinet in the object list and open it on its own.

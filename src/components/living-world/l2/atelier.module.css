@@ -1,7 +1,10 @@
 .room{position:fixed;inset:0;z-index:100;background:#251d1a;color:#fff5dc;isolation:isolate;font-family:"DM Sans",sans-serif;overflow:hidden}
 .stage{display:block;width:100%;height:100%;background:radial-gradient(ellipse,#e5cfac,#66503f)}
 .stage[data-checker=true]{background:repeating-conic-gradient(#cdbda9 0 25%,#e7ddcb 0 50%) 0/24px 24px}
-.camera{width:1670px;height:941px;transform-origin:0 0;transition:transform .62s cubic-bezier(.22,.71,.18,1)}.camera>svg{display:block;max-width:none}.art{cursor:zoom-in}
+.camera{position:relative;width:1670px;height:941px;transform-origin:0 0;transition:transform .62s cubic-bezier(.22,.71,.18,1)}.camera>svg{display:block;max-width:none}.art{cursor:zoom-in}
+.travelFrame{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.camera[data-cache-ready=true][data-travel-frame=cached]>.travelFrame{display:block}
+.camera[data-cache-ready=true][data-travel-frame=cached]>svg{opacity:0}
 .top,.dock{position:absolute;pointer-events:none}.top>* , .dock>* {pointer-events:auto}
 .top{top:max(14px,env(safe-area-inset-top));left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);display:flex;justify-content:space-between}
 .top button,.top a,.travel button{appearance:none;background:#30231ee8;color:#fff4df;border:1px solid #ddc2a56b;border-radius:30px;font:500 .82rem "DM Sans",sans-serif;min-height:44px;padding:9px 16px;text-decoration:none;display:inline-flex;align-items:center}
@@ -19,4 +22,4 @@
 .actions{display:flex;flex-wrap:wrap;gap:4px}.panel input[type=checkbox]{width:16px;height:16px;accent-color:#70414b}.panel label.check{display:flex;align-items:center;gap:8px;min-height:30px}.panel>a{margin-top:12px}.pan{background:#30231ee8;border-radius:24px;padding:6px 12px;display:flex;gap:8px;align-items:center;font-size:.72rem}.pan input{accent-color:#edcfa0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:650px){.panel{width:min(340px,calc(100vw - 24px));max-height:64dvh;top:69px;bottom:auto}.travel button{padding-inline:10px;min-height:44px}.dock{gap:5px}.top a,.top button{padding-inline:12px}}
-@media(prefers-reduced-motion:reduce){.camera,.art image{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.camera,.art image{transition:none!important}.camera[data-travel-frame]>svg{opacity:1!important}.travelFrame{display:none!important}}

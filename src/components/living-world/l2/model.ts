@@ -15,7 +15,7 @@ export type Volume = {id:string;title:string;binding:string;pages:number;height:
 const names=['Summer Light','The Alpine Path','First Bloom','Wild Thyme','Moon Garden','Homeward','Snow Line','Marigolds','Blue Hour','Linden','The Little Lake','Daybreak','Pressed Roses','September','Paper Birds','Our Orchard','Midsummer','Golden Hour','After Rain','The Blue Gate','Meadow Song','Dusk','Olive Branch','Star Atlas'];
 const bindings=['celestial','claret','linen','olive','plum','calf','alpine','ochre','teal'];
 const upright:Volume[]=names.map((title,i)=>({id:'volume-'+(i+1),title,binding:bindings[i%9],
-  pages:48+(i*29)%150,height:79+(i*17)%34,row:i<12?'upper':i<21?'middle':'lower',order:i}));
+  pages:48+(i*29)%150,height:92+(i*17)%32,row:i<12?'upper':i<21?'middle':'lower',order:i}));
 export const rows:Row[]=['upper','middle','lower'];
 export const places:Place[]=[...rows,'lower stack','cornice'];
 const flatBindings:Record<string,string>={claret:'red',olive:'green',ochre:'ochre',celestial:'navy'};
@@ -31,7 +31,7 @@ export const initial:Options={vase:'porcelain',flowers:'cosmos',openFurniture:[]
 export const categories:Category[]=['Architecture','Landscape','Furniture','Storage','Textiles','Plants','Decorations','Study books','Pets','Lighting'];
 export const world:Rect=[0,0,1670,941];
 export const shelfBaseline:Record<Row,number>={upper:373,middle:511,lower:638};
-export const bookWidth=(book:Volume)=>17+book.pages*.085;
+export const bookWidth=(book:Volume)=>(book.row==='middle'?26:21)+book.pages*.092;
 export function bookPositions(books:Volume[],row:Row) {
   let x=1183;
   return books.filter(b=>b.row===row).sort((a,b)=>a.order-b.order).map(book=>{
@@ -46,7 +46,7 @@ export function moveVolume(books:Volume[],id:string,row:Place):Volume[] {
   if(row==='lower stack'||row==='cornice'){
     if(target.reduce((h,b)=>h+stackDepth(b),stackDepth(book))>(row==='cornice'?60:83))return books;
   }else{
-    const width=target.reduce((sum,b)=>sum+bookWidth(b)+2,bookWidth(book));
+    const width=target.reduce((sum,b)=>sum+bookWidth(b)+2,bookWidth({...book,row}));
     if(width>(row==='lower'?125:450))return books;
   }
   return books.map(b=>b.id===id?{...b,row,order:Math.max(0,...target.map(b=>b.order))+1}:b);
@@ -81,18 +81,18 @@ export function collect(options:Options):Node[]{
   landscape('sky','Evening sky',[55,-8,835,460]);
   node('moon-stars','Moon and stars study','Landscape',[260,80,326,108],{parent:'outside',clip:'aperture',effect:'moon'});
   node('sun','Setting sun','Lighting',[160,213,253,192],{parent:'outside',effect:'sun',clip:'aperture'});
-  landscape('clouds-far','High cirrus',[80,45,760,231],'cloud-far');
-  landscape('clouds-near','Sunlit cloud bank',[75,161,773,174],'cloud-near');
-  landscape('mountains-far','Distant ridgeline',[70,301,800,137],'ridge-far');
-  landscape('snow-peaks','Snow peaks',[68,260,800,191]);
-  landscape('mountains-mid','Middle ridges',[70,368,798,125],'ridge-mid');
+  landscape('clouds-far','High cirrus',[80,44,736,201],'cloud-far',{opacity:.53});
+  landscape('clouds-near','Sunlit cloud bank',[34,135,755,173],'cloud-near',{opacity:.88});
+  landscape('mountains-far','Distant ridgeline',[70,301,800,121],'ridge-far',{opacity:.75});
+  landscape('snow-peaks','Snow peaks',[73,244,796,171],'alpine-cinematic');
+  landscape('mountains-mid','Middle ridges',[70,363,798,129],'ridge-mid',{opacity:.87});
   landscape('forest','Distant pines',[78,420,790,98]);
   landscape('valley','Valley floor',[71,402,803,173]);
-  landscape('water','Alpine lake',[333,453,210,107],'lake');
-  landscape('reflection-water','Lake reflections',[369,479,132,51],'glints',{opacity:.43});
-  node('mist','Valley atmosphere','Landscape',[88,380,757,110],{parent:'outside',effect:'mist',clip:'aperture'});
-  landscape('window-plants','Near woodland',[81,484,780,106],'near-trees');
-  landscape('blossom-trees','Flowering trees',[580,422,275,159],'cherries');
+  landscape('water','Alpine lake',[359,462,165,102],'lake');
+  landscape('reflection-water','Lake reflections',[387,495,89,44],'glints',{opacity:.43});
+  node('mist','Valley atmosphere','Landscape',[87,360,753,151],{parent:'outside',effect:'mist',clip:'aperture'});
+  landscape('window-plants','Near woodland',[71,490,823,96],'near-trees');
+  landscape('blossom-trees','Flowering trees',[571,433,285,153],'cherries');
   node('underplaster','Plaster ground','Architecture',world,{effect:'plaster',parent:'walls'});
   paint('walls','Plaster walls','Architecture',world,'shell-walls');
   const parts:Record<string,string>={'ceiling':'Timber ceiling','beam-arch':'Curved ceiling rib','beam-right':'Right structural brace','post-left':'Left column','post-window':'Window column','arch-frame':'Arched surround','sill':'Window ledge','baseboard':'Skirting','floor':'Floorboards'};
@@ -102,24 +102,23 @@ export function collect(options:Options):Node[]{
   node('glass-panes','Window glass','Architecture',[98,37,731,529],{effect:'glass',clip:'aperture',opacity:.36});
   node('mullions','Window divisions','Architecture',[98,37,731,529],{effect:'mullions',clip:'aperture'});
   paint('casement-hardware','Casement latch','Architecture',[770,386,34,18],'latch');
-  node('window-shadow','Window light on floor','Lighting',[0,712,1670,229],{effect:'window',clip:'floor'});
   paint('floor-rug','Floral floor rug','Textiles',[683,792,1025,236],'persian-rug',undefined,{shade:.16});
   group('bench','Window bench','Furniture',[651,565,496,214]);
-  paint('bench-base','Paneled bench base','Furniture',[651,565,496,214],'bench','bench',{shade:.23,cast:true});
+  paint('bench-base','Paneled bench base','Furniture',[651,565,496,214],'bench','bench',{shade:.42,cast:true});
   paint('bench-seat','Bench cushion','Textiles',[658,553,478,96],'bench-cushion','bench');
   paint('bench-throw','Rose bench throw','Textiles',[865,565,195,194],'throw-fabric','bench',{surface:'bench-seat'});
   paint('throw-fringe','Bench throw fringe','Textiles',[865,565,195,194],'throw-fringe','bench-throw');
   paint('pillow-blue','Midnight cushion','Textiles',[925,472,117,119],'pillow-blue','bench',{shade:.16});
-  paint('pillow-floral','Embroidered cushion','Textiles',[843,495,135,99],'pillow-floral','bench',{shade:.20});
+  paint('pillow-floral','Embroidered cushion','Textiles',[840,493,132,100],'pillow-floral','bench',{shade:.20});
   paint('pillow-gold','Ochre cushion','Textiles',[1030,492,93,93],'pillow-gold','bench',{shade:.17});
-  paint('tabby','Window cat','Pets',[887,551,143,60],'l1:tabby','bench',{surface:'bench-seat',shade:.38});
-  paint('curtain','Ivory curtain','Textiles',[703,0,247,518],'curtain');
-  paint('curtain-tie','Rope tieback','Textiles',[864,326,69,101],'tie-cord','curtain');
-  paint('tie-tassel','Tieback tassel','Textiles',[864,326,69,101],'tie-tassel','curtain-tie');
+  paint('tabby','Window cat','Pets',[887,551,143,60],'l1:tabby','bench',{surface:'bench-seat',shade:.55});
+  paint('curtain','Ivory curtain','Textiles',[704,-27,249,547],'curtain-cinematic');
+  paint('curtain-tie','Rope tieback','Textiles',[857,273,73,103],'tie-cord','curtain');
+  paint('tie-tassel','Tieback tassel','Textiles',[857,273,73,103],'tie-tassel','curtain-tie');
   paint('botanical-print','Botanical plate','Decorations',[1014,272,56,86],'print','botanical-frame');
-  paint('botanical-frame','Hanging frame','Decorations',[999,232,86,142],'wall-frame');
-  paint('photo-left','Mountain print','Decorations',[1005,387,57,66],'photo-a');
-  paint('photo-right','Flower print','Decorations',[1060,401,52,63],'photo-b');
+  paint('botanical-frame','Hanging frame','Decorations',[999,232,86,142],'wall-frame',undefined,{surface:'walls',shade:.55});
+  paint('photo-left','Mountain print','Decorations',[1005,387,57,66],'photo-a',undefined,{surface:'walls',shade:.46});
+  paint('photo-right','Flower print','Decorations',[1060,401,52,63],'photo-b',undefined,{surface:'walls',shade:.51});
   group('shelf','Open bookcase','Furniture',[1136,197,517,459]);
   const casing:Rect=[1148,218,505,446];
   paint('shelf-backing','Interior plank backing','Furniture',casing,'case-backing','shelf');
@@ -158,14 +157,14 @@ export function collect(options:Options):Node[]{
     paint(id+'-door',side+' cabinet door','Storage',[x+7,658,open?63:157,124],open?'door-open':'door',id,{joint:{kind:'hinge',from:[x+10,673],to:[x+10,750]}});
     paint(id+'-knob',side+' brass knob','Storage',[x+(open?15:118),706,15,20],'knob',id+'-door',{surface:id+'-door'});
   }
-  paint('cat-rug','Sheepskin rug','Textiles',[1156,765,382,95],'fluffy-rug',undefined,{shade:.25});
-  paint('ginger','Hearth cat','Pets',[1262,741,183,86],'l1:ginger',undefined,{surface:'cat-rug',shade:.32,cast:true});
+  paint('cat-rug','Sheepskin rug','Textiles',[1161,763,380,90],'fluffy-rug',undefined,{shade:.25});
+  paint('ginger','Hearth cat','Pets',[1260,742,184,83],'l1:ginger',undefined,{surface:'cat-rug',shade:.60});
   paint('shelf-landscape-print','Framed alpine print','Decorations',[1460,115,104,58],'landscape-print','shelf-picture-frame');
-  paint('shelf-picture-frame','Gilt landscape frame','Decorations',[1442,82,149,108],'wide-frame','shelf-crown');
+  paint('shelf-picture-frame','Gilt landscape frame','Decorations',[1442,82,149,108],'wide-frame','shelf-crown',{surface:'walls',shade:.36});
   stack('cornice','shelf-crown',1405,200);
   paint('shelf-lantern','Brass lantern','Decorations',[1206,81,84,132],'lantern','shelf-crown',{shade:.2});
-  paint('lantern-flame','Lantern flame','Lighting',[1241,153,13,38],'flame','shelf-lantern');
-  node('lantern-light','Lantern illumination','Lighting',[1170,65,182,189],{effect:'glow',parent:'lantern-flame',opacity:.34});
+  paint('lantern-flame','Lantern flame','Lighting',[1239,146,17,38],'flame','shelf-lantern');
+  node('lantern-light','Lantern illumination','Lighting',[1172,76,165,161],{effect:'glow',parent:'lantern-flame',opacity:.67});
   paint('dome-sprig','Copper sprig','Decorations',[1323,140,55,64],'lit-sprig','glass-dome');
   paint('glass-dome','Glass dome','Decorations',[1302,109,93,107],'dome','shelf-crown',{shade:.24});
   paint('shelf-ivy','Bookcase ivy','Plants',[1109,197,135,283],'shelf-ivy','shelf-crown');
@@ -199,7 +198,7 @@ export function collect(options:Options):Node[]{
     paint(id+'-pull',which+' drawer pull','Storage',[pullX,pullY,which==='center'?60:43,20],which==='center'?'bail':'cup-pull',id+'-front',{surface:id+'-front'});
   }
   paint('desk-lamp','Reading lamp','Decorations',[96,341,242,320],'lamp','desk',{shade:.22});
-  node('lamp-light','Lamplight on the desk','Lighting',[110,564,380,138],{effect:'glow',parent:'desk-lamp',opacity:.26});
+  node('lamp-light','Lamplight on the desk','Lighting',[198,413,190,145],{effect:'glow',parent:'desk-lamp',opacity:.26});
   paint('desk-picture','Sepia landscape','Decorations',[245,550,62,76],'sepia','desk-frame');
   paint('desk-frame','Standing picture frame','Decorations',[228,524,99,113],'desk-frame','desk',{shade:.22});
   paint('desk-bell','Brass bell','Decorations',[201,560,34,81],'bell','desk',{shade:.22});
@@ -219,7 +218,7 @@ export function collect(options:Options):Node[]{
   paint('candle','Ivory candle','Decorations',[697,556,43,48],'candle','desk',{surface:'candlestick-dish'});
   paint('candle-flame','Candle flame','Lighting',[708,527,16,34],'flame','candle');
   node('candle-light','Candle illumination','Lighting',[655,508,125,116],{effect:'glow',parent:'candle-flame',opacity:.29});
-  paint('sill-pot','Terracotta planter','Decorations',[769,541,82,66],'pot',undefined,{surface:'sill',shade:.14});
+  paint('sill-pot','Terracotta planter','Decorations',[769,541,82,66],'pot',undefined,{surface:'sill',shade:.34});
   paint('sill-flowers','Meadow posy','Plants',[744,485,125,71],'yellow-flowers','sill-pot');
   const tall=options.vase==='celadon';
   paint('desk-vase','Desk vase','Decorations',tall?[104,581,65,98]:[79,587,114,92],'l1:'+options.vase,'desk',{shade:.3});
@@ -227,13 +226,14 @@ export function collect(options:Options):Node[]{
   group('chair','Writing chair','Furniture',[476,592,385,530]);
   paint('chair-frame','Heart-back chair','Furniture',[475,591,384,530],'bare-chair','chair',{shade:.15});
   paint('chair-seat','Rose seat cushion','Textiles',[483,793,250,96],'chair-cushion','chair');
-  paint('chair-shawl','Embroidered shawl','Textiles',[580,605,174,379],'shawl-fabric','chair');
-  paint('shawl-fringe','Shawl tassels','Textiles',[580,605,174,379],'shawl-fringe','chair-shawl');
+  paint('chair-shawl','Embroidered shawl','Textiles',[566,609,185,358],'shawl-hd-fabric','chair');
+  paint('shawl-fringe','Shawl tassels','Textiles',[566,609,185,358],'shawl-hd-fringe','chair-shawl');
   paint('left-climber','Window climber','Plants',[-25,-16,495,574],'climber');
   paint('crown-vines','Crown garland','Plants',[-28,-35,1010,130],'slender-vine');
   paint('garland-flowers','Garland blossoms','Plants',[-8,-42,979,143],'small-blossoms','crown-vines');
   paint('wisteria','Hanging wisteria','Plants',[27,-10,244,303],'wisteria','left-climber');
-  paint('foreground-flowers','Foreground blossoms','Plants',[-40,628,284,340],'foreground');
+  paint('foreground-flowers','Foreground blossoms','Plants',[-77,648,429,356],'foreground-cinematic');
+  node('window-shadow','Window light and shadow','Lighting',world,{effect:'window'});
   node('room-shade','Ambient room shade','Lighting',world,{effect:'ambient'});
   return scene;
 }

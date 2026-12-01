@@ -5,7 +5,7 @@ const sharp = require('sharp');
 const { chromium, webkit } = require(process.env.ROOM_PLAYWRIGHT || 'playwright');
 const url = process.env.ROOM_URL || 'http://127.0.0.1:3174/lab/living-world/reconstruction';
 if (!['localhost','127.0.0.1'].includes(new URL(url).hostname)) throw Error('Use the local study.');
-const output = 'docs/living-world/l2/evidence';
+const output = process.env.ROOM_EVIDENCE || 'docs/living-world/l2/evidence';
 const button = (page,name) => page.getByRole('button',{name,exact:true});
 const settle = page => page.waitForTimeout(800);
 
@@ -48,6 +48,7 @@ async function room(engine,device,width,height,touch) {
     await shot(device==='desktop'?'15-immersive':device+'-immersive');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(process.env.ROOM_PROOF==='quick')return result;
+    if (device==='webkit-phone') await page.waitForSelector('[data-cache-ready="true"]',{timeout:15000});
     const sampler=page.evaluate(()=>new Promise(resolve=>{
       const times=[];let prior=0;
       function sample(t){if(prior)times.push(t-prior);prior=t;if(times.length<72)requestAnimationFrame(sample);
@@ -56,9 +57,13 @@ async function room(engine,device,width,height,touch) {
     }));
     await page.evaluate(()=>{document.addEventListener('click',e=>{const start=e.timeStamp;requestAnimationFrame(()=>requestAnimationFrame(t=>{document.documentElement.dataset.paintTime=String(t-start);}));},{once:true,capture:true});});
     await button(page,'Bookshelf').click();
-    result.camera=await sampler;result.clickToSecondFrameMs=+Number(await page.locator('html').getAttribute('data-paint-time')).toFixed(1);
+    result.camera=await sampler;
+    result.cachedTravel=await page.locator('[data-room-camera]').getAttribute('data-used-camera-cache')==='true';
+    if(device==='webkit-phone')assert.equal(result.cachedTravel,true);
+    await page.waitForFunction(()=>!document.querySelector('[data-travel-frame]'));
+    result.clickToSecondFrameMs=+Number(await page.locator('html').getAttribute('data-paint-time')).toFixed(1);
     await button(page,'Full room').click();await settle(page);
-    const catPoint=await page.locator('[data-instance="ginger"] image').last().evaluate(img=>{
+    const catPoint=await page.locator('[data-instance="ginger"] [data-paint] > image').first().evaluate(img=>{
       const r=img.getBoundingClientRect();return {x:r.x+r.width*.55,y:r.y+r.height*.60};
     });
     if(touch)await page.touchscreen.tap(catPoint.x,catPoint.y);else await page.mouse.click(catPoint.x,catPoint.y);
@@ -126,6 +131,21 @@ async function room(engine,device,width,height,touch) {
       await page.getByLabel('Category',{exact:true}).selectOption('All');
       await page.getByLabel('Find an object').fill('Moon and stars');await button(page,'Moon and stars study').click();
       await button(page,'Isolate artwork').click();await close();await shot('moon-detail');
+      if(process.env.ROOM_EVIDENCE){
+        await page.setViewportSize({width:1920,height:1080});
+        for(const [query,buttonName,slug,isolated] of [
+          ['Embroidered shawl','Embroidered shawl','closeup-shawl',true],
+          ['Heart-back chair','Heart-back chair','closeup-chair',false],
+          ['Beyond the window','Beyond the window','closeup-mountains',false],
+          ['Hearth cat','Hearth cat','closeup-hearth',false],
+          ['Open bookcase','Open bookcase','closeup-bookcase',false]
+        ]){
+          await open();await button(page,'Restore complete room').click();
+          await page.getByLabel('Find an object').fill(query);await button(page,buttonName).click();
+          if(isolated)await button(page,'Isolate artwork').click();
+          await close();await shot(slug);
+        }
+      }
     }
     await open();await button(page,'Restore complete room').click();await close();
     await page.emulateMedia({reducedMotion:'reduce'});await button(page,'Desk').focus();await page.keyboard.press('Enter');
