@@ -1,0 +1,31 @@
+{
+  "device": "webkit-phone",
+  "width": 390,
+  "height": 844,
+  "engine": "26.5",
+  "cold": {
+    "navigationToDecodedMs": 972,
+    "textures": 122,
+    "rgbaMiB": 89.78,
+    "wireBytes": 5259900,
+    "bodyBytes": 5223300
+  },
+  "warm": {
+    "navigationToDecodedMs": 263,
+    "textures": 122,
+    "rgbaMiB": 89.78,
+    "wireBytes": 36600,
+    "bodyBytes": 0
+  },
+  "camera": {
+    "frames": 72,
+    "medianMs": 15,
+    "p95Ms": 24,
+    "over33ms": 1
+  },
+  "cachedTravel": true,
+  "clickToSecondFrameMs": 44,
+  "petPicking": "Painted cat selected through the scene",
+  "errors": [],
+  "privateRequests": []
+}
