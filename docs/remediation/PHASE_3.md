@@ -2,6 +2,22 @@
 
 The revision was built from the approved refinement branch. The original audit and its protected staging deployment are separate from this candidate.
 
+## Phase 3.1 · Protected Preview acceptance
+
+Verified on 1 December 2026 against the [protected Phase 3.1 Preview](https://dear-tomorrow-git-phase-3-1-preview-biyabeebu-8063.vercel.app) at `a5483cc08117015ab69a24b08b3ad2dec2b4e8aa` (Vercel deployment `dpl_2YXqfTJQWEmiq2Br6LpL2Zw9cmSB`). Vercel Authentication reported All Deployments. An anonymous request to each of the Preview branch alias, its immutable deployment URL, and the custom domain received a 302 to Vercel Authentication. The custom domain serves the separate staging revision `8f1dce4`.
+
+| Check | Actual result |
+| --- | --- |
+| DT-QA-08 · Large transfers | A 5,644,056-byte fictional book with four JPEGs and a WAV passed staged upload, single commit, duplicate completion rejection and byte-for-byte retrieval. The first run encountered a connection reset during seeding. A targeted rerun passed the upload. |
+| DT-QA-08 · Recovery and backups | The browser aborted the second fragment and exposed Retry saving. The old revision and its photos remained readable, a double click on retry committed once, and a reload during a later transfer kept the last saved revision. A backup downloaded from the library validated and re-imported with all photo and audio bytes. |
+| DT-QA-09 · Google OAuth | The real Google button led to the hosted callback (HTTP 307 at 19:42 PKT) and authenticated My Space. Settings and Sign out appeared, and three reloads kept the session. The browser reused its existing Google session. A new consent screen and first-time Google onboarding were outside this run. Apple was absent from the login screen. Actual email signup, confirmation and recovery previously passed on Preview `23a844b`. The custom domain still needs its own release-origin verification. |
+| Pairing and sharing | Two disposable accounts recovered from rejected outdated lookup and invitation actions, paired through the ID-only UI, and shared a specific book. The other private book stayed inaccessible. The authorized partner's reader decoded its photo. Direct application reads returned 404 before sharing, after revocation and after disconnect. Copying a guest book retained the original, and repeating the copy added no duplicate. |
+| Scheduled letters | A paired recipient was denied before sharing. After sharing, the future-dated letter returned locked metadata and no content. A saved revision with an elapsed opening time became readable. This checked the authorization boundary using a schedule change across the cutoff. |
+| DT-QA-16 · Account closure | A disposable password account rejected the incorrect password, then closed with the correct password and had no remaining Storage objects. An earlier test with a media-heavy account exceeded the browser's 30-second redirect timeout. Its fixture was absent on follow-up. A focused rerun waited for navigation to commit and verified closure with 15 photographed books, empty owner Storage, and intact photo bytes in a separate account. Real Google-only closure still requires a disposable Google identity and access to its password-setup email. |
+
+Authenticated browser tests used Vercel's CLI-provided temporary access in isolated contexts. The project continued to deny anonymous access. The suite used only the designated development Supabase project, fictional accounts and synthetic media. The 104 automated tests, lint and standalone TypeScript check passed. The exact Preview build reached Ready on Vercel. [Hosted responsiveness measurements](PHASE_5.md#protected-preview-follow-up)
+
+
 ## DT-QA-07
 
 - The book shelf uses an authorized metadata projection. Opening, editing, duplicating, archiving, and exporting hydrate only the chosen book. Existing books work without a migration. The shelf uses the saved cover color, material, title, and subtitle. The full cover design and its photos open with the book.
