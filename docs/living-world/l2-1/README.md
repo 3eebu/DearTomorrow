@@ -1,5 +1,7 @@
 # Living World L2.1 · Cinematic artistic refinement
 
+Development is paused indefinitely. See the [archival handover](../archive/README.md) for the frozen tags and reproduction instructions.
+
 [Open the local room](http://127.0.0.1:3174/lab/living-world/reconstruction) · [Approved illustration, L2 and L2.1](evidence/visual-comparison.jpg) · [Original and L2.1 at full width](evidence/comparison.jpg)
 
 ![Refined sunset reading nook](evidence/02-assembled.jpg)

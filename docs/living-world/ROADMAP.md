@@ -1,6 +1,6 @@
 # Production sequence and review gates
 
-L1 is the only implemented assignment on this branch. The following gates reserve separate creative and technical reviews before each expansion.
+This roadmap records the original sequence. L1, L2 and L2.1 have been archived. L3 and the later milestones are paused indefinitely. See the [archival handover](archive/README.md) for the frozen implementations and evidence.
 
 | Milestone | Deliverables | Evidence needed to proceed |
 | --- | --- | --- |

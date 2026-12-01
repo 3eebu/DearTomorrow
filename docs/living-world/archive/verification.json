@@ -1,0 +1,33 @@
+{
+  "verifiedOn": "2026-12-01",
+  "mode": "Local production build from exact Git exports, no project environment file",
+  "node": "22.23.5",
+  "next": "16.4.6",
+  "room": {
+    "branch": "codex/library-studio-rd",
+    "gitDeploymentEnabled": false,
+    "productionHttp": {
+      "/memory-books": 200,
+      "/lab/living-world": 404,
+      "/lab/living-world/reconstruction": 404
+    },
+    "commit": "24587c0a710a10480afcbd8bbc25ece5d4e00733",
+    "lint": "pass",
+    "typecheck": "pass",
+    "build": "pass",
+    "testsPassed": 109
+  },
+  "landscape": {
+    "branch": "codex/living-landscape-rd",
+    "gitDeploymentEnabled": false,
+    "productionHttp": {
+      "/memory-tree": 200,
+      "/memory-tree/experiment": 404
+    },
+    "commit": "1fa2c6fbadc9d8c82136579829f83c5ec6fba14c",
+    "lint": "pass",
+    "typecheck": "pass",
+    "build": "pass",
+    "testsPassed": 93
+  }
+}
