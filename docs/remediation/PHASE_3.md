@@ -18,6 +18,16 @@ Verified on 1 December 2026 against the [protected Phase 3.1 Preview](https://de
 Authenticated browser tests used Vercel's CLI-provided temporary access in isolated contexts. The project continued to deny anonymous access. The suite used only the designated development Supabase project, fictional accounts and synthetic media. The 104 automated tests, lint and standalone TypeScript check passed. The exact Preview build reached Ready on Vercel. [Hosted responsiveness measurements](PHASE_5.md#protected-preview-follow-up)
 
 
+## Custom-domain release verification
+
+On 2 December 2026, the approved Git push fast-forwarded `staging` from `8f1dce45366214c6a19f1ed617699d024f13617e` to `a5483cc08117015ab69a24b08b3ad2dec2b4e8aa`. [deartomorrow.site](https://deartomorrow.site) serves the ready Vercel Preview `dpl_754sW7M1DWn7PPyutHZGqLxXrZRy`. The previous ready deployment `dpl_HUVeyQPseKJFrLrwqFUyeCKuMJvt` is retained for rollback. The custom domain and both immutable deployments redirected anonymous login requests to Vercel Authentication. The project continued to report All Deployments protection.
+
+The staging environment's canonical origin equals `https://deartomorrow.site`. A Supabase CLI dry run confirmed the exact allowlist entries `https://deartomorrow.site/auth/confirm` and `https://deartomorrow.site/auth/callback`. The live Google button sent the browser through Supabase to Google with `https://ryubhqpqfwuwrtyomsmz.supabase.co/auth/v1/callback` as Google's return URI. The Supabase request carried the exact application callback.
+
+On the deployed custom domain, an isolated Edge run verified the signed-out My Space redirect and the enabled native signup form. A generated signup confirmation link reached Welcome, completed onboarding, and opened authenticated My Space and Settings. A generated recovery link reached the reset form. Setting a new password ended the session, and signing in with the new password restored the same account after reload. These generated links establish route and session behavior. Actual inbox receipt, Google consent and return on the custom domain, and closure of a real disposable Google-only identity remain pending.
+
+DT-QA-08 passed on the custom domain. The 5,644,056-byte book staged in three fragments, rejected duplicate completion and restored the original media bytes. The browser interrupted a fragment, confirmed the old revision remained readable, retried once, and retained the saved revision after reloading during a later transfer. The first full run timed out waiting for a backup re-import. A focused rerun completed the re-import as a new document with identical photo and audio bytes. The partner received those bytes after an explicit share and was denied before the share and after revocation.
+
 ## DT-QA-07
 
 - The book shelf uses an authorized metadata projection. Opening, editing, duplicating, archiving, and exporting hydrate only the chosen book. Existing books work without a migration. The shelf uses the saved cover color, material, title, and subtitle. The full cover design and its photos open with the book.

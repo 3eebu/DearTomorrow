@@ -16,6 +16,21 @@ The available project credentials could read application metadata. The actual Su
 | Acknowledge alerts, declare incidents, halt writes if necessary and coordinate recovery | Named primary and backup responder |
 | Approve published privacy and service text and any customer or regulator communication | Founder and qualified legal reviewer |
 
+## Phase 4.1 rehearsal checklist
+
+Prepared 2 December 2026. The isolated restore and synthetic alert test from Phase 4 supply the fixture and expected results. Phase 4.1 establishes provider-level evidence for the launch infrastructure.
+
+| Gate | Evidence to capture | Prerequisite |
+| --- | --- | --- |
+| DT-QA-10 · Recovery | Approved recovery objectives, available database recovery points, coverage of private object bytes, and a timed restore into a separate approved target. Verify attachment checksums and owner, partner and outsider permissions after restore. | A fictional source dataset, an authorized isolated target and an approved private media backup destination. |
+| DT-QA-10 · Alerts | Delivery and acknowledgement of one sanitized test alert through the actual approved destination. Record delivery time, environment and the primary and backup responders. | Approved alert destination, named responders and confirmed provider entitlements for protected staging. |
+| DT-QA-12 · Media retention | Approved retention window, observed hosted temporary-fragment expiry, and a read-only inventory of a fictional account. Verify attachment recovery before any separate cleanup decision. | Approved retention rules and a scoped fictional owner. |
+| DT-QA-11 · Policy review | Confirm the operator and contact details, and reconcile the draft disclosures with the measured recovery, retention and account closure behavior. | Founder and qualified legal review. |
+
+The physical backup inventory for the designated development project on 2 December reported region `ap-south-1`, zero available physical snapshots, and PITR disabled. The file bucket remains private with a 6,000,000-byte per-object limit. A provider-backed restore remains pending an approved recovery target and backup method.
+
+Start with the read-only provider checks. Obtain approval for any new target, destination, cost or live data operation before scheduling the rehearsal. Record only sanitized evidence in the tracker.
+
 ## Setup for the infrastructure drill
 
 1. In the source Supabase organization, open **Billing** and record the plan and existing project count. In the approved source project, open **Database → Backups**. Record the most recent usable snapshot, the oldest available recovery point, whether physical backups and PITR are enabled, and the source project region. Check **Storage** for a private bucket, any backup or versioning configuration, and its backing retention. Check **Integrations → Cron** for the expiry job and its recent results. Confirm the recovery point objective (maximum acceptable data loss) and recovery time objective (acceptable service interruption) with the founder.
