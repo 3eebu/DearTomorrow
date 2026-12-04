@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode} from 'react';
-import {capsuleOutline, duration, inkPath, transferInk, type Capsule, type Ink} from './liquid';
+import {duration, inkPath, transferInk, type Capsule, type Ink} from './liquid';
 import s from './study.module.css';
 
 const links = [
@@ -37,8 +37,8 @@ function subscribeMotion(refresh: () => void) {
 function systemReduced() { return window.matchMedia(preference).matches; }
 
 const phases = [
-  [0, 'Resting'], [6, 'Peeling'], [16, 'Stretching'], [25, 'Detaching'],
-  [35, 'Contracted'], [45, 'Traveling'], [64, 'Reaching'], [78, 'Spreading'], [95, 'Settling'], [100, 'Resting'],
+  [0, 'Resting'], [4, 'Dripping'], [19, 'Gathering'], [31, 'Detaching'],
+  [34, 'Traveling'], [66, 'Lifting'], [80, 'Spreading'], [95, 'Settling'], [100, 'Resting'],
 ] as const;
 
 function Chevron() {
@@ -277,11 +277,7 @@ export function NavigationMotionStudy() {
     const [from, to] = lastPair.current;
     const boxes = measure();
     if (!boxes || reduceMotion) return;
-    const t = percent / 100;
-    const frame = t === 0 || t === 1
-      ? {center: boxes[t ? to : from], outline:capsuleOutline(boxes[t ? to : from]), tendrils:[]}
-      : transferInk(boxes[from], boxes[to], t);
-    render(frame, percent);
+    render(transferInk(boxes[from], boxes[to], percent / 100), percent);
   }
 
   function action(event: MouseEvent<HTMLAnchorElement>) {
@@ -303,7 +299,7 @@ export function NavigationMotionStudy() {
     <div className={s.intro}>
       <Link className={s.back} href="/"><span aria-hidden="true">←</span> Dear Tomorrow</Link>
       <h1>Navigation in <em>motion.</em></h1>
-      <p>Choose a destination to see the burgundy ink peel away and settle around the next label.</p>
+      <p>Choose a destination to see the burgundy ink drip, lift and settle around the next label.</p>
     </div>
 
     <div className={s.scene}>
