@@ -25,7 +25,7 @@ const creationChoices = [
 const CreateSomething = createContext(() => {});
 export const useCreateSomething = () => useContext(CreateSomething);
 
-export function SiteNavigation({children}: {children: ReactNode}) {
+export function SiteNavigation({children, account}: {children: ReactNode; account: ReactNode}) {
   const pathname = usePathname();
   const active = destinations.findIndex(([, href]) => pathname === href || pathname.startsWith(href + '/'));
   const panel = useId();
@@ -134,9 +134,9 @@ export function SiteNavigation({children}: {children: ReactNode}) {
               trigger.current?.focus();
             }
           }}>
-          <button ref={trigger} className="dt-site-menu" type="button" aria-expanded={open} aria-controls={panel}
+          <button ref={trigger} className="dt-site-menu" type="button" aria-expanded={open} aria-controls={panel} aria-label="Menu"
             onClick={() => setOpenOn(open ? null : pathname)}>
-            <span className="dt-site-menu-icon" aria-hidden="true" /> Menu
+            <span className="dt-site-menu-icon" aria-hidden="true" /> <span className="dt-site-menu-text">Menu</span>
           </button>
           <nav ref={nav} id={panel} className="dt-site-links" data-open={open} aria-label="Primary navigation">
             <svg className="dt-site-ink" aria-hidden="true">
@@ -156,9 +156,13 @@ export function SiteNavigation({children}: {children: ReactNode}) {
             </div>
           </nav>
         </div>
-        <button className="dt-global-create" type="button" onClick={openCreation} aria-haspopup="dialog">
-          <span>Create<span className="dt-create-long"> something</span></span> <span aria-hidden="true">↗</span>
-        </button>
+        <div className="dt-global-actions">
+          <button className="dt-global-create" type="button" onClick={openCreation} aria-haspopup="dialog" aria-label="Create something">
+            <span className="dt-create-text">Create<span className="dt-create-long"> something</span> <span aria-hidden="true">↗</span></span>
+            <span className="dt-create-icon" aria-hidden="true">+</span>
+          </button>
+          {account}
+        </div>
       </header>
     )}
     {children}
