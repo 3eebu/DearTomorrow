@@ -4,7 +4,7 @@ import {InformationShell} from '@/components/information-shell';
 import '@/app/story-pages.css';
 
 export function ServiceInformation({title,children}:{title:string;children:ReactNode}) {
-  return <InformationShell showPreviewLink={false}>
+  return <InformationShell>
     <article className="dt-service-information" aria-labelledby="service-title">
       <h1 id="service-title">{title}</h1>
       <p><strong>Draft for review.</strong> These notes describe the preview and are awaiting founder and legal approval.</p>

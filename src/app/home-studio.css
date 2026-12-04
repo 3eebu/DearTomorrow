@@ -11,18 +11,18 @@
 .dt-skip{position:fixed;top:-100px;left:14px;z-index:100;background:white;padding:15px}
 .dt-skip:focus{top:12px}
 .dt-prototype-banner{background:#603f4b;color:#faf1e9;text-align:center;font-size:9px;letter-spacing:.19em;padding:9px 12px}
-.dt-header{height:86px;position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:24px;background:#f9f6f0f5;border-bottom:1px solid var(--dt-border);backdrop-filter:blur(16px);padding:0 clamp(24px,5vw,94px)}
+
 .dt-wordmark{font-size:clamp(22px,2vw,29px);font-family:'Playfair Display',Georgia,serif;color:var(--dt-plum);white-space:nowrap;letter-spacing:-.05em}
 .dt-wordmark em{letter-spacing:-.05em}
 
 
-.dt-header-right{display:flex;align-items:center;gap:12px}
+
 .dt-button{border:1px solid var(--dt-plum);background:var(--dt-plum);color:#fff;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:19px;padding:14px 24px;font-size:12px;font-weight:600;transition:transform .25s,background .25s,color .25s}
 .dt-button:hover{transform:translateY(-2px);background:#76505c}
 .dt-button-dark{background:var(--dt-plum);color:#fff}
 .dt-button-cream{background:#f2e6d9;color:var(--dt-plum);border-color:#f2e6d9}
 .dt-button-cream:hover{background:#fffaf5}
-.dt-header-create{font-size:11px;min-height:43px;padding:12px 19px}
+
 
 
 .dt-overline{display:inline-block;color:#755a50;font-size:10px;letter-spacing:.23em;font-weight:600;line-height:1.7}
@@ -220,10 +220,10 @@
 @keyframes dtMarkerIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 @keyframes dtFlight{0%{left:0}100%{left:calc(100% - 26px)}}
 @media(max-width:1100px){
-.dt-header{padding:0 24px}.dt-section{padding:85px 32px}.dt-checkpoints{grid-template-columns:repeat(3,1fr)}.dt-book-section{gap:30px}.dt-hero-copy{padding-left:6vw}.dt-hero-footnote{margin-top:50px}
+.dt-section{padding:85px 32px}.dt-checkpoints{grid-template-columns:repeat(3,1fr)}.dt-book-section{gap:30px}.dt-hero-copy{padding-left:6vw}.dt-hero-footnote{margin-top:50px}
 }
 @media(max-width:780px){
-.dt-header{height:69px;padding:0 20px}.dt-header-create{display:none}
+
 .dt-hero{grid-template-columns:1fr;min-height:auto}.dt-hero-copy{padding:67px 24px 54px}.dt-hero h1{font-size:clamp(53px,11vw,82px)}.dt-hero-footnote{margin-top:44px}.dt-envelope-scene{min-height:480px}
 .dt-welcome-section{padding:85px 24px;grid-template-columns:1fr;gap:25px}.dt-welcome-copy{padding-top:0}.dt-rooms-top{display:block}.dt-room-link{grid-template-columns:30px 1fr 28px;gap:15px}.dt-room-description{grid-column:2;grid-row:2}.dt-room-arrow{grid-column:3;grid-row:1}
 .dt-letters-section,.dt-book-section{grid-template-columns:1fr;gap:38px}.dt-stationery-panel{min-height:430px}.dt-book-stage{min-height:475px;padding:52px 18px 32px}.dt-book-object{height:360px}
@@ -248,27 +248,3 @@
 
 /* Start the tree-growth animation when the Memory Tree enters the viewport. */
 .dt-tree-world:not(.dt-visible) .dt-tree-trunk,.dt-tree-world:not(.dt-visible) .dt-tree-root,.dt-tree-world:not(.dt-visible) .dt-tree-limb,.dt-tree-world:not(.dt-visible) .dt-living-leaves,.dt-tree-world:not(.dt-visible) .dt-tree-marker{animation-play-state:paused}
-
-.dt-sheet.dt-create-sheet { --sheet-width: 40rem; }
-.dt-create-sheet .dt-sheet-header h2 { font-size: clamp(1.9rem, 4vw, 3.15rem); }
-.dt-create-sheet .dt-dialog-intro { margin: 0 0 19px; font-size: 14px; color: #66584e; }
-.dt-create-choices { display: grid; gap: 9px; }
-.dt-create-choices a {
-  display: grid; grid-template-columns: 50px minmax(0, 1fr) 16px; align-items: center;
-  min-height: 69px; column-gap: 15px; padding: 10px 14px; color: var(--sheet-ink);
-}
-.dt-create-choices a > span:nth-child(2) { display: grid; gap: 4px; }
-.dt-create-choices strong { font: 400 clamp(1.05rem, 2.2vw, 1.36rem)/1.18 'Playfair Display',Georgia,serif; }
-.dt-create-choices small { color: #6d5d52; font-size: 12px; line-height: 1.35; }
-.dt-choice-ornament {
-  inline-size: 43px; block-size: 43px; display: grid; place-items: center; border-radius: 50%;
-  color: #744955; font-size: 22px; background: radial-gradient(circle at 38% 25%, #f8eee4, #e9dacf);
-  box-shadow: inset 0 1px 2px #6f47381d, 0 1px #fffcf7;
-}
-.dt-create-choices a > span:last-child { color: #744955; }
-.dt-create-sheet .dt-storage-note { margin: 17px 0 0; font-size: 12px; color: #66584e; line-height: 1.6; }
-.dt-create-sheet .dt-storage-note a { color: #603f4b; text-decoration: underline; text-underline-offset: .15em; }
-@media (max-width: 460px) {
-  .dt-create-choices a { grid-template-columns: 37px minmax(0, 1fr) 13px; gap: 10px; padding-inline: 9px; }
-  .dt-choice-ornament { inline-size: 35px; block-size: 35px; font-size: 18px; }
-}
