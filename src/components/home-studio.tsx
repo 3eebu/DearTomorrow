@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { AboutNewspaperMontage } from './about-newspaper-montage';
-import { StationeryDialog } from './stationery-dialog';
-import { SiteNavigation } from './site-navigation';
-import { useEffect, useState } from 'react';
+import { useCreateSomething } from './site-navigation';
+import { useEffect } from 'react';
 import type { CSSProperties, ReactNode, TouchEvent } from 'react';
 
 type WorkspacePage = 'home' | 'memory-tree' | 'letters';
@@ -53,17 +52,10 @@ function JourneyLetters() {
 export default function HomeStudio({ page = 'home', tree, letters, cloud = false }: { page?: WorkspacePage; tree?: ReactNode; letters?: ReactNode; cloud?: boolean }) {
   useReveals();
   const isHome = page === 'home';
-  const [createOpen, setCreateOpen] = useState(false);
+  const openCreation = useCreateSomething();
   return <div className="dt-app" id="home">
     <a className="dt-skip" href="#dt-main">Skip to the story</a>
     <div className="dt-prototype-banner">{cloud ? 'DEAR TOMORROW · PRIVATE IN MY SPACE' : 'DEAR TOMORROW · GUEST KEEPSAKES SAVE IN THIS BROWSER'}</div>
-    <header className="dt-header">
-      <Link className="dt-wordmark" href="/" aria-label="Dear Tomorrow home">Dear <em>Tomorrow.</em></Link>
-      <SiteNavigation />
-      <div className="dt-header-right">
-        <button className="dt-button dt-header-create" type="button" onClick={() => setCreateOpen(true)}>Create something <span aria-hidden="true">↗</span></button>
-      </div>
-    </header>
     <main id="dt-main">
       {isHome && <section className="dt-hero" aria-labelledby="dt-hero-title">
         <div className="dt-hero-light" aria-hidden="true"/>
@@ -114,7 +106,7 @@ export default function HomeStudio({ page = 'home', tree, letters, cloud = false
         <span className="dt-overline">A PLACE TO COME BACK TO</span>
         <h2 id="closing-heading">However the story unfolds,<br /><em>there&apos;s room for it here.</em></h2>
         <p>For now, this is just the beginning. And sometimes that&apos;s the loveliest part.</p>
-        <button className="dt-button dt-button-cream" type="button" onClick={() => setCreateOpen(true)}>Start with a little something <span aria-hidden="true">↗</span></button>
+        <button className="dt-button dt-button-cream" type="button" onClick={openCreation}>Start with a little something <span aria-hidden="true">↗</span></button>
       </section>}
     </main>
     <footer className="dt-footer">
@@ -125,22 +117,11 @@ export default function HomeStudio({ page = 'home', tree, letters, cloud = false
     {isHome && <nav className="dt-bottom-nav" aria-label="Quick mobile navigation">
       <Link href="/"><span aria-hidden="true">⌂</span>Home</Link>
       <Link href="/memory-books"><span aria-hidden="true">▤</span>Books</Link>
-      <button type="button" className="dt-bottom-create" onClick={() => setCreateOpen(true)}><span aria-hidden="true">＋</span>Create</button>
+      <button type="button" className="dt-bottom-create" onClick={openCreation}><span aria-hidden="true">＋</span>Create</button>
       <Link href="/memory-tree"><span aria-hidden="true">♧</span>Tree</Link>
       <Link href="/letters"><span aria-hidden="true">✉</span>Letters</Link>
     </nav>}
 
-    {createOpen && <StationeryDialog className="dt-create-sheet" closeLabel="Close window" dismissOnBackdrop
-      title={<>What would you like <em>to make?</em></>} onClose={() => setCreateOpen(false)}
-      eyebrow={<span className="dt-overline">THE START OF SOMETHING LOVELY</span>}>
-      <p className="dt-dialog-intro">Just start with one small thing. The rest can come later.</p>
-      <div className="dt-create-choices">
-        <Link className="dt-relief-card" href="/letters" onClick={() => setCreateOpen(false)}><span className="dt-choice-ornament" aria-hidden="true">✉</span><span><strong>Write a letter</strong><small>Something meaningful, in your own words</small></span><span aria-hidden="true">↗</span></Link>
-        <Link className="dt-relief-card" href="/journey-letters" onClick={() => setCreateOpen(false)}><span className="dt-choice-ornament" aria-hidden="true">↗</span><span><strong>Create a journey</strong><small>Six letters for someone on their way</small></span><span aria-hidden="true">↗</span></Link>
-        <Link className="dt-relief-card" href="/memory-books" onClick={() => setCreateOpen(false)}><span className="dt-choice-ornament" aria-hidden="true">▤</span><span><strong>Make a Memory Book</strong><small>Give your story its very own cover</small></span><span aria-hidden="true">↗</span></Link>
-        <Link className="dt-relief-card" href="/memory-tree" onClick={() => setCreateOpen(false)}><span className="dt-choice-ornament" aria-hidden="true">♧</span><span><strong>Add a memory</strong><small>Let a new leaf grow on your tree</small></span><span aria-hidden="true">↗</span></Link>
-      </div><p className="dt-storage-note">The examples are fictional. Guest keepsakes save in this browser. Clearing browser data can remove them. <Link href="/how-it-works#storage-and-backups" onClick={() => setCreateOpen(false)}>Storage and backups</Link></p>
-    </StationeryDialog>}
 
   </div>;
 }

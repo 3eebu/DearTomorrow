@@ -32,5 +32,5 @@ export function AccountNotice({message}:{message?:string}) {
 }
 
 export function AccountShell({children, authentication=false}:{children:ReactNode;authentication?:boolean}) {
-  return <InformationShell showPreviewLink={false} className={authentication?'dt-auth-page':undefined}><div className="dt-account">{children}</div></InformationShell>;
+  return <InformationShell className={authentication?'dt-auth-page':undefined}><div className="dt-account">{children}</div></InformationShell>;
 }

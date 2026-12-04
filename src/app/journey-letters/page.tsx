@@ -12,5 +12,5 @@ export const metadata: Metadata = {
 
 export default async function JourneyLettersPage({searchParams}:{searchParams:Promise<{space?:string}>}) {
   const scope=await workspaceScope('journeys',(await searchParams).space);
-  return <InformationShell showPreviewLink={false}><CloudBoundary key={scope?.owner??'guest'} scope={scope}><JourneyWorkspace scope={scope}/></CloudBoundary></InformationShell>;
+  return <InformationShell><CloudBoundary key={scope?.owner??'guest'} scope={scope}><JourneyWorkspace scope={scope}/></CloudBoundary></InformationShell>;
 }

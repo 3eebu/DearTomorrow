@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode} from 'react';
-import {duration, inkPath, transferInk, type Capsule} from './liquid';
+import {duration, inkPath, transferInk, type Capsule} from '@/lib/navigation-motion';
 import s from './study.module.css';
 
 const links = [

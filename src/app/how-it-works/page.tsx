@@ -50,7 +50,7 @@ const facts = [
 
 export default function HowItWorksPage() {
   return (
-    <InformationShell showPreviewLink={false}>
+    <InformationShell>
       <div className={styles.guide}>
         <section className={styles.hero} aria-labelledby="guide-title">
           <p className={styles.eyebrow}>How Dear Tomorrow works</p>
