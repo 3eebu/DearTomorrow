@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode} from 'react';
-import {duration, inkPath, transferInk, type Capsule, type Ink} from './liquid';
+import {duration, inkPath, transferInk, type Capsule} from './liquid';
 import s from './study.module.css';
 
 const links = [
@@ -36,10 +36,7 @@ function subscribeMotion(refresh: () => void) {
 }
 function systemReduced() { return window.matchMedia(preference).matches; }
 
-const phases = [
-  [0, 'Resting'], [4, 'Dripping'], [19, 'Gathering'], [31, 'Detaching'],
-  [34, 'Traveling'], [66, 'Lifting'], [80, 'Spreading'], [95, 'Settling'], [100, 'Resting'],
-] as const;
+const phases = [[0, 'Resting'], [1, 'Shrinking'], [28, 'Gliding'], [72, 'Expanding'], [100, 'Resting']] as const;
 
 function Chevron() {
   return <svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true"><path d="m1.5 1.5 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round"/></svg>;
@@ -97,7 +94,7 @@ export function NavigationMotionStudy() {
   const phase = useRef<HTMLOutputElement>(null);
   const request = useRef(0);
   const fromRoute = useRef<number | null>(null);
-  const displayed = useRef<Ink | undefined>(undefined);
+  const displayed = useRef<Capsule | undefined>(undefined);
   const lastPair = useRef<[number, number]>([0, 1]);
   const routeJob = useRef<{to: number} | null>(null);
   const rapidJob = useRef<number[]>([]);
@@ -136,7 +133,7 @@ export function NavigationMotionStudy() {
     writeProgress(percent);
   }, [writeProgress]);
 
-  const render = useCallback((ink: Ink, percent: number) => {
+  const render = useCallback((ink: Capsule, percent: number) => {
     displayed.current = ink;
     shape.current?.setAttribute('d', inkPath(ink));
     if (nav.current) nav.current.dataset.moving = 'true';
@@ -299,7 +296,7 @@ export function NavigationMotionStudy() {
     <div className={s.intro}>
       <Link className={s.back} href="/"><span aria-hidden="true">←</span> Dear Tomorrow</Link>
       <h1>Navigation in <em>motion.</em></h1>
-      <p>Choose a destination to see the burgundy ink drip, lift and settle around the next label.</p>
+      <p>Choose a destination to see the burgundy capsule become a ball and glide to the next label.</p>
     </div>
 
     <div className={s.scene}>
