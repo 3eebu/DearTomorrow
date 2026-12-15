@@ -33,13 +33,7 @@
 .dt-section{padding:clamp(85px,9vw,145px) clamp(24px,7vw,130px)}
 [data-reveal]{opacity:.85;transform:translateY(12px);transition:opacity .85s ease,transform .85s cubic-bezier(.2,.8,.2,1)}
 [data-reveal].dt-visible{opacity:1;transform:translateY(0)}
-.dt-hero{min-height:min(790px,calc(100vh - 118px));display:grid;grid-template-columns:1.01fr .99fr;position:relative}
-.dt-hero-light{position:absolute;top:0;left:0;pointer-events:none;height:100%;width:50%;background:radial-gradient(circle at 5% 0%,#fff9,transparent 55%)}
-.dt-hero-copy{align-self:center;position:relative;z-index:2;padding:85px 3vw 90px clamp(27px,8vw,160px);max-width:760px}
-.dt-hero h1{margin:22px 0 26px}
-.dt-hero-lead{color:#74695f;font-size:clamp(14px,1.2vw,17px);max-width:435px;line-height:1.9!important}
-.dt-hero-actions{margin-top:36px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
-.dt-hero-footnote{display:block;margin-top:90px;letter-spacing:.15em;font-size:9px;color:#6f5b4e}
+
 .dt-envelope-scene{min-height:570px;background:radial-gradient(ellipse at 50% 40%,#f8ece0,#e8d7c9 74%,#decbba);position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
 .dt-envelope-aura{position:absolute;width:min(80%,500px);aspect-ratio:1;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 0 52px #fff2,0 0 0 105px #fff1,0 0 0 155px #ffffff0c}
 .dt-envelope{width:min(75%,470px);height:325px;background:none;border:0;position:relative;filter:drop-shadow(9px 26px 23px #896b5c55);perspective:1100px;transition:transform .65s;isolation:isolate}
@@ -61,10 +55,7 @@
 .dt-envelope-caption span{font-family:'Playfair Display',Georgia,serif;font-style:italic;color:#806b5e;font-size:14px}
 .dt-envelope-caption button{background:none;border:none;border-bottom:1px solid #a28c7b;padding:5px;color:var(--dt-plum);font-size:11px}
 .dt-envelope-caption button span{font:inherit;color:inherit}
-.dt-welcome-section{padding:130px clamp(24px,9vw,160px);display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:100px;background:#fdfaf5}
-.dt-welcome-heading h2{margin:24px 0}
-.dt-welcome-copy{max-width:480px;padding-top:20px}
-.dt-welcome-copy p{color:#776c61;font-size:15px;margin:0 0 18px}
+
 .dt-rooms-section{background:#f2ebe3}
 .dt-rooms-top{display:flex;justify-content:space-between;gap:60px;align-items:flex-end;margin-bottom:55px}
 .dt-rooms-top h2{margin:14px 0 0}
@@ -220,19 +211,19 @@
 @keyframes dtMarkerIn{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 @keyframes dtFlight{0%{left:0}100%{left:calc(100% - 26px)}}
 @media(max-width:1100px){
-.dt-section{padding:85px 32px}.dt-checkpoints{grid-template-columns:repeat(3,1fr)}.dt-book-section{gap:30px}.dt-hero-copy{padding-left:6vw}.dt-hero-footnote{margin-top:50px}
+.dt-section{padding:85px 32px}.dt-checkpoints{grid-template-columns:repeat(3,1fr)}.dt-book-section{gap:30px}
 }
 @media(max-width:780px){
 
-.dt-hero{grid-template-columns:1fr;min-height:auto}.dt-hero-copy{padding:67px 24px 54px}.dt-hero h1{font-size:clamp(53px,11vw,82px)}.dt-hero-footnote{margin-top:44px}.dt-envelope-scene{min-height:480px}
-.dt-welcome-section{padding:85px 24px;grid-template-columns:1fr;gap:25px}.dt-welcome-copy{padding-top:0}.dt-rooms-top{display:block}.dt-room-link{grid-template-columns:30px 1fr 28px;gap:15px}.dt-room-description{grid-column:2;grid-row:2}.dt-room-arrow{grid-column:3;grid-row:1}
+.dt-envelope-scene{min-height:480px}
+.dt-rooms-top{display:block}.dt-room-link{grid-template-columns:30px 1fr 28px;gap:15px}.dt-room-description{grid-column:2;grid-row:2}.dt-room-arrow{grid-column:3;grid-row:1}
 .dt-letters-section,.dt-book-section{grid-template-columns:1fr;gap:38px}.dt-stationery-panel{min-height:430px}.dt-book-stage{min-height:475px;padding:52px 18px 32px}.dt-book-object{height:360px}
 .dt-tree-world{grid-template-columns:1fr;gap:5px}.dt-tree-stage{max-width:650px;margin:auto;width:100%}.dt-tree-side{padding:20px 0}.dt-tree-note{margin:25px auto}
 .dt-checkpoints{grid-template-columns:repeat(3,1fr)}.dt-footer{padding-bottom:110px}.dt-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fdf9f3ee;backdrop-filter:blur(18px);border-top:1px solid #ded3c8;justify-content:space-around;align-items:center;padding:8px 4px calc(9px + env(safe-area-inset-bottom))}
 .dt-bottom-nav a,.dt-bottom-nav button{border:0;background:none;color:#715263;text-align:center;min-width:50px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px}.dt-bottom-nav a>span,.dt-bottom-nav button>span{font-size:22px}.dt-bottom-nav .dt-bottom-create{background:#674453;color:white;border-radius:10px;padding:4px 12px}
 }
 @media(max-width:490px){
-.dt-section{padding:75px 22px}.dt-overline{font-size:9px}.dt-hero h1{font-size:clamp(50px,13vw,68px)}.dt-hero-lead{font-size:14px}.dt-hero-actions{align-items:flex-start;flex-direction:column;gap:15px}.dt-hero-footnote{font-size:8px;line-height:1.7}
+.dt-section{padding:75px 22px}.dt-overline{font-size:9px}
 .dt-envelope-scene{min-height:400px}.dt-envelope{width:81%;height:266px}.dt-envelope-back,.dt-envelope-front{height:175px}.dt-envelope-flap{top:91px;height:105px}.dt-envelope-seal{top:166px}.dt-envelope-paper{height:215px;padding:18px 15px;gap:10px}.dt-envelope-open .dt-envelope-paper{transform:translateY(-72px)}.dt-paper-greeting{font-size:16px}.dt-paper-words{font-size:11px}.dt-paper-sign{font-size:12px}.dt-envelope-caption{bottom:18px}.dt-envelope-caption span{font-size:12px}
 .dt-room-link{min-height:95px;padding:18px 4px}.dt-room-links strong{font-size:25px}.dt-room-description{font-size:12px}.dt-stationery-panel{min-height:345px}.dt-stationery-letter{width:76%;min-height:255px;padding:28px 20px;gap:13px}.dt-stationery-letter strong{font-size:25px}.dt-stationery-letter p{font-size:14px}
 .dt-book-stage{min-height:390px;padding:30px 7px 25px}.dt-book-object{height:290px;width:100%}.dt-book-cover{padding:17px}.dt-cover-border{margin:12px 0;gap:12px;padding:8px}.dt-cover-border strong{font-size:20px}.dt-cover-small{font-size:6px}.dt-book-left-page,.dt-book-right-page{padding:13px}.dt-page-illustration{width:90%;height:56%;border-width:5px}.dt-book-right-page h3{font-size:22px;margin:12px 0}.dt-book-right-page p{font-size:11px;line-height:1.55}.dt-chapter-rule{margin-top:17px}.dt-page-handwritten{font-size:11px}.dt-book-spread .dt-page-overline{font-size:6px}

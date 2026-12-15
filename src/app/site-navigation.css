@@ -159,3 +159,71 @@
   .dt-create-choices a { grid-template-columns: 37px minmax(0, 1fr) 13px; gap: 10px; padding-inline: 9px; }
   .dt-choice-ornament { inline-size: 35px; block-size: 35px; font-size: 18px; }
 }
+
+/* The header is shared. Only the homepage places it over the linen. */
+.dt-global-header[data-home] {
+  margin-bottom: calc(-1 * var(--dt-header-height));
+  border: 0;
+  align-items: center;
+  background: transparent;
+  color: #40271f;
+  --wine: #851d38;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.dt-global-header[data-home] .dt-global-brand {
+  color: #482b20;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(19px, 2.22vw, 42px);
+  text-shadow: 0 0 9px #fff3dd;
+}
+.dt-global-header[data-home] .dt-global-brand em { color: var(--wine); }
+.dt-global-header[data-home] .dt-site-menu { border: none; font-size: 1rem; }
+.dt-global-header[data-home] .dt-global-create {
+  border: 0;
+  border-radius: 48px 40px 45px 36px / 90% 78% 95% 75%;
+  background: url(/desk/grain.svg), linear-gradient(165deg,#a33047,#80122e 55%,#9a2542);
+  color: #fff9ee;
+  box-shadow: inset 1px 2px 3px #ffad9745, inset -2px -2px 4px #54112c54, 0 3px 7px #86482519;
+  transition: filter .25s, transform .25s;
+}
+.dt-global-header[data-home] .dt-create-text > span[aria-hidden] { display: none; }
+.dt-global-header[data-home] .dt-global-create:hover {
+  filter: brightness(1.13);
+  transform: translateY(-2px);
+}
+@media (min-width: 1061px) {
+  .dt-global-header[data-home] {
+    grid-template-columns: auto 1fr auto;
+    padding-inline: 5vw 4vw;
+    --dt-header-height: clamp(74px, 5.8vw, 108px);
+  }
+  .dt-global-header[data-home] .dt-site-links {
+    --site-links-gap: .75vw;
+    font-size: clamp(.94rem, 1.16vw, 1.4rem);
+  }
+  .dt-global-header[data-home] .dt-account-menu,
+  .dt-global-header[data-home] .dt-global-create {
+    color: inherit;
+    font-size: clamp(.94rem, 1.13vw, 1.35rem);
+    font-weight: 400;
+  }
+  .dt-global-header[data-home] .dt-global-create {
+    padding: .55em 1.35em;
+    color: #fff9ee;
+  }
+  .dt-global-header[data-home] .dt-global-actions { gap: 1.4vw; }
+}
+.dt-global-header[data-home][data-scrolled] {
+  background: #fff6e9f5;
+  box-shadow: 0 2px 14px #67442412;
+}
+@media (max-width: 940px) {
+  .dt-global-header[data-home] nav a { font-size: .94rem; }
+}
+@media (min-width: 1280px) {
+  .dt-global-header[data-home] .dt-account-menu summary svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-global-header[data-home] .dt-global-create:hover { transform: none; }
+}

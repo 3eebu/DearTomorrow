@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+  <defs>
+    <pattern id="rug" width="75" height="75" patternUnits="userSpaceOnUse">
+      <path fill="#a95243" d="M0 0H75V75H0Z"/>
+      <path fill="#db9f68" d="M0 0H75L0 75H75ZM0 28L37 0 75 28V47L37 75 0 47Z" fill-rule="evenodd"/>
+      <path fill="#526265" stroke="#edbd86" stroke-width="4" d="M9 37L37 9 66 37 37 66Z"/>
+      <path fill="#efcf99" d="M19 37L37 19 56 37 37 56Z"/>
+      <circle cx="37" cy="37" r="9" fill="#9d5142"/>
+    </pattern>
+  </defs>
+  <g transform="rotate(-17 770 855)">
+    <path fill="#b67951" d="M230 660H1140V1150H230Z"/>
+    <path fill="url(#rug)" stroke="#6a4841" stroke-width="9" d="M290 837H1100V1110H290Z"/>
+    <path d="M290 927H1100" stroke="#75453c" stroke-width="16"/>
+    <path d="M290 927H1100" stroke="#efc396" stroke-width="7" stroke-dasharray="10"/>
+  </g>
+</svg>

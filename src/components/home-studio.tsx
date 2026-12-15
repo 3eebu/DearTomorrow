@@ -1,10 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { AboutNewspaperMontage } from './about-newspaper-montage';
 import { useCreateSomething } from './site-navigation';
 import { useEffect } from 'react';
-import type { CSSProperties, ReactNode, TouchEvent } from 'react';
+import type { ReactNode } from 'react';
 
 type WorkspacePage = 'home' | 'memory-tree' | 'letters';
 const pages = [
@@ -49,40 +48,15 @@ function JourneyLetters() {
   </section>;
 }
 
-export default function HomeStudio({ page = 'home', tree, letters, cloud = false }: { page?: WorkspacePage; tree?: ReactNode; letters?: ReactNode; cloud?: boolean }) {
+export default function HomeStudio({ page = 'home', children, tree, letters, cloud = false }: { page?: WorkspacePage; children?: ReactNode; tree?: ReactNode; letters?: ReactNode; cloud?: boolean }) {
   useReveals();
   const isHome = page === 'home';
   const openCreation = useCreateSomething();
   return <div className="dt-app" id="home">
     <a className="dt-skip" href="#dt-main">Skip to the story</a>
-    <div className="dt-prototype-banner">{cloud ? 'DEAR TOMORROW · PRIVATE IN MY SPACE' : 'DEAR TOMORROW · GUEST KEEPSAKES SAVE IN THIS BROWSER'}</div>
+    {!isHome && <div className="dt-prototype-banner">{cloud ? 'DEAR TOMORROW · PRIVATE IN MY SPACE' : 'DEAR TOMORROW · GUEST KEEPSAKES SAVE IN THIS BROWSER'}</div>}
     <main id="dt-main">
-      {isHome && <section className="dt-hero" aria-labelledby="dt-hero-title">
-        <div className="dt-hero-light" aria-hidden="true"/>
-        <div className="dt-hero-copy" data-reveal>
-          <p className="dt-overline">A QUIET LITTLE CORNER OF THE WORLD</p>
-          <h1 id="dt-hero-title">Some words<br />are worth<br /><em>waiting for.</em></h1>
-          <p className="dt-hero-lead">A place to leave love in the little things. To hold on to your favorite moments. To build a story that feels like home.</p>
-          <div className="dt-hero-actions">
-          <Link className="dt-button dt-button-dark" href="/letters">Write your first letter <span aria-hidden="true">↗</span></Link>
-            <a className="dt-text-action" href="#dt-discover">Take a look around <span aria-hidden="true">↓</span></a>
-          </div>
-          <span className="dt-hero-footnote">ONE PERSON. A THOUSAND MOMENTS. A LIFETIME OF LETTERS.</span>
-        </div>
-        <AboutNewspaperMontage variant="home" />
-      </section>}
-
-      {isHome && <section id="dt-discover" className="dt-welcome-section" aria-labelledby="welcome-heading">
-        <div className="dt-welcome-heading" data-reveal>
-          <span className="dt-overline">COME IN. MAKE YOURSELF AT HOME.</span>
-          <h2 id="welcome-heading">For all the things<br /><em>you never want to lose.</em></h2>
-        </div>
-        <div className="dt-welcome-copy" data-reveal>
-          <p>Not everything meaningful needs to be posted, shared or announced. Some things are just for the two of you.</p>
-          <p>Dear Tomorrow is being made for those things — the words, the firsts, the ordinary afternoons that somehow become everything.</p>
-          <Link href="/about" className="dt-text-action">Why I started Dear Tomorrow <span aria-hidden="true">↗</span></Link>
-        </div>
-      </section>}
+      {isHome && children}
 
       {isHome && <section className="dt-rooms-section dt-section" aria-labelledby="rooms-heading">
         <div className="dt-rooms-top" data-reveal><span className="dt-overline">THERE IS A PLACE FOR EVERY PART OF YOUR STORY</span><h2 id="rooms-heading">Find your little <em>corner.</em></h2></div>

@@ -32,6 +32,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
   const shapeId = useId();
   const clipId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
   const nav = useRef<HTMLElement>(null);
   const shape = useRef<SVGPathElement>(null);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -41,6 +42,18 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
   const [openOn, setOpenOn] = useState<string | null>(null);
   const [createOn, setCreateOn] = useState<string | null>(null);
   const open = openOn === pathname;
+
+  useEffect(() => {
+    const element = header.current;
+    if (pathname !== '/' || !element) return;
+    const update = () => element.toggleAttribute('data-scrolled', window.scrollY > 12);
+    update();
+    window.addEventListener('scroll', update, {passive: true});
+    return () => {
+      window.removeEventListener('scroll', update);
+      element.removeAttribute('data-scrolled');
+    };
+  }, [pathname]);
 
   useLayoutEffect(() => {
     const container = nav.current;
@@ -121,7 +134,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
 
   return <CreateSomething.Provider value={openCreation}>
     {!(process.env.NODE_ENV === 'development' && pathname === '/dev/navigation-motion') && (
-      <header className="dt-global-header">
+      <header ref={header} className="dt-global-header" data-home={pathname === '/' || undefined}>
         <Link className="dt-global-brand" href="/" aria-label="Dear Tomorrow home">Dear <em>Tomorrow.</em></Link>
         <div ref={wrapper} className="dt-site-navigation"
           onBlur={event => {

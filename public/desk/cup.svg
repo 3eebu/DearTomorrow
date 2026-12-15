@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <radialGradient id="china" cx=".4" cy=".33" r=".68">
+      <stop stop-color="#fffce6"/><stop offset=".58" stop-color="#e6c39d"/><stop offset=".8" stop-color="#fff6df"/>
+      <stop offset=".89" stop-color="#f1d6b2"/><stop offset="1" stop-color="#bd895a"/>
+    </radialGradient>
+    <radialGradient id="coffee" cx=".45" cy=".46" r=".55">
+      <stop stop-color="#a55b29"/><stop offset=".54" stop-color="#7c3619"/><stop offset=".78" stop-color="#5b2613"/>
+      <stop offset=".9" stop-color="#cd7d42"/><stop offset="1" stop-color="#552514"/>
+    </radialGradient>
+    <g id="flower">
+      <path d="M0 20Q-7 12 2 0" fill="none" stroke="#546147" stroke-width="1.4"/>
+      <path fill="#557056" d="M-2 15Q-15 17 -14 5Q-4 6 -2 15M-2 18Q9 5 15 12Q12 19 -2 18"/>
+      <path fill="#bb4635" d="M0 0C-18 3 -13 -11 -2 -4C-9 -18 7 -18 3 -5C18 -13 16 3 4 0C14 10 1 12 0 0"/>
+      <circle r="3" fill="#e9b752"/>
+    </g>
+    <g id="bouquet"><use href="#flower" y="-94"/><use href="#flower" y="-94" transform="rotate(20)"/><use href="#flower" y="-94" transform="rotate(40)"/></g>
+  </defs>
+  <circle cx="120" cy="123" r="114" fill="url(#china)" stroke="#b3763c" stroke-width="3"/>
+  <circle cx="120" cy="122" r="108" fill="none" stroke="#fff7da" stroke-width="3"/>
+  <g transform="translate(120 123)">
+    <use href="#bouquet"/><use href="#bouquet" transform="rotate(60)"/><use href="#bouquet" transform="rotate(120)"/>
+    <use href="#bouquet" transform="rotate(180)"/><use href="#bouquet" transform="rotate(240)"/><use href="#bouquet" transform="rotate(300)"/>
+  </g>
+  <ellipse cx="135" cy="135" rx="84" ry="79" opacity=".31" fill="#5f3423"/>
+  <path d="M71 131C16 139 26 184 75 155" stroke="#e8c39d" stroke-width="16" fill="none"/>
+  <path d="M71 131C16 139 26 184 75 155" stroke="#fff7dc" stroke-width="9" fill="none"/>
+  <circle cx="120" cy="107" r="83" fill="url(#china)" stroke="#9d6137"/>
+  <ellipse cx="115" cy="94" rx="82" ry="76" fill="url(#china)" stroke="#b17032" stroke-width="4"/>
+  <ellipse cx="115" cy="94" rx="79" ry="73" fill="none" stroke="#fff7dc" stroke-width="3"/>
+  <ellipse cx="116" cy="98" rx="72" ry="65" fill="url(#coffee)"/>
+  <path d="M58 109Q49 67 96 50L103 75Z" fill="#ffdc9e" opacity=".35"/>
+  <path d="M64 136Q97 166 145 151" stroke="#fff1d4" stroke-width="3" fill="none" opacity=".52"/>
+  <g fill="none" stroke="#efa96f" opacity=".75">
+    <circle cx="75" cy="56" r="4"/><circle cx="85" cy="52" r="2"/><circle cx="62" cy="68" r="3"/>
+    <circle cx="69" cy="66" r="1"/><circle cx="59" cy="76" r="2"/><circle cx="88" cy="46" r="1"/>
+  </g>
+</svg>

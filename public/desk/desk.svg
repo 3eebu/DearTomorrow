@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wood" x2=".4" y2="1">
+      <stop stop-color="#a36845"/><stop offset=".31" stop-color="#c68550"/>
+      <stop offset=".42" stop-color="#e6a86d"/><stop offset=".62" stop-color="#af6c42"/>
+      <stop offset=".86" stop-color="#d9945a"/><stop offset="1" stop-color="#9e5935"/>
+    </linearGradient>
+    <linearGradient id="light" x2="1" y2=".35">
+      <stop stop-color="#fff2c1" stop-opacity=".9"/><stop offset=".43" stop-color="#fff2ce" stop-opacity=".17"/>
+      <stop offset=".65" stop-color="#ffc07d" stop-opacity="0"/><stop offset=".86" stop-color="#4d2219" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#431712" stop-opacity=".04"/>
+    </linearGradient>
+    <filter id="walnut" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".011 .24" numOctaves="3" seed="4" result="grain"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".005 .012" numOctaves="3" result="knots"/>
+      <feDisplacementMap in="grain" in2="knots" scale="22" xChannelSelector="R" yChannelSelector="B"/>
+      <feColorMatrix values="0 0 0 0 .24  0 0 0 0 .085  0 0 0 0 .025  .92 0 0 0 -.27"/>
+    </filter>
+    <path id="top" d="M6 337Q409 -50 1003 44V798Q838 923 390 936L0 924Z"/>
+    <clipPath id="edge"><use href="#top"/></clipPath>
+  </defs>
+  <path fill="#733c25" d="M21 896L1000 716V841Q761 1008 27 964Z"/>
+  <path d="M283 952Q710 974 1006 823" stroke="#995339" stroke-width="9" fill="none"/>
+  <use href="#top" fill="url(#wood)" stroke="#f4b776" stroke-width="6"/>
+  <g clip-path="url(#edge)">
+    <g transform="rotate(-9 500 500)">
+      <path filter="url(#walnut)" d="M-90 -90H1090V1090H-90Z"/>
+      <path d="M-80 193H1100M-90 443H1100M-90 720H1100M-90 961H1100" stroke="#592112" opacity=".38" stroke-width="2"/>
+      <path d="M-80 195H1100M-90 445H1100M-90 722H1100M-90 963H1100" stroke="#ffd9a7" opacity=".58"/>
+    </g>
+    <use href="#top" fill="url(#light)" stroke="#62311e" stroke-width="13" stroke-opacity=".32"/>
+    <path d="M9 341Q404 -37 1003 49M1005 784Q840 910 405 925" fill="none" stroke="#ffe2b1" stroke-opacity=".65" stroke-width="3"/>
+  </g>
+</svg>
