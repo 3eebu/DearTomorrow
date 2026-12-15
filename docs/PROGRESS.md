@@ -6,7 +6,7 @@ Updated 27 November 2026. This page tracks implementation and verification by en
 
 | Surface | Current behavior | Reference |
 |---|---|---|
-| Homepage and guides | Stage 01 writing desk with six fictional editions, replay, guest storage guidance and creation entry points. The illustrated layers are temporary. Newspaper reading and dragging are planned. | [Illustration handoff](HOMEPAGE_ARTWORK.md) · [Information pages](INFORMATION_PAGES.md) |
+| Homepage and guides | Stage 02A uses the approved walnut painting on desktop and mobile. The linen and other surrounding illustrations remain temporary. Six fictional editions, replay, guest storage guidance and creation entry points are in place. Newspaper reading and dragging are planned. | [Illustration handoff](HOMEPAGE_ARTWORK.md) · [Information pages](INFORMATION_PAGES.md) |
 | Guest workspaces | Letters, Memory Books, Memory Tree and Journey Letters save to separate IndexedDB stores in the current browser. Clearing browser data can remove guest work. Each workspace can export a backup. | [Letters](LETTERS.md) · [Books](MEMORY_BOOKS.md) · [Tree](MEMORY_TREE.md) · [Journeys](JOURNEY_LETTERS.md) |
 | Accounts and My Space | Supabase-backed email sign-in and recovery, permanent Dear Tomorrow ID, private cloud documents and media, and an optional guest copy into My Space. The browser originals remain. Google Sign-In depends on provider and feature configuration. | [Accounts](ACCOUNTS.md) |
 | Partner sharing | Connected partners can share individual keepsakes. Revocation and disconnection limit later access in Dear Tomorrow. A downloaded export remains a separate copy. | [Accounts](ACCOUNTS.md) |

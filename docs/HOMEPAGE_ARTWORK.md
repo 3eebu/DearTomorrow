@@ -1,6 +1,17 @@
-# Dear Tomorrow · Stage 01B illustration handoff
+# Dear Tomorrow · Stage 02A artwork and ivory linen handoff
 
-Use the [clean desk shape](desk-shape.svg) as the silhouette reference. Its two flat colours distinguish the writing surface and front rim. The right edge continues beyond the frame. Keep this cut open. The template omits grain, lighting, cloth, shadows, props and type. For the phone reference, render the same paths on a 3000 × 2100 canvas with independent horizontal and vertical scaling.
+The homepage uses the [approved walnut master](artwork/walnut-writing-table-desktop.png) in the Stage 01B composition. Sharp produces both square WebPs directly from the 3200 × 3200 PNG at quality 86, alpha quality 100 and effort 5. The existing CSS controls sizing, edge masks and cast shadows. The next painted layer is the ivory linen.
+
+## Ivory linen · Illustration Studio
+
+| Layout | Clean transparent template | Separate stitch reference | Master size | Displayed size and origin |
+|---|---|---|---|---|
+| Desktop | [Silhouette](artwork/linen-desktop-silhouette.png) | [Hem](artwork/linen-desktop-hem-reference.png) | 3200 × 3200 · 1∶1 | 1094 × 1053 at (396, 72) |
+| Phone | [Silhouette](artwork/linen-mobile-silhouette.png) | [Hem](artwork/linen-mobile-hem-reference.png) | 3000 × 2100 · 10∶7 | 601 × 414 at (−203, 472) |
+
+Paint inside the clean silhouette. Preserve the whole canvas, including transparent space to the right and the bleed at the top and left. Both masks follow the outer contour of [linen.svg](../public/desk/linen.svg) before any CSS blending. Keep the fabric opaque inside that contour. Leave the edge fades and external shadow to the browser.
+
+Use the corresponding hem image to position a fine, faded burgundy running stitch. Its path is shifted 1.5% of the canvas width left from the cloth path, or 48 px on desktop and 45 px on mobile. Keep the stitching separate in the working file. On phones only the short upper arc enters the viewport. Keep the weave subtle, with soft light from the upper left. Exclude the table, papers, cup, foliage and type from both linen exports.
 
 ## Composition and delivery
 
@@ -14,7 +25,7 @@ Use the [clean desk shape](desk-shape.svg) as the silhouette reference. Its two 
 
 | Proposed file and current stand-in | Master · ratio | Desktop | Phone | Phone art | Visible boundary, cropping and overlap |
 |---|---|---|---|---|---|
-| `walnut-desk.webp` and `walnut-desk-phone.webp` · `desk.svg` | 3200 × 3200 · 1∶1 / 3000 × 2100 · 10∶7 | 1094 × 1053 at (396, 72) | 601 × 414 at (−187, 472) | Separate | Follow the template below. Preserve the front rim through its full thickness. Keep the exposed top continuous behind every paper. |
+| [Desktop WebP](../public/desk/walnut-desk.webp) and [mobile WebP](../public/desk/walnut-desk-phone.webp) | 3200 × 3200 · 1∶1 | 1094 × 1053 at (396, 72) | 601 × 414 at (−187, 472) | Shared | Desktop uses 1920 × 1920 above 850 px. Mobile uses 960 × 960 through 850 px. |
 | `ivory-linen.webp` and `ivory-linen-phone.webp` · `linen.svg` | 3200 × 3200 · 1∶1 / 3000 × 2100 · 10∶7 | 1094 × 1053 at (396, 72) | 601 × 414 at (−203, 472) | Separate | Cover the left table edge, under Sunday. Hem runs from about 53% across at top to 24% near centre and 10% near the drape. Low-contrast thread about 1.5% inside. Allow 9% left bleed, 7% top and 15% bottom blending. Phone crops 34% left and 1.3% right. Keep its short diagonal hem in the upper-left opening. |
 | `floor-rug.webp` and `floor-rug-phone.webp` · `floor.svg` | 3200 × 3520 · 10∶11 / 2800 × 2100 · 4∶3 | 1094 × 1215 at (396, 72) | 601 × 457 at (−187, 472) | Separate | Below rim only. Keep motif in the lower right. Desktop soft ellipse centred at (93%, 78%) with radii (55%, 15%). Phone centre (85%, 79%), radii (60%, 20%). Leave the last 7% desktop and 1% phone transparent. Same horizontal crop as desk. |
 | `tea-set.webp` · `cup.svg` | 960 × 960 · 1∶1 | 204 × 204 at (1318, 90) | 86 × 86 at (328, 488) | Shared | Preserve the left 59% of the saucer and handle. Right crop about 40% desktop and 27% phone. Keep cup, drink and saucer separate, behind the Gazette. |
@@ -27,9 +38,9 @@ Use the [clean desk shape](desk-shape.svg) as the silhouette reference. Its two 
 
 ### Wooden desk boundary
 
-- The two [template](desk-shape.svg) paths share a 1000 × 1000 coordinate system with [desk.svg](../public/desk/desk.svg). Preserve the rim offset of **34 units** and the surface curve. The back arc reaches about 3% from the top. At lower centre the tabletop ends around 92% down, with the rim ending around 96%. The curve rises toward the right edge. No horizontal bottom fade. Keep the separate warm cast shadow outside the artwork.
+- The [desk template](desk-shape.svg) uses a 1000 × 1000 coordinate system and a rim offset of **34 units**. The back arc reaches about 3% from the top. At lower centre the tabletop ends around 92% down, with the rim ending around 96%. The curve rises toward the right edge. No horizontal bottom fade. Keep the separate warm cast shadow outside the artwork.
 - On desktop, the layer starts at 27.5% of viewport width and 8% of hero height. Its size is 76% of viewport width by 117% of hero height. The last 4.6% of its width falls beyond the screen. Linen hides the leftmost area. The wood mask reaches full opacity at 12% across. Keep the near edge unobstructed from 15% across to the right bleed.
-- On phones the desk begins below the storage disclosure. The visible horizontal interval of the master is approximately **31.2–96.1%**. Keep the back arc and lower edge intact throughout that interval. The mobile rim is about 14 px deep at centre, versus 36 px on desktop. Keep texture level with the wood instead of stretching the desktop brushwork.
+- On phones the desk begins below the storage disclosure. The visible horizontal interval of the master is approximately **31.2–96.1%**. The mobile rim is about 14 px deep at centre, versus 36 px on desktop. The shared painting is displayed at a wider aspect ratio on phones, so the grain appears flatter there.
 - At 1440 px, the intro heading starts at y = 1038 while the rim is still visible. At 390 px the table ends around y = 868, the floor recedes into ivory, and the heading begins at y = 962. The fixed navigation occupies the last 73 px of the 844 px example. The full desk appears through normal scrolling.
 
 ## Six independent newspapers

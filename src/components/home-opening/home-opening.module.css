@@ -140,7 +140,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url(/desk/desk.svg) 0 0 / 100% 100% no-repeat;
+  background: url(/desk/walnut-desk.webp) 0 0 / 100% 100% no-repeat;
   mask-image: linear-gradient(to right, transparent 8%, black 12%);
 }
 .linen {
@@ -193,7 +193,10 @@
   .copy .disclosure { margin: 1em auto 0; }
   .environment { position: relative; margin-top: 1.5vw; aspect-ratio: 1 / 1.02; }
   .desk, .linen, .floor { width: 154%; top: 0; height: 104%; right: -6%; }
-  .desk::before { mask-image: none; }
+  .desk::before {
+    background-image: url(/desk/walnut-desk-phone.webp);
+    mask-image: none;
+  }
   .floor { height: 115%; mask-image: radial-gradient(ellipse 60% 20% at 85% 79%, #000 22%, transparent); }
   .linen { right: -2%; }
   .cup { width: 22%; right: -6%; top: 4%; }
