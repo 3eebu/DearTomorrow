@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="170" height="170">
+<svg xmlns="http://www.w3.org/2000/svg" width="521" height="397">
   <filter id="grain">
     <feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" stitchTiles="stitch"/>
-    <feColorMatrix values="0 0 0 0 .38  0 0 0 0 .19  0 0 0 0 .08  0 0 0 .23 -.081"/>
+    <feColorMatrix values="0 0 0 0 .38  0 0 0 0 .19  0 0 0 0 .08  0 0 0 .115 -.0405"/>
   </filter>
-  <path filter="url(#grain)" d="M0 0H170V170H0Z"/>
+  <path filter="url(#grain)" d="M0 0H521V397H0Z"/>
 </svg>

@@ -1,17 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">
   <defs>
     <linearGradient id="ivory" x2="1" y2=".22">
-      <stop stop-color="#fff7e6"/><stop offset=".46" stop-color="#f6e4ce"/><stop offset=".63" stop-color="#fff5e2"/>
-      <stop offset=".68" stop-color="#f0d9be"/><stop offset=".72" stop-color="#fff5e1"/>
-      <stop offset=".88" stop-color="#fae5cb"/><stop offset=".93" stop-color="#ffefdb"/><stop offset="1" stop-color="#f3dcc1"/>
+      <stop stop-color="#fff8ed"/><stop offset=".5" stop-color="#fbefdf"/><stop offset=".63" stop-color="#fff7ea"/>
+      <stop offset=".7" stop-color="#f2dfc9"/><stop offset=".78" stop-color="#fff5e5"/>
+      <stop offset="1" stop-color="#fae9d8"/>
     </linearGradient>
-    <pattern id="weave" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(19)">
-      <path d="M0 0V4M0 0H4" stroke="#bc875e" stroke-opacity=".14" fill="none"/>
-    </pattern>
-    <path id="cloth" d="M0 0H556C536 83 393 119 370 154S342 188 336 217C320 300 264 310 266 372S215 461 241 547C260 611 192 648 214 693S209 791 167 825S160 884 97 909L0 1000Z"/>
+    <path id="cloth" d="M-10 -10H544C531 68 365 97 324 210C285 319 232 341 237 437C240 481 262 526 239 609C223 667 198 690 201 719C205 749 164 802 119 835Q88 857 64 897L-10 963Z"/>
   </defs>
-  <use href="#cloth" fill="url(#ivory)" stroke="#fff4dc" stroke-width="4"/>
-  <use href="#cloth" fill="url(#weave)"/>
-  <use href="#cloth" x="-7" stroke="#e8caa9" stroke-width="2" fill="none"/>
-  <use href="#cloth" x="-16" stroke="#b74c43" stroke-width="1.8" stroke-dasharray="7 6" stroke-linecap="round" fill="none"/>
+  <use href="#cloth" fill="url(#ivory)" stroke="#fff7e7" stroke-width="4"/>
+  <use href="#cloth" x="-6" stroke="#ecdac4" stroke-width="1.5" fill="none"/>
+  <use href="#cloth" x="-15" stroke="#a86657" stroke-opacity=".62" stroke-width="1.5" stroke-dasharray="6 6 7 5 5 7" stroke-linecap="round" fill="none"/>
 </svg>

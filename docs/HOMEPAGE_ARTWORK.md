@@ -1,55 +1,68 @@
-# Dear Tomorrow · Stage 01 illustration handoff
+# Dear Tomorrow · Stage 01B illustration handoff
 
-The layout uses independent objects above a warm ivory ground. Keep the left reading area quiet. Use a muted walnut table, translucent late-afternoon light, ivory linen with faded red thread, and softly painted edges. The right side can carry more detail. Leave the logo, headlines, buttons, newspaper copy and crossword to the browser.
+Use the [clean desk shape](desk-shape.svg) as the silhouette reference. Its two flat colours distinguish the writing surface and front rim. The right edge continues beyond the frame. Keep this cut open. The template omits grain, lighting, cloth, shadows, props and type. For the phone reference, render the same paths on a 3000 × 2100 canvas with independent horizontal and vertical scaling.
 
-## How to read these measurements
+## Composition and delivery
 
-Desktop and phone columns give actual CSS pixels from Chromium at **1440 × 900** and **390 × 844**. They describe the unrotated layout boxes before masks, perspective, shadows or clipping. Source dimensions are recommended master canvases in pixels. Keep editable originals and export transparent WebP layers in sRGB, or SVG for small marks. Use separately composed phone crops for the wide environment. Preserve proportions for the cup and other individual objects.
+- Treat **1440 × 900** as the desktop reference and **390 × 844** as the phone reference. All layout figures below are rounded CSS pixels from Chromium. **W × H at (x, y)** locates the unrotated layer from the document's upper left. Negative x means offscreen left. Render dimensions include transparent margins. Source dimensions are recommended master sizes in pixels.
+- Light comes from the **upper left**. Use a warm highlight along the upper-left lip and on the exposed wood. Darken the front rim. Cast shadows down and right, softening with distance. Use the same angle on both layouts. Keep printed spots flat on their sheets. Leave shadows between objects to CSS.
+- Stack the floor and rug behind the table, followed by linen, china and papers. Keep the branch and its shadow independent of the reading area. Leave the wordmark, headlines, all controls, paper mastheads, articles, dates, weather, crosswords and ink lettering in HTML. Keep the replay target clear of artwork.
+- Deliver layered masters in sRGB. Every raster layer below needs **transparent WebP** with clean alpha and no ivory matte. Export line marks as transparent SVG. Also supply 1× and 2× crops sized for the intended screen. The “Phone art” column identifies layers that need separate framing at widths **up to 850 px**. A second crop from a shared master is sufficient if it preserves the boundaries. All other objects use one proportional design.
+- Keep the top, rim, drape and papers independently replaceable. Keep moving parts on separate source layers for later work. Stage 01B includes the entrance, pointer drift and replay. Reading, dragging, physical simulation, steam and leaf animation remain planned.
 
-### Environment
+## Environment
 
-| Suggested file and purpose | Source · ratio | Desktop | Phone | Alpha | Animation layers | Position and crop allowance | Temporary element |
-|---|---|---|---|---|---|---|---|
-| `walnut-desk.webp` · table and curved rim | 3200 × 3200 · 1∶1 | 1094 × 1053 | 616 × 414 | Yes | Separate top and apron for paper occlusion | Desktop origin (346, 72). Keep 12% soft bleed on the left, rim in the lower 20%. Phone origin (−203, 505), allow 33% left crop and 4% right crop | `desk.svg` |
-| `walnut-desk-phone.webp` · shallow phone crop | 2700 × 1800 · 3∶2 | — | 616 × 414 | Yes | Same top and apron split | Match phone desk origin. Preserve curve through bottom right. Allow the same side crops | Mobile desk sizing and mask |
-| `floor-rug.webp` · glimpse below rim | 3200 × 3200 · 1∶1 | 1094 × 1215 | 616 × 457 | Yes | Static floor and rug, separate cast shadow | Align to desk origin. Motif in rightmost 30%, 75–88% down. Allow 12% bottom fade and 35% left crop | `floor.svg` |
-| `ivory-linen.webp` · stitched cloth and drape | 3200 × 3200 · 1∶1 | 1094 × 1053 | 616 × 414 | Yes | Drape separate from desk, stitch follows cloth | Desktop origin (346, 72), phone (−222, 505). Keep 10% bleed at top and bottom. Phone crops 36% left, so carry hem into upper middle | `linen.svg` and CSS gradient folds |
-| `tea-set.webp` · hand-painted china | 960 × 960 · 1∶1 | 204 × 204 | 90 × 90 | Yes | Cup, saucer, drink surface, optional steam separately | Upper right at (1308, 90) or (328, 517). Allow 36% right crop. Preserve the left 60% with the floral motif | `cup.svg` |
-| `window-branch.webp` · upper-left leaves | 1440 × 1080 · 4∶3 | 346 × 259 | 156 × 117 | Yes | Branch and two leaf groups | Upper left, phone offset (−23, 38). Allow 16% left crop. Keep wordmark and bottom right clear | `branch.svg` |
-| `leaf-shadow.webp` · moving leaf shade | 1440 × 1080 · 4∶3 | 346 × 259 | 94 × 70 | Yes | Independent translucent shadow | Same anchor as branch before transform. Allow 22% lateral bleed and feather every edge | Branch pseudo-element with blur and skew |
-| `window-light.webp` · diffuse window light | 3200 × 2400 · 4∶3 | 1440 × 1125 | 390 × 1129 | Yes | Static wash, keep contact shadows in CSS | Cover hero plus 25% below. Keep central 40% low contrast, allow side crop and fade bottom 35%. Use a portrait crop on phones | Hero gradient overlay |
-| `linen-grain.webp` · continuous surface texture | 680 × 680 · 1∶1 | 170 × 170 tile | 170 × 170 tile | Yes | Static | Seamless on all sides, no vignette or painted border | `grain.svg` |
-| `ink-stroke.svg` · irregular burgundy fill | 1200 × 240 · 5∶1 | 248 × 51 | 193 × 46 | Yes | Static | Behind primary action, keep outer 8% irregularity clear of lettering. Scale ends independently | Primary action background and radius |
-| `quill.svg` · pen mark | 128 × 128 · 1∶1 | 24 × 24 | 19 × 19 | Yes | Static | Inside action, 8% clear margin. Sizes rounded from 1.35 em | Inline feather path |
+| Proposed file and current stand-in | Master · ratio | Desktop | Phone | Phone art | Visible boundary, cropping and overlap |
+|---|---|---|---|---|---|
+| `walnut-desk.webp` and `walnut-desk-phone.webp` · `desk.svg` | 3200 × 3200 · 1∶1 / 3000 × 2100 · 10∶7 | 1094 × 1053 at (396, 72) | 601 × 414 at (−187, 472) | Separate | Follow the template below. Preserve the front rim through its full thickness. Keep the exposed top continuous behind every paper. |
+| `ivory-linen.webp` and `ivory-linen-phone.webp` · `linen.svg` | 3200 × 3200 · 1∶1 / 3000 × 2100 · 10∶7 | 1094 × 1053 at (396, 72) | 601 × 414 at (−203, 472) | Separate | Cover the left table edge, under Sunday. Hem runs from about 53% across at top to 24% near centre and 10% near the drape. Low-contrast thread about 1.5% inside. Allow 9% left bleed, 7% top and 15% bottom blending. Phone crops 34% left and 1.3% right. Keep its short diagonal hem in the upper-left opening. |
+| `floor-rug.webp` and `floor-rug-phone.webp` · `floor.svg` | 3200 × 3520 · 10∶11 / 2800 × 2100 · 4∶3 | 1094 × 1215 at (396, 72) | 601 × 457 at (−187, 472) | Separate | Below rim only. Keep motif in the lower right. Desktop soft ellipse centred at (93%, 78%) with radii (55%, 15%). Phone centre (85%, 79%), radii (60%, 20%). Leave the last 7% desktop and 1% phone transparent. Same horizontal crop as desk. |
+| `tea-set.webp` · `cup.svg` | 960 × 960 · 1∶1 | 204 × 204 at (1318, 90) | 86 × 86 at (328, 488) | Shared | Preserve the left 59% of the saucer and handle. Right crop about 40% desktop and 27% phone. Keep cup, drink and saucer separate, behind the Gazette. |
+| `window-branch.webp` · `branch.svg` | 1440 × 1080 · 4∶3 | 346 × 259 at (0, 0) | 140 × 105 at (−23, 35) | Shared | Allow 17% left crop. Keep the lower right open around the headline and clear the wordmark. Separate stem and leaf groups. |
+| `leaf-shadow.webp` · branch pseudo-element | 1440 × 1080 · 4∶3 | 346 × 259 at branch origin | 94 × 70 at branch origin | Shared | Before CSS transform. Offset 22% right and 28% down, skew 22°, scale 126% × 83%. Feather all sides, keep outer 20% free of hard detail. Shadow stays beneath text. |
+| `window-light.webp` and `window-light-phone.webp` · hero gradient | 3200 × 2500 · 32∶25 / 1560 × 4352 · 195∶544 | 1440 × 1125 at (0, 0) | 390 × 1088 at (0, 0) | Separate | Diffuse wash behind the desk, covering 125% of hero height. No hard window bars. Keep middle 40% low contrast. Fade final 37% to transparent. |
+| `linen-grain.webp` · `grain.svg` | 2084 × 1588 · 521∶397 | 521 × 397 tile | 521 × 397 tile | Shared | Seamless bleed on all sides. Retain the halved grain strength. Avoid distinct repeating knots or dots. Overlay fades through the introduction. |
+| `ink-stroke.svg` · primary action fill | 1200 × 240 · 5∶1 | 248 × 51 below lead | 193 × 46 below lead | Shared | Stay inside button bounds. Keep outer 8% irregularity away from lettering. Scale ends independently. |
+| `quill.svg` · inline feather | 128 × 128 · 1∶1 | 24 × 24 | 19 × 19 | Shared | In the primary action before its label. Leave 8% clear on each edge. |
 
-### Blank sheets and editorial spots
+### Wooden desk boundary
 
-Each sheet needs an unprinted base. Keep folds soft so the live ink reads clearly. Leave 4% inside each edge for trim. Artwork in the third table is a separate layer inside each paper. For the table below, all six masters require transparency and independent front, folded corner and reverse layers. Keep the contact shadow separate. The current stand-ins are the sheet background, clipping polygon and two offset pseudo-elements in `newspaper.module.css`.
+- The two [template](desk-shape.svg) paths share a 1000 × 1000 coordinate system with [desk.svg](../public/desk/desk.svg). Preserve the rim offset of **34 units** and the surface curve. The back arc reaches about 3% from the top. At lower centre the tabletop ends around 92% down, with the rim ending around 96%. The curve rises toward the right edge. No horizontal bottom fade. Keep the separate warm cast shadow outside the artwork.
+- On desktop, the layer starts at 27.5% of viewport width and 8% of hero height. Its size is 76% of viewport width by 117% of hero height. The last 4.6% of its width falls beyond the screen. Linen hides the leftmost area. The wood mask reaches full opacity at 12% across. Keep the near edge unobstructed from 15% across to the right bleed.
+- On phones the desk begins below the storage disclosure. The visible horizontal interval of the master is approximately **31.2–96.1%**. Keep the back arc and lower edge intact throughout that interval. The mobile rim is about 14 px deep at centre, versus 36 px on desktop. Keep texture level with the wood instead of stretching the desktop brushwork.
+- At 1440 px, the intro heading starts at y = 1038 while the rim is still visible. At 390 px the table ends around y = 868, the floor recedes into ivory, and the heading begins at y = 962. The fixed navigation occupies the last 73 px of the 844 px example. The full desk appears through normal scrolling.
 
-| Blank sheet and purpose | Source · ratio | Desktop | Phone | Placement and additional safe area |
+## Six independent newspapers
+
+Use **one transparent WebP design per sheet across desktop and phone**. The visible edges come from the unprinted front, separate reverse sheets and folded corner. Keep 4% inside each edge clear for trim. Use subtle warm shadows at contact, lighter on the upper left. Reserve all typography for the browser. The current bases, folds and shadows are in [newspaper.module.css](../src/components/home-opening/newspaper.module.css).
+
+| Blank sheet | Master · ratio | Desktop | Phone | Rotation, visibility and overlap |
 |---|---|---|---|---|
-| `sunday-paper.webp` · Sunday Edition | 1500 × 1110 · 50∶37 | 331 × 245 | 164 × 121 | Upper left, −11°. Lower right 25% may be covered |
-| `afternoon-paper.webp` · Afternoon Gazette | 1500 × 1110 · 50∶37 | 290 × 215 | 137 × 101 | Upper right, +9°. Allow 30% lower overlap |
-| `little-paper.webp` · Little Things Journal | 1500 × 1290 · 50∶43 | 282 × 243 | 144 × 124 | Left of stack, −13°. Right 45% may be hidden |
-| `weekend-paper.webp` · Weekend Review | 1500 × 1110 · 50∶37 | 258 × 191 | 133 × 98 | Right edge, −9°. Allow 20% left overlap and 15% right crop |
-| `keepsake-paper.webp` · hero edition | 1800 × 1584 · 25∶22 | 403 × 355 | 207 × 182 | Front centre, −6°. Keep upper 70% clear. Lower right can slip behind Special |
-| `special-paper.webp` · hanging sheet | 1500 × 1050 · 10∶7 | 314 × 220 | 148 × 104 | Lower right, +14°. Reserve bottom 24% for curl and shadow |
+| `sunday-paper.webp` · Sunday Edition | 1500 × 1110 · 50∶37 | 305 × 226 at (753, 180) | 168 × 124 at (35, 524) | −12°. Upper left. Gazette may cover the right edge, Keepsake the lower right 35%. |
+| `afternoon-paper.webp` · Afternoon Gazette | 1500 × 1110 · 50∶37 | 275 × 203 at (1020, 216) | 133 × 98 at (187, 544) | +8°. Across Sunday, below the cup. Allow lower 40% to sit under Keepsake. |
+| `little-paper.webp` · Little Things Journal | 1500 × 1290 · 50∶43 | 267 × 230 at (708, 423) | 140 × 121 at (20, 639) | −16°. Left of stack. Right 55% may be covered. Phone has about 6 px of left clearance. |
+| `weekend-paper.webp` · Weekend Review | 1500 × 1110 · 50∶37 | 244 × 181 at (1204, 387) | 125 × 92 at (261, 623) | −5°. Right edge. Keep focal detail in the right half with 8% outside bleed. Allow 45% left overlap. |
+| `keepsake-paper.webp` · Keepsake Edition | 1800 × 1584 · 25∶22 | 397 × 349 at (868, 369) | 211 × 185 at (94, 595) | −7°. Frontmost. Keep all four corners and the entire editorial area clear. Rotated x bounds are 848–1284 and 83–315. |
+| `special-paper.webp` · Special Edition | 1500 × 1050 · 10∶7 | 298 × 208 at (1104, 747) | 152 × 106 at (211, 774) | +16° desktop, +12° phone. Upper-left corner slips below Keepsake. The lower right hangs over the rim. Reserve the bottom 24% and rightmost 32% for a separate curl. |
 
-| Illustration and purpose | Source · ratio | Desktop | Phone | Alpha | Animation layers | Placement and safe crop | Temporary element |
-|---|---|---|---|---|---|---|---|
-| `sunday-cottage.webp` · lit windows | 960 × 660 · 16∶11 | 154 × 106 | 76 × 52 | Yes | Static spot | Sunday right column. Keep roof and windows within central 75% | `cottage.svg` |
-| `afternoon-books.webp` · books on sill | 900 × 660 · 15∶11 | 135 × 100 | 63 × 47 | Yes | Static spot | Afternoon right column. Allow 15% lower overlap | `books.svg` |
-| `little-cat.webp` · sleeping cat | 1100 × 400 · 11∶4 | 196 × 71 | 99 × 36 | Yes | Static spot | Under Little Things headline. Keep face in left 55%, 10% edge bleed | `cat.svg` |
-| `weekend-drawer.webp` · rediscovered letters | 900 × 620 · 45∶31 | 120 × 83 | 61 × 42 | Yes | Static spot | Weekend right column. Keep focal letter left of the last 25% | `letter.svg` |
-| `keepsake-tree.webp` · garden tree and swing | 1400 × 1000 · 7∶5 | 181 × 129 | 92 × 66 | Yes | Static spot | Keepsake right column. Centre trunk and swing, feather 15% edges | Masked `memory-tree/environment/master-960.webp` on home only |
-| `special-blossoms.webp` · first spring flowers | 980 × 720 · 49∶36 | 154 × 112 | 72 × 53 | Yes | Static spot | Special right column. Leave bottom 20% expendable for curl | `spring.svg` |
-| `sealed-envelope.webp` · small illustrated advert | 1100 × 480 · 55∶24 | 177 × 77 | 90 × 40 | Yes | Static spot | Lower left Keepsake panel. Keep wax seal centred with 12% bleed | `letter.svg` in supplement |
-| `press-sprig.svg` · masthead ornament | 240 × 180 · 4∶3 | 48 × 36 | 25 × 19 | Yes | Static, mirrored pair | Both sides of masthead, 8% breathing room. Sizes shown for Keepsake | `sprig.svg` |
+### Printed illustrations
 
-## Implementation notes
+Use **shared transparent artwork** for both layouts. Each spot is static on the page, with soft ink edges and no external cast shadow. Position it relative to the sheet, so it follows the paper's rotation. Browser measurements below include the space available for the artwork. Keep the image proportional inside it.
 
-- The outer scene spans the opening and introduction with native scrolling. At 1440 px wide, the headline ends at x = 506 and the nearest paper begins at x = 634. At 1920 px the gap is 170 px. The other desktop sample, 1024 px, leaves 117 px.
-- At widths up to 850 px the stack sits below the actions. The phone layout occupies 390 × 398 px for the papers. At 768 × 1024 the stack is 768 × 783 px and the focal paper measures 407 × 358 px. Check both before approving crops.
-- At 1920 × 1080 the table layer is 1459 × 1264 px, cup 273 × 273 px and lead paper 538 × 473 px. Deliver smaller responsive exports as well as the layered source files.
-- Swap article copy and spot paths in [editions.ts](../src/components/home-opening/editions.ts). Placement, paper geometry and folds live in [newspaper.module.css](../src/components/home-opening/newspaper.module.css). The [opening styles](../src/components/home-opening/home-opening.module.css) control the other layers. Recheck spot heights if headline lengths change.
-- Stage 01 papers are decorative with a replay button. Reading, dragging, physical simulation and independent steam or leaf animation are future work.
+| File and current stand-in | Master · ratio | Desktop | Phone | Visible placement and crop allowance |
+|---|---|---|---|---|
+| `sunday-cottage.webp` · `cottage.svg` | 960 × 660 · 16∶11 | 142 × 98 | 78 × 54 | Sunday right column. Keep roof and lit windows in central 70%. |
+| `afternoon-books.webp` · `books.svg` | 900 × 660 · 15∶11 | 128 × 95 | 61 × 46 | Gazette right column. Keep cup and books above lower 35% overlap. |
+| `little-cat.webp` · `cat.svg` | 1000 × 400 · 5∶2 | 168 × 67 | 88 × 35 | Below Little Things headline. Keep the face within left 60% and allow 10% edge bleed. |
+| `weekend-drawer.webp` · `letter.svg` | 900 × 620 · 45∶31 | 114 × 78 | 58 × 40 | Weekend right column. Keep focal letter within middle 60% to clear right crop. |
+| `keepsake-tree.webp` · homepage use of Memory Tree landscape | 1400 × 1000 · 7∶5 | 178 × 127 | 94 × 67 | Keepsake right column. Centre trunk and swing. Feather outer 15%. Leave the Memory Tree page unchanged. |
+| `special-blossoms.webp` · `spring.svg` | 980 × 720 · 49∶36 | 146 × 106 | 74 × 54 | Special right column. Keep flowers out of lower 24% curl. |
+| `sealed-envelope.webp` · supplement `letter.svg` | 1100 × 480 · 55∶24 | 174 × 76 | 92 × 40 | Lower left Keepsake panel, additional −6°. Centre the seal with 12% bleed. |
+| `press-sprig.svg` · `sprig.svg` | 240 × 180 · 4∶3 | 48 × 36 | 25 × 19 | Mirrored pair flanking each masthead. Keep 8% breathing room. Sizes shown for Keepsake. |
+
+## Placement checks
+
+- At 1440 px the headline ends at x = 506 and the first paper starts at x = 681. At 1920 px the gap is 233 px. At 1024 px it is 150 px. Keep all three reading areas clear.
+- At 1920 × 1080 the desk occupies 1459 × 1264 at (528, 86), cup 273 × 273 at (1757, 108), and Keepsake 529 × 466 at (1156, 443). At 768 × 1024 the desk occupies 1183 × 815 at (−369, 681), and Keepsake 415 × 365 at (184, 924).
+- Reserve the **46 × 46** replay hit area at (768, 792) on desktop and (59, 790) on phones. The icon is a live button. Under reduced motion the papers are still and the replay control is hidden.
+- Edit text and spot paths in [editions.ts](../src/components/home-opening/editions.ts). Recheck artwork heights after headline changes. The [opening styles](../src/components/home-opening/home-opening.module.css) position the environment and control the mobile crop.

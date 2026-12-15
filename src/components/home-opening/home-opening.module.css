@@ -10,15 +10,15 @@
 .opening {
   --wine: #881937;
   --ink: #47291e;
-  --ivory: #fff4e4;
+  --ivory: #fff8ed;
   --gutter: 8vw;
   position: relative;
   isolation: isolate;
   color: var(--ink);
   background:
-    radial-gradient(ellipse at 21% 29%, #fff8e9, transparent 32%),
-    linear-gradient(127deg, #f3dfc9, var(--ivory) 18%, #f3e0cd 36%, transparent 58%),
-    linear-gradient(#f9ecda, #fdf7ec 73%, #fdfaf5);
+    radial-gradient(ellipse at 23% 29%, #fffaf0, transparent 34%),
+    linear-gradient(127deg, #f5e6d5, var(--ivory) 18%, #f7e9d9 36%, transparent 58%),
+    linear-gradient(#fcf1e4, #fdf7ec 73%, #fdfaf5);
 }
 .opening::after {
   content: '';
@@ -88,8 +88,8 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 1.8vw;
-  margin-top: 2.6vw;
+  gap: 2.55vw;
+  margin-top: 3.1vw;
   font: clamp(.97rem, 1.21vw, 1.7rem)/1.2 Georgia, 'Times New Roman', serif;
   flex-wrap: wrap;
 }
@@ -113,40 +113,46 @@
 .look:hover { color: #50172a; }
 .copy .disclosure {
   font: clamp(.78rem,.86vw,1rem)/1.55 'DM Sans',sans-serif;
-  margin: 1.45em 0 0;
-  color: #745744;
+  margin: 1.6em 0 0;
+  color: #785f50;
 }
 .disclosure a { display: inline-block; text-decoration: underline; text-underline-offset: .18em; }
-.opening :is(a,button) { scroll-margin-block: 12px 90px; }
+.opening :is(a,button) { scroll-margin-block: 12px calc(90px + env(safe-area-inset-bottom)); }
 .opening :is(a,button):focus-visible { outline-color: var(--wine); }
 .environment { position: absolute; inset: 0; }
 .desk, .linen, .floor {
   position: absolute;
-  inset: 8% 0 auto auto;
+  inset: 8% -3.5% auto auto;
   width: 76%;
   height: 117%;
   background-size: 100% 100%;
-  mask-composite: intersect;
 }
 .floor {
   background-image: url(/desk/floor.svg);
-  mask-image: radial-gradient(ellipse 50% 18% at 99% 80%, #000 32%, transparent), linear-gradient(black 82%, transparent 96%);
+  mask-image: radial-gradient(ellipse 55% 15% at 93% 78%, #000 30%, transparent);
   height: 135%;
 }
 .desk {
-  background-image: url(/desk/desk.svg);
-  mask-image: linear-gradient(79deg, transparent 16%, #000 38%), linear-gradient(black 83%, transparent 100%);
-  filter: drop-shadow(6px 20px 14px #4b251f69);
+  filter: drop-shadow(4px 7px 5px #4f221d38) drop-shadow(9px 18px 16px #703a1b42);
+}
+/* Mask only the wood beneath the cloth. The outer shadow can extend past the rim. */
+.desk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(/desk/desk.svg) 0 0 / 100% 100% no-repeat;
+  mask-image: linear-gradient(to right, transparent 8%, black 12%);
 }
 .linen {
   background-image: url(/desk/linen.svg);
-  mask-image: linear-gradient(to right,transparent,black 19%), linear-gradient(transparent, black 17% 75%, transparent 94%);
-  filter: drop-shadow(6px 9px 6px #532d2061);
+  mask-image: linear-gradient(to right,transparent,black 9%), linear-gradient(transparent, black 7% 85%, transparent 96%);
+  mask-composite: intersect;
+  filter: drop-shadow(5px 8px 5px #532d2045);
 }
 .cup {
   position: absolute;
   top: 10%;
-  right: -5%;
+  right: -5.7%;
   width: 14.2%;
   aspect-ratio: 1;
   background: url(/desk/cup.svg) center / contain no-repeat;
@@ -154,44 +160,44 @@
 }
 .welcome {
   position: relative;
-  padding: 9vw var(--gutter) 8vw;
+  padding: 5.7vw var(--gutter) 8vw;
   display: grid;
   grid-template-columns: 1.24fr 1fr;
   gap: 5vw;
 }
 .opening .welcome h2 { margin: .38em 0 0; font-size: 4.1vw; }
 .welcome h2 em { color: var(--wine); }
-.intro { max-width: 480px; padding-top: 14vw; }
+/* Start the heading beside the rim, then clear the rug before the right column. */
+.intro { max-width: 480px; padding-top: clamp(15vw, calc(34svh - 5.7vw), 19vw); }
 .intro p { color: #685044; margin: 0 0 18px; }
 @media (max-width: 1150px) {
   .opening { --gutter: 5.5vw; }
   .copy { width: 43%; }
-  .actions { gap: 1.4vw; font-size: clamp(.875rem,1.46vw,.97rem); }
+  .actions { gap: 2vw; font-size: clamp(.875rem,1.46vw,.97rem); }
   .write { padding-inline: 1em; }
   .branch { left: -2vw; top: 10px; }
-  .linen { right: -2%; }
 }
 @media (min-width: 851px) and (max-width: 990px) {
   .copy .lead { font-size: .94rem; }
-  .actions { gap: 1vw; }
+  .actions { gap: 1.65vw; }
   .write { padding-inline: .8em; }
   .disclosure a { display: block; width: fit-content; }
 }
 @media (max-width: 850px) {
   .hero { display: block; min-height: 0; }
-  .copy { width: auto; text-align: center; padding: clamp(119px, 25vw, 173px) 4vw 0; }
-  .branch { width: min(40vw,238px); top: 38px; left: -6vw; }
+  .copy { width: auto; text-align: center; padding: clamp(110px, 24vw, 165px) 4vw 0; }
+  .branch { width: min(36vw,222px); top: 35px; left: -6vw; }
   .hero .copy h1 { font-size: min(14.1vw, 5.7rem); }
-  .copy .lead { font-size: clamp(.94rem, 3.99vw, 1.25rem); margin-top: 1.6em; }
-  .actions { gap: 4vw; justify-content: center; margin-top: 1.6em; font-size: clamp(.9rem,3.7vw,1.13rem); }
-  .copy .disclosure { margin: 1em auto 0; max-width: 94%; }
-  .environment { position: relative; margin-top: 2vw; aspect-ratio: 1 / 1.02; }
-  .desk, .linen, .floor { width: 158%; top: 0; height: 104%; right: -6%; }
-  .desk { mask-image: linear-gradient(160deg, transparent 22%,black 39% 78%,transparent 98%); }
-  .floor { height: 115%; mask-image: radial-gradient(ellipse 54% 17% at 86% 80%, #000 24%, transparent); }
-  .linen { right: -1%; }
-  .cup { width: 23%; right: -7%; top: 3%; }
-  .welcome { display: block; padding: 13vw 7vw 5rem; }
+  .copy .lead { font-size: clamp(.94rem, 3.99vw, 1.25rem); margin-top: 1.45em; }
+  .actions { gap: 5vw; justify-content: center; margin-top: 1.55em; font-size: clamp(.9rem,3.7vw,1.13rem); }
+  .copy .disclosure { margin: 1em auto 0; }
+  .environment { position: relative; margin-top: 1.5vw; aspect-ratio: 1 / 1.02; }
+  .desk, .linen, .floor { width: 154%; top: 0; height: 104%; right: -6%; }
+  .desk::before { mask-image: none; }
+  .floor { height: 115%; mask-image: radial-gradient(ellipse 60% 20% at 85% 79%, #000 22%, transparent); }
+  .linen { right: -2%; }
+  .cup { width: 22%; right: -6%; top: 4%; }
+  .welcome { display: block; padding: 15vw 7vw 5rem; }
   .opening .welcome h2 { font-size: min(8.4vw, 3.6rem); }
   .intro { padding-top: 1rem; }
 }

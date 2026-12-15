@@ -17,11 +17,11 @@ export function NewspaperStack({ children }: { children: ReactNode }) {
   return <figure className={styles.collection} aria-label="Six fictional editions of Dear Tomorrow on a writing desk"
     onPointerMove={drift} onPointerLeave={() => stack.current?.removeAttribute('style')}>
     <div className={styles.stack} aria-hidden="true" key={take} ref={stack}>{children}</div>
-    <button className={styles.replay} type="button" onClick={() => setTake(value => value + 1)}>
+    <button className={styles.replay} type="button" aria-label="Replay montage" title="Replay montage"
+      onClick={() => setTake(value => value + 1)}>
       <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path d="M4.2 6.1A6.4 6.4 0 1 1 3.6 12M4.2 2.8v3.7h3.7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
-      Replay montage
     </button>
     <span className={styles.status} role="status">{take > 0 && `Montage replay ${take} started.`}</span>
   </figure>;

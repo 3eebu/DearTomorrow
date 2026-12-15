@@ -1,5 +1,5 @@
 .collection, .stack { position: absolute; inset: 0; margin: 0; }
-.collection { left: 44%; }
+.collection { left: 47%; }
 .stack { isolation: isolate; }
 /* Position in the available desk area. Each paper is its own typesetting context. */
 .paper {
@@ -16,25 +16,27 @@
   filter: drop-shadow(2px 4px 2px #391e196b) drop-shadow(5px 12px 8px #3a1e1b52);
 }
 .paper[data-edition="sunday"] {
-  --left: 9%; --top: 19%; --width: 41%; --angle: -11deg; --delay: 0s; --from: -13%;
+  --left: 10%; --top: 20%; --width: 40%; --angle: -12deg; --delay: 0s; --from: -13%;
 }
 .paper[data-edition="afternoon"] {
-  --left: 50%; --top: 23%; --width: 36%; --angle: 9deg; --delay: .33s;
+  --left: 45%; --top: 24%; --width: 36%; --angle: 8deg; --delay: .33s;
   --accent: #29556a;
 }
 .paper[data-edition="little"] {
-  --left: 3%; --top: 56%; --width: 35%; --angle: -13deg; --delay: .68s;
+  --left: 4%; --top: 47%; --width: 35%; --angle: -16deg; --delay: .68s;
   --accent: #405739; --from: -19%; --lift: 20%;
 }
 .paper[data-edition="weekend"] {
-  --left: 72%; --top: 48%; --width: 32%; --angle: -9deg; --delay: .94s;
+  --left: 69%; --top: 43%; --width: 32%; --angle: -5deg; --delay: .94s;
 }
 .paper[data-edition="keepsake"] {
-  --left: 25%; --top: 42%; --width: 50%; --angle: -6deg; --delay: 1.36s;
+  --left: 25%; --top: 41%; --width: 52%; --angle: -7deg; --delay: 1.36s;
   --from: -5%; --lift: -36%;
+  z-index: 1;
 }
 .paper[data-edition="special"] {
-  --left: 58%; --top: 86%; --width: 39%; --angle: 14deg; --delay: 1.8s;
+  /* Follow the Keepsake's lower edge on wider screens. */
+  --left: 56%; --top: max(83%, calc(41% + 25.5vw)); --width: 39%; --angle: 16deg; --delay: 1.8s;
   --accent: #265469; --lift: 14%;
 }
 .sheet, .paper::before, .paper::after {
@@ -135,7 +137,7 @@
 [data-edition="little"] .feature { grid-template-columns: 56% 44%; }
 [data-edition="little"] .headline { font-size: 7.4cqw; }
 [data-edition="little"] .story { display: none; }
-[data-edition="little"] .art { grid-column: 1/-1; margin: -1cqw 24% 0 0; min-height: 25cqw; }
+[data-edition="little"] .art { grid-column: 1/-1; margin: -1cqw 31% 0 0; min-height: 25cqw; }
 [data-edition="special"] .sheet {
   height: 70cqw;
   border-radius: 0 0 21% 3% / 0 0 20% 8%;
@@ -158,35 +160,31 @@
 [data-edition="special"] .headline { font-size: 9.2cqw; }
 [data-edition="special"] .art { margin-left: -5%; }
 .replay {
-  display: inline-flex;
-  align-items: center;
-  gap: .42em;
+  display: grid;
+  place-items: center;
   position: absolute;
-  left: 15%;
-  top: 92%;
-  padding: 0 1em;
-  min-height: 44px;
+  left: 12%;
+  top: 88%;
+  width: 46px;
+  height: 46px;
+  padding: 0;
   border: 0;
-  border-radius: 40px;
-  background: #fff2dbdf;
-  color: #642237;
-  font: italic clamp(.84rem,1vw,1.1rem) Georgia, serif;
+  border-radius: 50%;
+  background: transparent;
+  color: #4a1f19;
 }
-.replay:hover { background: #fff7e8; }
-.replay svg { width: 1.18em; }
+.replay:is(:hover,:focus-visible) { background: #fff7e8bf; }
+.replay svg { width: 23px; filter: drop-shadow(0 1px 1px #ffeace91); }
 .status { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 850px) {
   .collection { left: 0; }
-  .paper[data-edition="sunday"] { --left: 10%; --top: 12%; --width: 42%; }
-  .paper[data-edition="afternoon"] { --left: 49%; --top: 17%; --width: 35%; }
-  .paper[data-edition="little"] { --left: 3%; --top: 46%; --width: 37%; }
-  .paper[data-edition="weekend"] { --left: 68%; --top: 40%; --width: 34%; }
-  .paper[data-edition="keepsake"] { --left: 24%; --top: 33%; --width: 53%; }
-  .paper[data-edition="special"] { --left: 55%; --top: 71%; --width: 38%; }
-  .replay { left: 10%; top: 83%; }
-}
-@media (max-width: 365px) {
-  .replay { left: 6%; padding-inline: .75em; }
+  .paper[data-edition="sunday"] { --left: 9%; --top: 13%; --width: 43%; }
+  .paper[data-edition="afternoon"] { --left: 48%; --top: 18%; --width: 34%; }
+  .paper[data-edition="little"] { --left: 5%; --top: 42%; --width: 36%; }
+  .paper[data-edition="weekend"] { --left: 67%; --top: 38%; --width: 32%; }
+  .paper[data-edition="keepsake"] { --left: 24%; --top: 31%; --width: 54%; }
+  .paper[data-edition="special"] { --left: 54%; --top: 76%; --width: 39%; --angle: 12deg; }
+  .replay { left: 15%; top: 80%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .stack { transform: translate(var(--x,0),var(--y,0)); transition: transform .8s ease-out; }

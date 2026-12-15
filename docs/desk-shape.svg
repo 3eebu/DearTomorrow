@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="3200" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+  <defs>
+    <path id="surface" d="M48 391C65 235 276 118 471 66C645 20 834 11 1030 45V720C939 844 735 910 508 921C325 930 156 897 95 786C55 716 34 517 48 391Z"/>
+  </defs>
+  <use id="front-rim" href="#surface" y="34" fill="#754128" stroke="#754128" stroke-width="3"/>
+  <use id="tabletop" href="#surface" fill="#d7a16e" stroke="#d7a16e" stroke-width="5"/>
+</svg>
