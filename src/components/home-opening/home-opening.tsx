@@ -30,6 +30,26 @@ function Newspaper({ paper }: { paper: typeof editions[number] }) {
   </div>;
 }
 
+function TeaCup() {
+  return <div className={styles.cup} aria-hidden="true">
+    <svg viewBox="0 0 200 200" focusable="false">
+      <defs>
+        <path id="home-saucer" d="M38 146 A78 78 0 0 0 138 168" />
+        <filter id="home-mist" x="-100%" y="-80%" width="300%" height="260%">
+          <feGaussianBlur stdDeviation="2.1" />
+        </filter>
+      </defs>
+      <text fill="#754131" opacity=".78" textAnchor="middle">
+        <textPath href="#home-saucer" startOffset="54%">Padu&apos;s Tea Time</textPath>
+      </text>
+      <g className={styles.steam} fill="none" stroke="#fff9ee" strokeLinecap="round" filter="url(#home-mist)">
+        <path strokeWidth="3.7" d="M89 94 C104 78 74 71 86 52 S95 31 80 18" />
+        <path strokeWidth="3" d="M105 92 C94 79 120 68 105 49 S101 25 105 20" />
+      </g>
+    </svg>
+  </div>;
+}
+
 export function HomeOpening() {
   return <div className={styles.opening}>
     <section className={styles.hero} aria-labelledby="dt-hero-title">
@@ -58,7 +78,7 @@ export function HomeOpening() {
         <div className={styles.floor} aria-hidden="true" />
         <div className={styles.desk} aria-hidden="true" />
         <div className={styles.linen} aria-hidden="true" />
-        <div className={styles.cup} aria-hidden="true" />
+        <TeaCup />
         <NewspaperStack>
           {editions.map(paper => <Newspaper key={paper.id} paper={paper} />)}
         </NewspaperStack>

@@ -1,14 +1,14 @@
 .write {
   border: 0;
   border-radius: 48px 40px 45px 36px / 90% 78% 95% 75%;
-  background: url(/desk/grain.svg), linear-gradient(165deg,#a33047,#80122e 55%,#9a2542);
+  background: url(/desk/grain.svg), linear-gradient(165deg,#613341,#502733 65%,#572b38);
   color: #fff9ee;
-  box-shadow: inset 1px 2px 3px #ffad9745, inset -2px -2px 4px #54112c54, 0 3px 7px #86482519;
+  box-shadow: 0 2px 4px #47291e20;
   transition: filter .25s, transform .25s;
 }
 .write:hover { filter: brightness(1.13); transform: translateY(-2px); }
 .opening {
-  --wine: #881937;
+  --wine: #602f3c;
   --ink: #47291e;
   --ivory: #fff8ed;
   --gutter: 8vw;
@@ -144,7 +144,7 @@
   mask-image: linear-gradient(to right, transparent 8%, black 12%);
 }
 .linen {
-  background-image: url(/desk/linen.svg);
+  background-image: url(/desk/ivory-linen.webp);
   mask-image: linear-gradient(to right,transparent,black 9%), linear-gradient(transparent, black 7% 85%, transparent 96%);
   mask-composite: intersect;
   filter: drop-shadow(5px 8px 5px #532d2045);
@@ -152,11 +152,30 @@
 .cup {
   position: absolute;
   top: 10%;
-  right: -5.7%;
-  width: 14.2%;
+  right: -4.4%;
+  width: 13.3%;
   aspect-ratio: 1;
-  background: url(/desk/cup.svg) center / contain no-repeat;
-  filter: drop-shadow(5px 10px 5px #391d1778) drop-shadow(15px 15px 13px #4f2c1b55);
+  background: url(/desk/tea-set.webp) center / contain no-repeat;
+  filter: drop-shadow(3px 5px 3px #4b251a40) drop-shadow(9px 12px 9px #44201130);
+}
+.cup svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cup text { font: italic 7.4px Georgia, serif; letter-spacing: .24px; }
+.steam path { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .steam path:first-child { animation: driftLeft 6.9s ease-in-out -2s infinite; }
+  .steam path:last-child { animation: driftRight 8.3s ease-in-out -6s infinite; }
+}
+@keyframes driftLeft {
+  0% { opacity: 0; transform: translateY(12px); }
+  24% { opacity: .31; }
+  58% { opacity: .18; transform: translate(-5px,-12px); }
+  90%,100% { opacity: 0; transform: translate(-15px,-37px); }
+}
+@keyframes driftRight {
+  0% { opacity: 0; transform: translateY(8px); }
+  28% { opacity: .24; }
+  59% { opacity: .14; transform: translate(4px,-16px); }
+  92%,100% { opacity: 0; transform: translate(-6px,-33px); }
 }
 .welcome {
   position: relative;
