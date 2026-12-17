@@ -78,7 +78,7 @@ export function newShowcase() {
   }), 'Synthetic example chime') };
 
   const compositions: [string, BookElement[], BookPage['texture']?][] = [
-    [cream, [caption('AN EXAMPLE MEMORY BOOK', 12), title('Every little thing\nabout us.', 32, 10), ornament('branch', 39, 64, 24, '#7c886f'), caption('Avery & Morgan · a fictional keepsake', 84)], 'handmade'],
+    [cream, [caption('AN EXAMPLE ADVENTURE BOOK', 12), title('Every little thing\nabout us.', 32, 10), ornament('branch', 39, 64, 24, '#7c886f'), caption('Avery & Morgan · a fictional keepsake', 84)], 'handmade'],
     [clay, [caption('CHAPTER ONE', 15), title('The small\nhours.', 40, 11), caption('Before the rest of the world woke up.', 76)], 'handmade'],
     [cream, [title('The kitchen light', 12), letter('You always turned on the little lamp first.\n\nI began to love the hour between the kettle singing and the rest of the day beginning.', 43)]],
     [cream, [title('A roomful of sun', 9), frame('A photograph for this spot', 19, 29, 63, 48, -4), caption('Place your own photo in this editable frame.', 86)]],

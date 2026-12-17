@@ -100,7 +100,7 @@ export function JourneySetup({original,busy,cancel,save}:{
       <div className="jl-actions"><button className="jl-secondary dt-tactile-secondary" onClick={()=>setReview(null)} disabled={busy}>Edit details</button>
         <button className="jl-primary dt-tactile-primary" onClick={()=>save(review)} disabled={busy}>{original?'Save journey details':'Save journey'}</button></div>
     </div>:<>
-      <header className="jl-heading"><p className="jl-small">Journey Letters</p>
+      <header className="jl-heading"><p className="jl-small">Journeys</p>
         <h1 data-jl-focus tabIndex={-1}>{original?'Edit your journey.':'Where are they headed?'}</h1>
         <p>Use each city’s local date and time.</p></header>
       <form className="jl-setup-form dt-stationery dt-stationery-card" onSubmit={submit}>

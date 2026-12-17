@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { spaces } from '@/lib/accounts/identity';
 import { useCreateSomething } from './site-navigation';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
@@ -33,7 +34,7 @@ function JourneyLetters() {
       <span className="dt-overline">LETTERS FOR THE JOURNEY</span>
       <h2 id="journey-heading">A little closer,<br /><em>with every mile.</em></h2>
       <p>Six little letters for the distance between goodbye and hello.</p>
-      <Link href="/journey-letters" className="dt-button">Explore Journey Letters <span aria-hidden="true">↗</span></Link>
+      <Link href={spaces.journeys.path} className="dt-button">Explore {spaces.journeys.name} <span aria-hidden="true">↗</span></Link>
     </div>
     <div className="dt-journey-route" data-reveal>
       <div className="dt-route-city"><strong>LAHORE</strong><span>Where the journey begins</span></div>
@@ -56,12 +57,12 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
       {isHome && <section id="keepsakes" tabIndex={-1} className="dt-rooms-section dt-section" aria-labelledby="rooms-heading">
         <div className="dt-rooms-top" data-reveal><h2 id="rooms-heading">Who are you <em>thinking of?</em></h2></div>
         <div className="dt-room-links" data-reveal>
-          {[
-            ['Letters', 'Write something for them to open later.', '/letters', 'weekend-drawer'],
-            ['Memory Books', 'Put your words and photographs together.', '/memory-books', 'afternoon-books'],
-            ['Memory Tree', 'Add a leaf for each day you want to remember.', '/memory-tree', 'special-blossoms'],
-            ['Journey Letters', 'Leave six letters along the way home.', '/journey-letters', 'sunday-cottage'],
-          ].map(([name, description, href, drawing]) => <Link href={href} className="dt-room-link" key={href}>
+          {([
+            [spaces.letters, 'Write something for them to open later.', 'weekend-drawer'],
+            [spaces.books, 'Put your words and photographs together.', 'afternoon-books'],
+            [spaces.trees, 'Add a leaf for each day you want to remember.', 'special-blossoms'],
+            [spaces.journeys, 'Leave six letters along the way home.', 'sunday-cottage'],
+          ] as const).map(([{name, path: href}, description, drawing]) => <Link href={href} className="dt-room-link" key={href}>
             <span className="dt-room-sketch" style={{backgroundImage: `url(/desk/${drawing}.webp)`}} aria-hidden="true" />
             <strong>{name}</strong><span className="dt-room-description">{description}</span><span className="dt-room-arrow" aria-hidden="true">↗</span>
           </Link>)}
@@ -84,9 +85,9 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
     </footer>
     {isHome && <nav className="dt-bottom-nav" aria-label="Quick mobile navigation">
       <Link href="/"><span aria-hidden="true">⌂</span>Home</Link>
-      <Link href="/memory-books"><span aria-hidden="true">▤</span>Books</Link>
+      <Link href={spaces.books.path} aria-label={spaces.books.name}><span aria-hidden="true">▤</span>Book</Link>
       <button type="button" className="dt-bottom-create" onClick={openCreation}><span aria-hidden="true">＋</span>Create</button>
-      <Link href="/memory-tree"><span aria-hidden="true">♧</span>Tree</Link>
+      <Link href={spaces.trees.path} aria-label={spaces.trees.name}><span aria-hidden="true">♧</span>Tree</Link>
       <Link href="/letters"><span aria-hidden="true">✉</span>Letters</Link>
     </nav>}
 

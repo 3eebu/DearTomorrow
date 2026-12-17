@@ -4,20 +4,16 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {duration, inkPath, transferInk, type Capsule} from '@/lib/navigation-motion';
+import {spaces} from '@/lib/accounts/identity';
 import {StationeryDialog} from './stationery-dialog';
 
-const destinations = [
-  ['Letters', '/letters'],
-  ['Memory Books', '/memory-books'],
-  ['Memory Tree', '/memory-tree'],
-  ['Journey Letters', '/journey-letters'],
-] as const;
+const destinations = Object.values(spaces);
 
 const creationChoices = [
-  ['Write a letter', 'Something meaningful, in your own words', '✉', '/letters'],
-  ['Create a journey', 'Six letters for someone on their way', '↗', '/journey-letters'],
-  ['Make a Memory Book', 'Give your story its very own cover', '▤', '/memory-books'],
-  ['Add a memory', 'Let a new leaf grow on your tree', '♧', '/memory-tree'],
+  ['Write a letter', 'Something meaningful, in your own words', '✉', spaces.letters.path],
+  ['Make an Adventure Book', 'Give your story its very own cover', '▤', spaces.books.path],
+  ['Add a memory', 'Grow a new leaf on your Memory Tree', '♧', spaces.trees.path],
+  ['Create a journey', 'Six letters for someone on their way', '↗', spaces.journeys.path],
 ] as const;
 
 const CreateSomething = createContext(() => {});
@@ -25,7 +21,7 @@ export const useCreateSomething = () => useContext(CreateSomething);
 
 export function SiteNavigation({children, account}: {children: ReactNode; account: ReactNode}) {
   const pathname = usePathname();
-  const current = destinations.findIndex(([, href]) => pathname === href || pathname.startsWith(href + '/'));
+  const current = destinations.findIndex(({path}) => pathname === path || pathname.startsWith(path + '/'));
   const [section, setSection] = useState(-1);
   const active = pathname === '/' ? section : current >= 0 ? 1 : -1;
   const keepsakes = useId();
@@ -189,7 +185,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
               aria-expanded={expanded} aria-controls={keepsakes}
               onClick={() => setExpandedOn(expanded ? null : pathname)}>Keepsakes</button>
             <div id={keepsakes} className="dt-keepsakes-list" data-expanded={expanded}>
-              {destinations.map(([label, href], index) => (
+              {destinations.map(({name: label, path: href}, index) => (
                 <Link key={href} href={href} aria-current={index === current ? 'page' : undefined}
                   onNavigate={closeFromLink}>{label}</Link>
               ))}

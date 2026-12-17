@@ -89,7 +89,7 @@ function JourneyLibrary({items,loading,busy,create,pick,importFile,cloud}: {
       </div>
     </section>
     <section className="jl-library" aria-labelledby="jl-library-title">
-      <p className="jl-small">{items.length?(cloud?'Saved in My Space':'Saved on this device'):'Journey Letters'}</p>
+      <p className="jl-small">{items.length?(cloud?'Saved in My Space':'Saved on this device'):'Journeys'}</p>
       <h2 id="jl-library-title">{items.length?'Your journeys':'Even the distance can hold a little love.'}</h2>
       {loading?<p role="status">Opening your journey library…</p>:items.length?
         <ul className="jl-library-list">{items.map(item=><li key={item.id}>
@@ -300,8 +300,8 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   const activeIndex = view.kind==='studio'||view.kind==='reader'?view.index:null;
   const activeLetter = activeIndex===null?null:journey?.checkpoints[activeIndex].letter;
   const activeTime = journey&&activeIndex!==null?checkpointTimes(journey)[activeIndex]:null;
-  return <section className="jl-root" ref={root} aria-label="Journey Letters workspace">
-    <input ref={upload} type="file" hidden accept=".json,application/json" aria-label="Import Journey Letters backup"
+  return <section className="jl-root" ref={root} aria-label="Journeys workspace">
+    <input ref={upload} type="file" hidden accept=".json,application/json" aria-label="Import Journeys backup"
       onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)importFile(file);}}/>
     {!confirm&&alert}
     {busy&&scope&&<p className="jl-small" role="status">Syncing journey…</p>}

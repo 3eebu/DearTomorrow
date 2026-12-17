@@ -161,8 +161,8 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
     <FrameProbe/>
     {mode === 'library' && <>
       <main className={s.library} data-library-load-ms={profileBook() ? loadMs : undefined}>
-        <div className={s.libraryIntro}><div><span className={s.eyebrow}>FOR THE THINGS THAT STAY</span><h1>My Memory <em>Books.</em></h1><p>A place for your photographs, your words, your wonderfully ordinary days.</p><span className={s.localBadge}>{scope ? 'PRIVATE IN MY SPACE' : 'SAVED IN THIS BROWSER'}</span></div><button className={s.primary} disabled={!loaded} onClick={() => setCreating(true)}>＋ Create a book</button></div>
-        <section className={s.exampleInvitation} aria-label="An example Memory Book">
+        <div className={s.libraryIntro}><div><span className={s.eyebrow}>FOR THE THINGS THAT STAY</span><h1>Adventure <em>Book.</em></h1><p>A place for your photographs, your words, your wonderfully ordinary days.</p><span className={s.localBadge}>{scope ? 'PRIVATE IN MY SPACE' : 'SAVED IN THIS BROWSER'}</span></div><button className={s.primary} disabled={!loaded} onClick={() => setCreating(true)}>＋ Create a book</button></div>
+        <section className={s.exampleInvitation} aria-label="An example Adventure Book">
           <div className={s.sampleSeal} aria-hidden="true">A<span>&amp;</span>M</div>
           <div><span className={s.eyebrow}>A FICTIONAL KEEPSAKE · 18 PAGES</span>
             <h2>Every Little Thing About Us</h2>
@@ -227,7 +227,7 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
 }
 
 function BookGuide({ onClose, onExample, onCreate }: { onClose: () => void; onExample: () => void; onCreate?: () => void }) {
-  return <StationeryDialog className={s.guide} size="small" title="Make your first Memory Book"
+  return <StationeryDialog className={s.guide} size="small" title="Make your first Adventure Book"
     closeLabel="Close first book guide" onClose={onClose}>
     <ol>
       <li><strong>Give it a shape.</strong> Name the book and choose a size for each page.</li>

@@ -15,7 +15,7 @@ function database(): Promise<IDBDatabase> {
       request.result.createObjectStore('catalog');
       request.result.createObjectStore('journeys');
     };
-    request.onblocked = () => { blocked = true; reject(new Error('Close other Journey Letters tabs and try again.')); };
+    request.onblocked = () => { blocked = true; reject(new Error('Close other Journeys tabs and try again.')); };
     request.onerror = () => reject(new Error('This browser could not open your journey library.'));
     request.onsuccess = () => {
       const db = request.result;
@@ -115,10 +115,10 @@ export function deleteJourney(entry: SavedJourney) {
 }
 
 export async function readJourneyBackup(file: File) {
-  if (file.size > journeyLimits.backup) throw new Error('Choose a Journey Letters backup smaller than 48 MB.');
+  if (file.size > journeyLimits.backup) throw new Error('Choose a Journeys backup smaller than 48 MB.');
   let value: unknown;
   try { value = JSON.parse(await file.text()); }
-  catch { throw new Error('This file is not a readable Journey Letters backup.'); }
+  catch { throw new Error('This file is not a readable Journeys backup.'); }
   return validateJourneyBackup(value);
 }
 

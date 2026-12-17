@@ -6,7 +6,7 @@ import {workspaceScope} from '@/lib/accounts/server';
 import {CloudBoundary} from '@/components/accounts/cloud-boundary';
 
 export const metadata: Metadata = {
-  title: 'Until We Meet Again — Journey Letters',
+  title: 'Journeys — Dear Tomorrow',
   description: 'Six little letters for the distance between goodbye and hello. Write and seal a journey in Dear Tomorrow.',
 };
 

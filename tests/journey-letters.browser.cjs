@@ -70,7 +70,7 @@ function completedFixture() {
   return makeJourneyBackup(journey);
 }
 async function upload(page,backup) {
-  await page.getByLabel('Import Journey Letters backup').setInputFiles({
+  await page.getByLabel('Import Journeys backup').setInputFiles({
     name:'fictional-journey.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup)),
   });
 }
@@ -211,7 +211,7 @@ async function run() {
     await button(page,'Write a letter').click();
     await writing(page).fill('Standalone Letter Box writing.');
     await button(page,'Save and return to box').click();
-    await page.getByRole('link',{name:'Explore Journey Letters'}).click();
+    await page.getByRole('link',{name:'Explore Journeys'}).click();
     await button(page,'Open journey Paris saved from another tab').click();
     await button(page,'Delete journey').click();
     await button(page,'Delete journey and its letters').click();

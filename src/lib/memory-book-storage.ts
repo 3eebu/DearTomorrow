@@ -8,7 +8,7 @@ function database(): Promise<IDBDatabase> {
     request.onupgradeneeded = () => request.result.createObjectStore('library');
     request.onsuccess = () => { request.result.onversionchange = () => request.result.close(); resolve(request.result); };
     request.onerror = () => reject(new Error('Browser storage is unavailable. Export your project to keep a copy.'));
-    request.onblocked = () => reject(new Error('Close other Memory Book tabs, then retry saving.'));
+    request.onblocked = () => reject(new Error('Close other Adventure Book tabs, then retry saving.'));
   });
 }
 export function loadLibrary(): Promise<MemoryBookDocument[]> {

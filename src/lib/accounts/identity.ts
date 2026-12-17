@@ -11,9 +11,9 @@ export function displayName(value: unknown) {
 
 export const spaces = {
   letters: {name:'Letters',path:'/letters',note:'Paper, ink, and things you want to say.'},
-  books: {name:'Memory Books',path:'/memory-books',note:'Photographs and stories between covers.'},
+  books: {name:'Adventure Book',path:'/memory-books',note:'Photographs and stories between covers.'},
   trees: {name:'Memory Tree',path:'/memory-tree',note:'A leaf for every moment you keep.'},
-  journeys: {name:'Journey Letters',path:'/journey-letters',note:'Six letters for someone on their way.'},
+  journeys: {name:'Journeys',path:'/journey-letters',note:'Six letters for someone on their way.'},
 } as const;
 export type SpaceKind = keyof typeof spaces;
 export function isSpaceKind(kind: unknown): kind is SpaceKind {
