@@ -1,34 +1,6 @@
 import Link from 'next/link';
 import { NewspaperStack } from './newspaper-stack';
-import { editions } from './editions';
 import styles from './home-opening.module.css';
-import print from './newspaper.module.css';
-
-function Newspaper({ paper }: { paper: typeof editions[number] }) {
-  return <div className={print.paper} data-edition={paper.id}>
-    <div className={print.sheet}>
-      <div className={print.masthead}>Dear Tomorrow.</div>
-      <div className={print.details}>
-        <span>Vol. IV · No. {paper.issue}<br />{paper.date}</span>
-        <em>{paper.edition}</em>
-        <span>{paper.weather}<br />Lahore</span>
-      </div>
-      <div className={print.feature}>
-        <div>
-          <div className={print.headline}>{paper.title}</div>
-          <div className={print.story}>{paper.article}</div>
-        </div>
-        <div className={print.art} style={{backgroundImage: `url(${paper.art})`}} />
-      </div>
-      <div className={print.columns}>{paper.id === 'little' && paper.article} {paper.postscript}</div>
-      {paper.id === 'keepsake' && <div className={print.supplement}>
-        <div className={print.letter} />
-        <div><b>Crossword</b><br />1. A shared moment (6)<br />2. Kept in a book (4)<br />3. Feels like home (4)<br />4. You and me (2)</div>
-        <div className={print.puzzle} />
-      </div>}
-    </div>
-  </div>;
-}
 
 function TeaCup() {
   return <div className={styles.cup} aria-hidden="true">
@@ -79,9 +51,7 @@ export function HomeOpening() {
         <div className={styles.desk} aria-hidden="true" />
         <div className={styles.linen} aria-hidden="true" />
         <TeaCup />
-        <NewspaperStack>
-          {editions.map(paper => <Newspaper key={paper.id} paper={paper} />)}
-        </NewspaperStack>
+        <NewspaperStack />
       </div>
     </section>
     <section id="dt-discover" className={styles.welcome} aria-labelledby="welcome-heading">
