@@ -254,10 +254,10 @@
 .dt-global-header[data-home]::before {
   content: '';
   position: absolute;
-  inset: 0 0 -12px;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(#f8ecdb, #f8ecdbfa calc(100% - 12px), transparent);
+  background: #f8ecdb;
   opacity: var(--paper-opacity, 0);
 }
 @media (prefers-reduced-motion: no-preference) {
