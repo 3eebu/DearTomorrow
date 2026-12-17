@@ -251,9 +251,18 @@
   }
   .dt-global-header[data-home] .dt-global-actions { gap: 1.4vw; }
 }
-.dt-global-header[data-home][data-scrolled] {
-  background: #fff6e9f5;
-  box-shadow: 0 2px 14px #67442412;
+.dt-global-header[data-home]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -12px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#f8ecdb, #f8ecdbfa calc(100% - 12px), transparent);
+  opacity: var(--paper-opacity, 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A single mouse wheel step can cross the whole fade distance. */
+  .dt-global-header[data-home]::before { transition: opacity 150ms ease-out; }
 }
 @media (max-width: 940px) {
   .dt-global-header[data-home] nav a { font-size: .94rem; }

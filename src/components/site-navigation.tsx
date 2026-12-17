@@ -47,11 +47,16 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
     if (pathname !== '/' || !element) return;
     const story = document.getElementById('our-story');
     const collection = document.getElementById('keepsakes');
+    let lastFade = -1;
     const update = () => {
-      element.toggleAttribute('data-scrolled', window.scrollY > 12);
       const marker = window.innerHeight * .38;
       setSection(collection && collection.getBoundingClientRect().top <= marker ? 1 :
         story && story.getBoundingClientRect().top <= marker ? 0 : -1);
+      const fade = Math.min(1, Math.max(0, window.scrollY / 96));
+      if (fade !== lastFade) {
+        lastFade = fade;
+        element.style.setProperty('--paper-opacity', String(fade * fade * (3 - 2 * fade)));
+      }
     };
     update();
     window.addEventListener('resize', update);
@@ -59,7 +64,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
     return () => {
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update);
-      element.removeAttribute('data-scrolled');
+      element.style.removeProperty('--paper-opacity');
     };
   }, [pathname]);
 
