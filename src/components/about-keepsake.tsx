@@ -87,11 +87,17 @@ function Watercolor() {
           {details.map(({ name, x, y, rx, ry, angle }) => {
             const extent = Math.max(rx, ry);
             return (
-              <mask id={id + "-" + name} key={name} maskUnits="userSpaceOnUse"
-                x={x-extent} y={y-extent} width={extent*2} height={extent*2}>
-                <ellipse cx={x} cy={y} rx={rx} ry={ry}
-                  transform={`rotate(${angle} ${x} ${y})`} fill={`url(#${id}-feather)`} />
-              </mask>
+              <g key={name}>
+                <mask id={id + "-" + name} maskUnits="userSpaceOnUse"
+                  x={x-extent} y={y-extent} width={extent*2} height={extent*2}>
+                  <ellipse cx={x} cy={y} rx={rx} ry={ry}
+                    transform={`rotate(${angle} ${x} ${y})`} fill={`url(#${id}-feather)`} />
+                </mask>
+                {/* Bound the composited layer to the feather, not the full image referenced by use. */}
+                <clipPath id={id + "-bounds-" + name}>
+                  <rect x={x-extent-6} y={y-extent-6} width={extent*2+12} height={extent*2+12} />
+                </clipPath>
+              </g>
             );
           })}
         </defs>
@@ -99,12 +105,13 @@ function Watercolor() {
         <g className={styles.animated}>
           <use href={`#${id}-paint`} mask={`url(#${id}-fixed)`} />
           {details.map(({ name, className }) => (
-            <g key={name} className={styles.attached} mask={`url(#${id}-${name})`}>
-              <use className={`${styles.moving} ${className}`} href={`#${id}-paint`} />
+            <g key={name} className={`${styles.attached} ${styles.moving} ${className}`}
+              clipPath={`url(#${id}-bounds-${name})`}>
+              <use mask={`url(#${id}-${name})`} href={`#${id}-paint`} />
             </g>
           ))}
           {petals.map(({ path, className }, index) => (
-            <g key={path} className={`${styles.cutout} ${styles.moving} ${className}`}>
+            <g key={path} className={`${styles.moving} ${className}`}>
               <use href={`#${id}-paint`} clipPath={`url(#${id}-loose-${index})`} />
             </g>
           ))}

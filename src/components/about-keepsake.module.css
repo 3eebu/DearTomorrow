@@ -22,7 +22,7 @@
 }
 
 .animated { display: none; isolation: isolate; }
-.attached, .cutout { mix-blend-mode: plus-lighter; }
+.attached { mix-blend-mode: plus-lighter; }
 
 @supports (mix-blend-mode: plus-lighter) {
   @media (prefers-reduced-motion: no-preference) {

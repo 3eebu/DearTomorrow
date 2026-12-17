@@ -1,7 +1,7 @@
 .write {
   border: 0;
   border-radius: 48px 40px 45px 36px / 90% 78% 95% 75%;
-  background: url(/desk/grain.svg), linear-gradient(165deg,#613341,#502733 65%,#572b38);
+  background: url(/desk/grain.webp), linear-gradient(165deg,#613341,#502733 65%,#572b38);
   color: #fff9ee;
   box-shadow: 0 2px 4px #47291e20;
   transition: filter .25s, transform .25s;
@@ -20,14 +20,14 @@
     linear-gradient(127deg, #f5e6d5, var(--ivory) 18%, #f7e9d9 36%, transparent 58%),
     linear-gradient(#fcf1e4, #fdf7ec 73%, #fcf6ec);
 }
-.opening::after {
+/* Texture the stationery behind the scene. A blended overlay would have to
+   sample every moving paper and petal on every frame. */
+.opening::before {
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 4;
   pointer-events: none;
-  background: url(/desk/grain.svg);
-  mix-blend-mode: multiply;
+  background: url(/desk/grain.webp);
   mask-image: linear-gradient(#000 62%, transparent);
 }
 .hero {

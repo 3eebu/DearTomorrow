@@ -453,7 +453,8 @@
 .dt-press [data-edition] {
   --wear: grayscale(0.68) brightness(1.045);
   --cut: scaleX(-1);
-  filter: drop-shadow(1px 2px 1.2px #36211cb0) drop-shadow(4px 9px 6px #3d1b1145);
+  /* The backing leaf is mirrored. Negative x offsets cast the shadow to the right. */
+  --contact: -1px 2px 2px #36211c91, -4px 9px 12px #3d1b1166;
 }
 .dt-press [data-edition='sunday'] {
   --wear: grayscale(0.66) brightness(1.06);
@@ -474,22 +475,22 @@
 .dt-press [data-edition='keepsake'] {
   --wear: grayscale(0.6) brightness(1.075);
   --cut: none;
-  filter: drop-shadow(1px 2px 1.2px #321b1075) drop-shadow(3px 6px 4px #28130654)
-    drop-shadow(6px 13px 9px #341f112e);
+  --contact: -1px 2px 2px #321b1075, -3px 6px 8px #28130654, -6px 13px 18px #341f1145;
 }
 .dt-press [data-edition][data-edition]::before,
 .dt-press [data-edition][data-edition]::after {
   border: 0;
   clip-path: none;
   background: var(--dt-stock) center/100% 100% no-repeat;
-  filter: grayscale(0.46) brightness(0.94) drop-shadow(0 0.25cqw 0.1cqw #20191185);
+  box-shadow: var(--contact);
+  border-radius: 1.5%;
   inset: 0.95% 0.45% -1.2% -0.55%;
   transform: rotate(-0.9deg) scaleX(-1);
 }
 .dt-press [data-edition][data-edition]::after {
   inset: 0.22% -0.8% -0.6% 0.15%;
   transform: rotate(0.91deg) scaleY(-1);
-  filter: grayscale(0.64) brightness(1.035) drop-shadow(0 0.19cqw 0.15cqw #1b0f0990);
+  box-shadow: 0 -0.19cqw 0.3cqw #1b0f0970;
 }
 .dt-press [data-edition='keepsake'][data-edition]::before {
   inset: 0.83% 0.75% -1.06% -0.65%;
@@ -505,7 +506,6 @@
   box-shadow: none;
   clip-path: none;
   isolation: isolate;
-  filter: drop-shadow(0.08cqw 0.25cqw 0.13cqw #23160a8c);
 }
 .dt-press [data-edition]:not([data-edition='keepsake']) > div:is(:first-child, .dt-wing) > * {
   filter: grayscale(1);
@@ -551,9 +551,6 @@
   background-image: var(--dt-print);
   filter: grayscale(0.6) brightness(1.075);
 }
-.dt-press [data-edition='keepsake'] .newsFace {
-  filter: drop-shadow(0 0.2cqw 0.17cqw #3c2416a1);
-}
 .dt-press .inside::before {
   background-image: var(--dt-print);
   transform: rotate(180deg);
@@ -586,7 +583,7 @@
   background: var(--dt-noise) center top / 19cqw;
   pointer-events: none;
   opacity: 0.96;
-  mix-blend-mode: screen;
+  /* White ink flecks already carry their opacity in the texture. */
   z-index: 2;
 }
 .dt-press #reader .inside::after {
@@ -625,7 +622,7 @@
 }
 @media (max-width: 760px) {
   .dt-press [data-edition] {
-    filter: drop-shadow(1px 2px 1px #321b1066) drop-shadow(3px 5px 3px #341f1138);
+    --contact: -1px 2px 2px #321b1066, -3px 5px 6px #341f1159;
   }
 }
 
@@ -673,18 +670,20 @@
 .dt-press .dt-flight .dt-bent > .dt-wing {
   clip-path: inset(50% 0 0 0) !important;
 }
-.dt-press .dt-flight .dt-bent::before,
-.dt-press .dt-flight .dt-bent::after {
-  opacity: 0.93;
+.dt-press .dt-flight .dt-bent::before {
+  animation: dt-contact 205ms var(--touchdown) backwards;
 }
-.dt-press .dt-flight .dt-air {
-  filter: none;
-  will-change: transform;
+@keyframes dt-contact {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
+/* Keep the soft shadow separate from the bending, typeset front page.
+   Only transform and opacity change as the sheet approaches the table. */
 .dt-press .dt-ground {
   position: absolute;
   pointer-events: none;
   background: #321807;
+  box-shadow: 0 0 20px 6px #321807;
   border-radius: 1.5%;
   will-change: transform, opacity;
 }
@@ -725,17 +724,14 @@
 .dt-press .stack:not(.dt-flight) .paper {
   transition:
     scale 0.19s ease,
-    rotate 0.19s ease,
-    filter 0.21s ease;
+    rotate 0.19s ease;
 }
 .dt-press .stack .paper.held {
   scale: 1.048;
-  rotate: var(--lean, 0deg);
-  filter: drop-shadow(2px 6px 4px #26110244) drop-shadow(8px 20px 13px #2b140d73);
+  --contact: -2px 6px 8px #26110244, -8px 20px 26px #2b140d73;
   will-change: translate, scale, rotate;
 }
 .dt-press .stack .paper.held > div:first-child {
-  transform: perspective(85cqw) rotateX(var(--pitch, 0deg));
   transition: transform 0.14s;
 }
 .dt-press .stack .paper:not(.held):not(.dt-bent) > div:first-child {
@@ -744,7 +740,7 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dt-press .stack:not(.dt-flight) .paper:not(.held):has(button:hover) {
     scale: 1.009;
-    filter: drop-shadow(2px 4px 3px #26110255) drop-shadow(4px 10px 7px #2b140d58);
+    --contact: -2px 4px 6px #26110255, -4px 10px 14px #2b140d58;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -754,10 +750,10 @@
   }
   .dt-press .stack .paper.held {
     scale: 1;
-    rotate: 0deg;
+    rotate: 0deg !important;
   }
   .dt-press .stack .paper.held > div:first-child {
-    transform: none;
+    transform: none !important;
   }
 }
 .dt-press .collection,

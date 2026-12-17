@@ -151,8 +151,8 @@ export function mountDesk(root, renderEdition) {
       if (g.el && g.moving) {
         const el = g.el;
         el.classList.remove('held');
-        el.style.removeProperty('--lean');
-        el.style.removeProperty('--pitch');
+        el.style.removeProperty('rotate');
+        el.firstElementChild.style.removeProperty('transform');
         const [x, y] = offset(el, g.geo);
         if (cancel) {
           el.style.zIndex = g.order;
@@ -264,8 +264,12 @@ export function mountDesk(root, renderEdition) {
       g.lx = e.clientX;
       g.ly = e.clientY;
       g.last = now;
-      el.style.setProperty('--lean', clamp(-g.vx * 1.9, -3, 3) + 'deg');
-      el.style.setProperty('--pitch', clamp(g.vy * 2.2, -3, 3) + 'deg');
+      // Avoid invalidating inherited styles on every line of type while dragging.
+      if (!motionOff.matches) {
+        el.style.rotate = clamp(-g.vx * 1.9, -3, 3) + 'deg';
+        el.firstElementChild.style.transform =
+          'perspective(85cqw) rotateX(' + clamp(g.vy * 2.2, -3, 3) + 'deg)';
+      }
       shift(el, g.geo, g.home[0] + dx, g.home[1] + dy);
     }
     function pointerEnd(e) {

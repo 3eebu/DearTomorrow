@@ -92,7 +92,7 @@
   min-width: 12em;
   max-height: calc(100dvh - var(--dt-header-height) - 12px);
   overflow: auto;
-  background: var(--paper) url(/desk/grain.svg);
+  background: var(--paper) url(/desk/grain.webp);
   border: 1px solid #65403026;
   border-radius: 12px;
   box-shadow: 0 8px 24px #4925191c;
@@ -219,7 +219,7 @@
 .dt-global-header[data-home] .dt-global-create {
   border: 0;
   border-radius: 48px 40px 45px 36px / 90% 78% 95% 75%;
-  background: url(/desk/grain.svg), linear-gradient(165deg,#613341,#502733 65%,#572b38);
+  background: url(/desk/grain.webp), linear-gradient(165deg,#613341,#502733 65%,#572b38);
   color: #fff9ee;
   box-shadow: 0 2px 4px #47291e20;
   transition: filter .25s, transform .25s;

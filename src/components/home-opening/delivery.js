@@ -41,7 +41,8 @@ export function paperDelivery(stack, control, signal) {
       animations.forEach((a) => a.cancel());
       wing.remove();
       shade.remove();
-      el.classList.remove('dt-bent', 'dt-air');
+      el.classList.remove('dt-bent');
+      el.style.removeProperty('--touchdown');
     });
     stack.classList.remove('dt-flight');
     bundle = [];
@@ -62,7 +63,6 @@ export function paperDelivery(stack, control, signal) {
         left: css.left,
         top: css.top,
         rotation: parseFloat(css.getPropertyValue('--angle')),
-        filter: css.filter,
       };
     });
     stack.classList.add('dt-flight');
@@ -70,7 +70,7 @@ export function paperDelivery(stack, control, signal) {
       const el = papers[i],
         face = el.firstElementChild;
       const [id, delay, air, slide, startX, startY, spin, pitch, bank, slip, flex] = plan[i];
-      const { w, h, left, top, rotation, filter } = stats[i],
+      const { w, h, left, top, rotation } = stats[i],
         duration = air + Math.max(465, slide + 80);
       const wing = face.cloneNode(true);
       wing.classList.add('dt-wing');
@@ -88,7 +88,8 @@ export function paperDelivery(stack, control, signal) {
         zIndex: id === 'keepsake' ? '1' : 'auto',
       });
       el.before(shade);
-      el.classList.add('dt-bent', 'dt-air');
+      el.style.setProperty('--touchdown', delay + air - 27 + 'ms');
+      el.classList.add('dt-bent');
       const animations = [];
       bundle.push({ el, wing, shade, animations });
       const track = [],
@@ -159,7 +160,6 @@ export function paperDelivery(stack, control, signal) {
             (1 - altitude * 0.15) +
             ')',
           opacity: opacity * (0.41 - 0.49 * altitude) * (1 - limit(after / 180)),
-          filter: 'blur(' + Math.max(1.5, w * 0.016 + depth * 0.14) + 'px)',
         });
         const hinge = 'perspective(' + w * 2.65 + 'px) rotateX(';
         near.push({ transform: hinge + -curl * 0.56 + 'deg)' });
@@ -176,17 +176,13 @@ export function paperDelivery(stack, control, signal) {
       add(shade, floor);
       add(face, near);
       add(wing, far);
-      add(el, [{ filter: 'none' }, { filter: filter }], {
-        duration: 205,
-        delay: delay + air - 27,
-        fill: 'both',
-      });
       animations[0].finished.then(
         () => {
           if (cycle !== ticket) return;
           wing.remove();
           shade.remove();
-          el.classList.remove('dt-bent', 'dt-air');
+          el.classList.remove('dt-bent');
+          el.style.removeProperty('--touchdown');
           animations.forEach((a) => a.cancel());
         },
         () => {},
