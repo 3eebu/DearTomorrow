@@ -1,6 +1,8 @@
 # Dear Tomorrow — Our Story and keepsakes
 
-The homepage flows from the animated newspaper desk into the dedication at `/#our-story`. The letter sits alongside the watercolor on wide screens. On phones the painting and optional song follow the headline, with the letter below. The four illustrated links at `/#keepsakes` lead to Letters, Memory Books, Memory Tree and Journey Letters.
+The homepage flows from the animated newspaper desk into the dedication at `/#our-story`. A centered watercolor leads into a single column of text. The optional song follows the closing line. The four illustrated links at `/#keepsakes` lead to Letters, Memory Books, Memory Tree and Journey Letters.
+
+Edit the letter as plain paragraphs inside `AboutKeepsake` in `src/components/home-opening/our-story.tsx`. When at least six lines fit below the painting, it stays in view until the last three lines approach. Ink warms near the portrait and cools as the eyes leave. Short screens let the painting scroll normally. Reduced motion, forced colors, and browsers without the required CSS effects get a static, fully readable letter.
 
 The shared desktop header groups the four workspaces under Keepsakes. The mobile menu lists them directly. The old `/about` address redirects to the dedication. The retired `/how-it-works` address redirects to `/privacy#storage-and-backups`, which is also linked from the homepage, footer and creation dialog.
 

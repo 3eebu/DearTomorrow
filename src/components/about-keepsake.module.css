@@ -1,14 +1,50 @@
 .keepsake {
-  grid-area: keepsake;
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  gap: clamp(14px, 1.6vw, 22px);
-  padding-top: 8px;
+  display: flow-root;
+  /* Release the portrait while the final three lines are still in view. */
+  --release: 5.25em;
+  margin-bottom: var(--release);
 }
 
-.painting { width: 100%; margin: 0; }
-.watercolor { display: block; width: 100%; height: auto; overflow: visible; }
+.portrait { position: relative; z-index: 1; padding-block: 1.5svh .85em; }
+.portrait[data-pinned] { position: sticky; }
+.painting { margin: 0; }
+.watercolor {
+  display: block;
+  width: min(100%, clamp(280px, 47svh, 560px));
+  height: auto;
+  overflow: visible;
+  margin: 0 auto;
+}
+.keepsake .story {
+  line-height: 1.75;
+  margin-bottom: calc(-1 * var(--release));
+  overflow-wrap: anywhere;
+}
+.keepsake .story p { margin: 0; line-height: inherit; }
+.keepsake .story p + p { margin-top: 1.12em; }
+.story p:first-child::first-letter { font-size: 1.5em; line-height: .8; }
+
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .story[data-ink] {
+    /* Move a small patch of ink instead of shading the entire letter.
+       Its center sits 2.2em below the edge of the portrait. */
+    background-color: #655651;
+    background-image: radial-gradient(ellipse 82% 4.6em at center,
+      rgb(154 73 35 / var(--presence, 0)),
+      rgb(121 31 55 / var(--presence, 0)) 34%,
+      rgb(102 31 54 / var(--presence, 0)) 52%,
+      transparent);
+    background-size: 100% 9.2em;
+    background-position: 0 calc(var(--edge, 0px) - 2.4em);
+    background-repeat: no-repeat;
+    background-clip: text;
+    color: transparent;
+  }
+  .portrait[data-pinned] + .story {
+    mask-image: linear-gradient(transparent calc(var(--edge, 0px) - .85em), black calc(var(--edge, 0px) + .75em));
+  }
+  .story[data-ink]::selection, .story[data-ink] p::selection { color: #462034; background: #efd6c8; }
+}
 .painting figcaption {
   color: #78574e;
   font-family: "Playfair Display", Georgia, serif;
@@ -17,8 +53,8 @@
   line-height: 1.55;
   text-align: center;
   text-wrap: balance;
-  max-width: 57ch;
-  margin: 8px auto 0;
+  max-width: 45ch;
+  margin: .5em auto .65em;
 }
 
 .animated { display: none; isolation: isolate; }
@@ -64,7 +100,8 @@
   justify-content: center;
   gap: clamp(8px, 3vw, 1.35rem);
   padding: 18px 0 0;
-  margin-top: 10px;
+  width: fit-content;
+  margin: 2em auto 0;
   border-top: 1px solid #79485836;
   color: var(--wine);
 }
@@ -74,7 +111,7 @@
   margin: 0;
   color: #76554d;
 }
-.keepsake .music h3 {
+.music .song h3 {
   margin: .15em 0;
   color: inherit;
   font-size: 1.32rem;
@@ -125,9 +162,6 @@
 .actions button:is(:hover,:focus-visible) .playMark path:last-child { animation: keepsakeInk .55s ease-out both; }
 .actions button:active .playMark { transform: scale(.91); }
 
-@media (max-width: 880px) {
-  .keepsake { padding-top: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
   .actions button:is(:hover,:focus-visible) .playMark path:last-child { animation: none !important; }
   .playMark { transition: none; }

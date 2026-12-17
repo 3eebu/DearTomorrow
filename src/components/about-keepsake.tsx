@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./about-keepsake.module.css";
 
 const recording = {
@@ -122,7 +122,7 @@ function Watercolor() {
   );
 }
 
-function MusicKeepsake({ source }: { source: string }) {
+export function MusicKeepsake({ source }: { source: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -180,11 +180,85 @@ function MusicKeepsake({ source }: { source: string }) {
   );
 }
 
-export function AboutKeepsake({ audioSource }: { audioSource?: string }) {
+export function AboutKeepsake({ children }: { children: ReactNode }) {
+  const portrait = useRef<HTMLDivElement>(null);
+  const ink = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const frame = portrait.current;
+    const text = ink.current;
+    const header = document.querySelector<HTMLElement>(".dt-global-header");
+    const footer = document.querySelector<HTMLElement>(".dt-bottom-nav");
+    if (!frame?.parentElement || !text || !header || !window.IntersectionObserver || !window.ResizeObserver ||
+        !CSS.supports("background-clip", "text") || !CSS.supports("mask-image", "linear-gradient(black, transparent)")) return;
+
+    const motion = matchMedia("screen and (prefers-reduced-motion: no-preference) and (forced-colors: none)");
+    let visible = false;
+    let pending = 0;
+    let top = 0;
+
+    // One moving gradient for the whole letter, including long, reflowing
+    // paragraphs. Nothing to split, measure or animate per word.
+    const paint = () => {
+      pending = 0;
+      const art = frame.getBoundingClientRect();
+      const edge = Math.round(art.bottom - text.getBoundingClientRect().top);
+      // The eyes are about halfway down the portrait, including its caption.
+      const presence = Math.min(1, Math.max(0, 1 + (art.top - top) / (art.height * .5)));
+      text.style.setProperty("--edge", edge + "px");
+      text.style.setProperty("--presence", presence.toFixed(3));
+    };
+
+    function schedule() {
+      if (!pending) pending = requestAnimationFrame(paint);
+    }
+
+    const sync = () => {
+      top = header.offsetHeight;
+      const enabled = visible && motion.matches && !document.hidden;
+      const readingRoom = innerHeight - top - frame.offsetHeight - (footer?.offsetHeight ?? 0);
+      const pin = enabled && readingRoom >= 6 * parseFloat(getComputedStyle(text).lineHeight);
+      frame.style.top = pin ? top + "px" : "";
+      frame.toggleAttribute("data-pinned", pin);
+      text.toggleAttribute("data-ink", enabled);
+      if (enabled) {
+        window.addEventListener("scroll", schedule, { passive: true });
+        schedule();
+      } else {
+        window.removeEventListener("scroll", schedule);
+        cancelAnimationFrame(pending);
+        pending = 0;
+      }
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }, { rootMargin: "100px 0px" });
+    observer.observe(frame.parentElement);
+    const resize = new ResizeObserver(sync);
+    for (const element of [header, frame, text]) resize.observe(element);
+    if (footer) resize.observe(footer);
+    window.addEventListener("resize", sync);
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", sync);
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      cancelAnimationFrame(pending);
+    };
+  }, []);
+
   return (
-    <div className={styles.keepsake} data-portrait data-reveal>
-      <Watercolor />
-      {audioSource && <MusicKeepsake source={audioSource} />}
+    <div className={styles.keepsake}>
+      <div ref={portrait} className={styles.portrait} data-portrait>
+        <Watercolor />
+      </div>
+      <div ref={ink} className={styles.story}>{children}</div>
     </div>
   );
 }

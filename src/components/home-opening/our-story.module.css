@@ -2,25 +2,14 @@
   /* Keep the overhanging newspaper clickable through the empty margin. */
   position: relative;
   pointer-events: none;
-  display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-  grid-template-areas: "heading keepsake" "letter keepsake";
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  column-gap: clamp(32px, 5.7vw, 94px);
-  row-gap: 30px;
   width: min(100%, 1760px);
   margin-inline: auto;
   padding: 6.5vw var(--gutter) clamp(56px, 6vw, 110px);
 }
 
 .dedication > * { pointer-events: auto; }
-.heading { grid-area: heading; }
+.heading { width: 50%; }
 .dedication:focus { outline: none; }
-/* Let the desk rim pass above the painting while the title sits beside it. */
-@media (min-width: 851px) {
-  .dedication > [data-portrait] { margin-top: 14vw; }
-}
 
 .dedication .kicker {
   display: flex;
@@ -54,34 +43,31 @@
   text-wrap: balance;
 }
 
+/* Keep both lines clear of the curved tabletop as the desk grows. */
+@media (min-width: 851px) {
+  .dedication { padding-top: clamp(7.5vw, 13svh, 9vw); }
+  .heading h2 em { display: block; }
+}
+
 .letter {
-  grid-area: letter;
-  max-width: 46ch;
-  color: #584741;
+  width: min(100%, 54ch);
+  margin: clamp(24px, 3vw, 60px) auto 0;
+  color: #655651;
   font-family: Georgia, serif;
-  font-size: clamp(1.02rem, 1.35vw, 1.35rem);
+  font-size: clamp(1.08rem, 1.48vw, 1.5rem);
 }
-
-.dedication .story p {
-  margin: 0 0 1.05em;
-  line-height: 1.72;
-}
-
-.story p:first-child::first-letter {
-  color: var(--wine);
-  font-size: 1.48em;
-  line-height: .85;
-}
-
-.dedication .story p:last-child { margin-bottom: 0; }
 
 .dedication .closing {
-  margin: 25px 0 0;
+  max-width: 39ch;
+  margin: 0 auto;
+  padding-top: 1.75em;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
   color: var(--wine);
-  font-size: .92em;
+  font-size: 1.12em;
   font-style: italic;
-  line-height: 1.65;
-  text-wrap: pretty;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 
 .closing::before {
@@ -89,21 +75,17 @@
   content: "";
   width: 35px;
   height: 1px;
-  margin-bottom: 13px;
+  margin: 0 auto 1em;
   background: #b89580;
 }
 
 @media (max-width: 850px) {
   .dedication {
     width: min(100%, 690px);
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "heading" "keepsake" "letter";
-    grid-template-rows: auto;
-    row-gap: clamp(25px, 4vw, 37px);
     padding: 16vw clamp(18px, 5.6vw, 42px) 55px;
   }
 
-  .heading { text-align: center; }
+  .heading { width: 100%; text-align: center; }
   .dedication .kicker {
     justify-content: center;
     gap: 9px;
@@ -118,6 +100,4 @@
     font-size: clamp(2.4rem, 10.6vw, 4.75rem);
     text-wrap: balance;
   }
-
-  .letter { width: 100%; margin: 6px auto 0; }
 }
