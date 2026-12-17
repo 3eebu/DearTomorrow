@@ -14,10 +14,9 @@ export function InformationShell({children, className}:{children:ReactNode; clas
         </div>
         <nav aria-label="Footer navigation">
           <Link href="/">Home</Link>
-          <Link href="/about">About</Link>
-          <Link href="/how-it-works">How it works</Link>
-          <Link href="/memory-tree">Memory Tree</Link>
-          <Link href="/letters">Letters</Link>
+          <Link href="/#our-story">Our Story</Link>
+          <Link href="/privacy#storage-and-backups">Storage and backups</Link>
+          <Link href="/#keepsakes">Keepsakes</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Service information</Link>
         </nav>

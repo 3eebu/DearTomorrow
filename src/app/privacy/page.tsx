@@ -4,10 +4,11 @@ export const metadata = {title:'Privacy — Dear Tomorrow'};
 
 export default function PrivacyPage() {
   return <ServiceInformation title="Privacy">
-    <section>
+    <section id="storage-and-backups">
       <h2>Where your keepsakes live</h2>
       <p>Guest letters, books, Memory Trees and journeys are kept in this browser profile. Clearing browser data or changing browsers can make them unavailable. If you copy a guest item to My Space, the cloud copy and the original in your browser are separate.</p>
       <p>My Space stores your account details and cloud documents. Photos and recordings you attach can be stored as separate private files linked to those documents. Supabase provides account sign-in, the database and private file storage. The hosted preview uses Vercel to run the website. Choosing Google or Apple sign-in, where offered, involves that provider in the sign-in process.</p>
+      <p>For a separate copy, choose Export letter in the letter options, Export backup in the book options, Export tree under Tree options, or Export journey in the journey overview. You can export your account keepsakes from Settings.</p>
     </section>
     <section>
       <h2>Account ownership and partner access</h2>
@@ -15,7 +16,7 @@ export default function PrivacyPage() {
     </section>
     <section>
       <h2>Exporting and recovering keepsakes</h2>
-      <p>Export cloud keepsakes from Settings. Guest editors offer their own backups. Keep downloaded copies somewhere private. An export can contain your words, pictures and recordings. It does not recreate your account or partner connection, and it does not include changes that never reached the cloud. Password recovery restores access to an account when it succeeds.</p>
+      <p>Keep downloaded copies somewhere private. An export can contain your words, pictures and recordings. It does not recreate your account or partner connection, and it does not include changes that never reached the cloud. Password recovery restores access to an account when it succeeds.</p>
     </section>
     <section>
       <h2>Removing content or closing your account</h2>

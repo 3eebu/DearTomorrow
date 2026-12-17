@@ -59,44 +59,29 @@
 }
 
 .music {
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 460px);
-  min-width: 0;
-  padding: 23px clamp(16px, 2.25vw, 30px) 18px;
-  border-radius: 19px 23px 20px 22px;
-  border: 1px solid #614c42;
-  background: radial-gradient(ellipse at 96% 0%,#44332c,transparent 66%), #2e2523;
-  color: #fff5e7;
-  box-shadow: 0 10px 25px #6241391a, inset 0 0 0 3px #2d222075;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 1.35rem);
+  padding: 18px 0 0;
+  margin-top: 10px;
+  border-top: 1px solid #79485836;
+  color: var(--wine);
 }
-.song { position: relative; width: fit-content; }
-.music .label {
-  margin: 0 0 5px;
-  color: #e8c894;
-  font-size: .66rem;
-  font-weight: 600;
-  letter-spacing: .21em;
-  text-transform: uppercase;
-}
-.keepsake .music h2 {
+.music .label, .music .credit {
+  font-size: .74rem;
+  line-height: 1.4;
   margin: 0;
+  color: #76554d;
+}
+.keepsake .music h3 {
+  margin: .15em 0;
   color: inherit;
-  font-size: clamp(1.66rem,3.15vw,2.54rem);
-  line-height: 1.13;
+  font-size: 1.32rem;
+  line-height: 1.15;
+  font-style: italic;
 }
-.music .credit { color: #dfc4b8; margin: 4px 0 0; font-size: .77rem; }
-.ink {
-  position: absolute;
-  top: 3px;
-  right: 12px;
-  width: min(42%,166px);
-  z-index: -1;
-  color: #e7c588;
-  opacity: .86;
-  pointer-events: none;
-}
-.ink path, .playMark path:last-child {
+.playMark path:last-child {
   stroke: currentColor;
   stroke-width: 1.35;
   stroke-linecap: round;
@@ -107,7 +92,7 @@
   to { stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
 
-.actions { margin-top: 12px; }
+.actions { flex: none; }
 .actions button {
   display: inline-flex;
   align-items: center;
@@ -116,24 +101,24 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #f3ddc6;
+  color: var(--wine);
   font-family: inherit;
   font-size: .76rem;
   font-weight: 600;
   cursor: pointer;
 }
-.actions button:hover { color: #fff4dd; }
+.actions button:hover { color: #34101f; }
 .actions button:focus-visible {
-  outline: 2px solid #f0c987;
+  outline: 2px solid var(--wine);
   outline-offset: 4px;
   border-radius: 3px;
 }
-.music .audioError { margin: 4px 0 0; color: #dfc4b8; font-size: .77rem; }
+.music .audioError { max-width: 9em; margin: 4px 0 0; color: #76554d; font-size: .77rem; }
 .playMark {
   display: block;
   width: 34px;
   height: 34px;
-  color: #f0cc91;
+  color: var(--wine);
   transition: transform .25s ease-out;
 }
 .playMark svg { display: block; width: 100%; }

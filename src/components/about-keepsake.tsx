@@ -143,15 +143,9 @@ function MusicKeepsake({ source }: { source: string }) {
 
   return (
     <aside className={styles.music} aria-label="A song for her">
-      <svg className={styles.ink} viewBox="0 0 180 110" fill="none" aria-hidden="true">
-        <path pathLength="1" d="M108 22c6-2 13-9 19-5 7 5-2 16-8 22-5-6-19-10-17-17 1-3 5-6 9-2l7 5"/>
-        <path pathLength="1" d="M144 46c5 2 9 4 13 5m-9-10 2 16m-8-8 15-4"/>
-        <path pathLength="1" d="M134 76c8 1 13-3 9-6-5-4-12 4-9 6Zm9-3 3-16c5 4 6 4 10 4M85 38l-6 7m5 32-6 1m33-20 4 3"/>
-        <path pathLength="1" d="M76 95c14 8 41 10 68-2 11-5 20-12 18-24" />
-      </svg>
       <div className={styles.song}>
         <p className={styles.label}>A song for her</p>
-        <h2>{recording.title}</h2>
+        <h3>{recording.title}</h3>
         <p className={styles.credit}>{recording.credit}</p>
       </div>
       <audio ref={audio} src={source} preload="none"
@@ -181,7 +175,7 @@ function MusicKeepsake({ source }: { source: string }) {
 
 export function AboutKeepsake({ audioSource }: { audioSource?: string }) {
   return (
-    <div className={styles.keepsake}>
+    <div className={styles.keepsake} data-portrait data-reveal>
       <Watercolor />
       {audioSource && <MusicKeepsake source={audioSource} />}
     </div>

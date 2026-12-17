@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { NewspaperStack } from './newspaper-stack';
+import { OurStory } from './our-story';
 import styles from './home-opening.module.css';
 
 function TeaCup() {
@@ -40,10 +41,10 @@ export function HomeOpening() {
             </svg>
             Write your first letter
           </Link>
-          <a className={styles.look} href="#dt-discover">Take a look around</a>
+          <a className={styles.look} href="#our-story">Take a look around</a>
         </div>
         <p className={styles.disclosure}>Guest keepsakes save in this browser.{' '}
-          <Link href="/how-it-works#storage-and-backups">Storage and backups</Link>
+          <Link href="/privacy#storage-and-backups">Storage and backups</Link>
         </p>
       </div>
       <div className={styles.environment}>
@@ -54,16 +55,6 @@ export function HomeOpening() {
         <NewspaperStack />
       </div>
     </section>
-    <section id="dt-discover" className={styles.welcome} aria-labelledby="welcome-heading">
-      <div data-reveal>
-        <span className="dt-overline">COME IN. MAKE YOURSELF AT HOME.</span>
-        <h2 id="welcome-heading">For all the things<br /><em>you never want to lose.</em></h2>
-      </div>
-      <div className={styles.intro} data-reveal>
-        <p>Not everything meaningful needs to be posted, shared or announced. Some things are just for the two of you.</p>
-        <p>Dear Tomorrow is being made for those things — the words, the firsts, the ordinary afternoons that somehow become everything.</p>
-        <Link href="/about" className="dt-text-action">Why I started Dear Tomorrow <span aria-hidden="true">↗</span></Link>
-      </div>
-    </section>
+    <OurStory />
   </div>;
 }

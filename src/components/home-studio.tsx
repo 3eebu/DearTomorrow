@@ -6,12 +6,7 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 
 type WorkspacePage = 'home' | 'memory-tree' | 'letters';
-const pages = [
-  { chapter: 'I', eyebrow: 'THE VERY BEGINNING', title: 'It started with a hello.', text: 'And somehow, in the middle of all the ordinary days, one small moment became the beginning of everything.', footer: 'The first of many little forevers' },
-  { chapter: 'II', eyebrow: 'THE EVERYDAY', title: 'The little things were everything.', text: 'A familiar voice. A long walk. The way a good day gets better when you have someone to tell about it.', footer: 'Somewhere between here and forever' },
-  { chapter: 'III', eyebrow: 'THE ADVENTURES', title: 'Every road led us here.', text: 'The places mattered, but the best part was always who I got to share them with.', footer: 'Postcards from our story' },
-  { chapter: 'IV', eyebrow: 'TO BE CONTINUED', title: 'There is still so much ahead.', text: 'May we never run out of new beginnings, unlikely adventures, and quiet moments to call our own.', footer: 'With love, for tomorrow' },
-];
+
 function useReveals() {
   useEffect(() => {
     const elements = document.querySelectorAll<HTMLElement>('[data-reveal]');
@@ -58,15 +53,17 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
     <main id="dt-main">
       {isHome && children}
 
-      {isHome && <section className="dt-rooms-section dt-section" aria-labelledby="rooms-heading">
-        <div className="dt-rooms-top" data-reveal><span className="dt-overline">THERE IS A PLACE FOR EVERY PART OF YOUR STORY</span><h2 id="rooms-heading">Find your little <em>corner.</em></h2></div>
+      {isHome && <section id="keepsakes" tabIndex={-1} className="dt-rooms-section dt-section" aria-labelledby="rooms-heading">
+        <div className="dt-rooms-top" data-reveal><h2 id="rooms-heading">Who are you <em>thinking of?</em></h2></div>
         <div className="dt-room-links" data-reveal>
           {[
-            ['01', 'Letters', 'Words for a moment still to come.', '/letters'],
-            ['02', 'Memory Books', 'A lifetime of little chapters.', '/memory-books'],
-            ['03', 'Memory Tree', 'A living story, growing with you.', '/memory-tree']
-          ].map(item => <Link href={item[3]} className="dt-room-link" key={item[0]}>
-            <span>{item[0]}</span><strong>{item[1]}</strong><span className="dt-room-description">{item[2]}</span><span className="dt-room-arrow" aria-hidden="true">↗</span>
+            ['Letters', 'Write something for them to open later.', '/letters', 'weekend-drawer'],
+            ['Memory Books', 'Put your words and photographs together.', '/memory-books', 'afternoon-books'],
+            ['Memory Tree', 'Add a leaf for each day you want to remember.', '/memory-tree', 'special-blossoms'],
+            ['Journey Letters', 'Leave six letters along the way home.', '/journey-letters', 'sunday-cottage'],
+          ].map(([name, description, href, drawing]) => <Link href={href} className="dt-room-link" key={href}>
+            <span className="dt-room-sketch" style={{backgroundImage: `url(/desk/${drawing}.webp)`}} aria-hidden="true" />
+            <strong>{name}</strong><span className="dt-room-description">{description}</span><span className="dt-room-arrow" aria-hidden="true">↗</span>
           </Link>)}
         </div>
       </section>}
@@ -76,16 +73,13 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
       {page === 'memory-tree' && tree}
 
       {isHome && <section className="dt-closing" data-reveal aria-labelledby="closing-heading">
-        <div className="dt-closing-symbol" aria-hidden="true">✳</div>
-        <span className="dt-overline">A PLACE TO COME BACK TO</span>
-        <h2 id="closing-heading">However the story unfolds,<br /><em>there&apos;s room for it here.</em></h2>
-        <p>For now, this is just the beginning. And sometimes that&apos;s the loveliest part.</p>
-        <button className="dt-button dt-button-cream" type="button" onClick={openCreation}>Start with a little something <span aria-hidden="true">↗</span></button>
+        <h2 id="closing-heading">Some words are worth waiting for.<br /><em>Yours are worth writing.</em></h2>
+        <button className="dt-button dt-button-cream" type="button" onClick={openCreation}>Create something <span aria-hidden="true">↗</span></button>
       </section>}
     </main>
     <footer className="dt-footer">
       <div><Link href="/" className="dt-wordmark">Dear <em>Tomorrow.</em></Link><span>Some words are worth waiting for.</span></div>
-      <nav aria-label="Footer navigation"><Link href="/about">About</Link><Link href="/how-it-works">How it works</Link><Link href="/memory-tree">Memory Tree</Link><Link href="/memory-books">Memory Books</Link><Link href="/letters">Letters</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Service information</Link></nav>
+      <nav aria-label="Footer navigation"><Link href="/#our-story">Our Story</Link><Link href="/#keepsakes">Keepsakes</Link><Link href="/privacy#storage-and-backups">Storage and backups</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Service information</Link></nav>
       <small>© 2026 Dear Tomorrow · An interactive preview, not a live service</small>
     </footer>
     {isHome && <nav className="dt-bottom-nav" aria-label="Quick mobile navigation">

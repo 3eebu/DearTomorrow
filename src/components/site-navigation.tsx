@@ -7,11 +7,9 @@ import {duration, inkPath, transferInk, type Capsule} from '@/lib/navigation-mot
 import {StationeryDialog} from './stationery-dialog';
 
 const destinations = [
-  ['Our story', '/about'],
-  ['How it works', '/how-it-works'],
+  ['Letters', '/letters'],
   ['Memory Books', '/memory-books'],
   ['Memory Tree', '/memory-tree'],
-  ['Letters', '/letters'],
   ['Journey Letters', '/journey-letters'],
 ] as const;
 
@@ -27,7 +25,10 @@ export const useCreateSomething = () => useContext(CreateSomething);
 
 export function SiteNavigation({children, account}: {children: ReactNode; account: ReactNode}) {
   const pathname = usePathname();
-  const active = destinations.findIndex(([, href]) => pathname === href || pathname.startsWith(href + '/'));
+  const current = destinations.findIndex(([, href]) => pathname === href || pathname.startsWith(href + '/'));
+  const [section, setSection] = useState(-1);
+  const active = pathname === '/' ? section : current >= 0 ? 1 : -1;
+  const keepsakes = useId();
   const panel = useId();
   const shapeId = useId();
   const clipId = useId();
@@ -35,21 +36,32 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
   const header = useRef<HTMLElement>(null);
   const nav = useRef<HTMLElement>(null);
   const shape = useRef<SVGPathElement>(null);
-  const links = useRef<(HTMLAnchorElement | null)[]>([]);
+  const links = useRef<(HTMLElement | null)[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
   const previous = useRef(active);
   const displayed = useRef<Capsule | undefined>(undefined);
   const [openOn, setOpenOn] = useState<string | null>(null);
+  const [expandedOn, setExpandedOn] = useState<string | null>(null);
+  const expanded = expandedOn === pathname;
   const [createOn, setCreateOn] = useState<string | null>(null);
   const open = openOn === pathname;
 
   useEffect(() => {
     const element = header.current;
     if (pathname !== '/' || !element) return;
-    const update = () => element.toggleAttribute('data-scrolled', window.scrollY > 12);
+    const story = document.getElementById('our-story');
+    const collection = document.getElementById('keepsakes');
+    const update = () => {
+      element.toggleAttribute('data-scrolled', window.scrollY > 12);
+      const marker = window.innerHeight * .38;
+      setSection(collection && collection.getBoundingClientRect().top <= marker ? 1 :
+        story && story.getBoundingClientRect().top <= marker ? 0 : -1);
+    };
     update();
+    window.addEventListener('resize', update);
     window.addEventListener('scroll', update, {passive: true});
     return () => {
+      window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update);
       element.removeAttribute('data-scrolled');
     };
@@ -71,7 +83,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
     }
 
     const origin = container.getBoundingClientRect();
-    function measure(link: HTMLAnchorElement): Capsule {
+    function measure(link: HTMLElement): Capsule {
       const rect = link.getBoundingClientRect();
       return {x: rect.left - origin.left + rect.width / 2, y: rect.top - origin.top + rect.height / 2,
         width: rect.width, height: rect.height};
@@ -111,22 +123,33 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
     };
   }, [active]);
 
+  function closeMenus() {
+    setOpenOn(null);
+    setExpandedOn(null);
+  }
+
   useEffect(() => {
-    if (!open) return;
+    if (!open && !expanded) return;
     function dismiss(event: PointerEvent) {
-      if (event.target instanceof Node && !wrapper.current?.contains(event.target)) setOpenOn(null);
+      if (event.target instanceof Node && !wrapper.current?.contains(event.target)) closeMenus();
     }
+    const narrow = window.matchMedia('(max-width: 1060px)');
     document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, [open]);
+    narrow.addEventListener('change', closeMenus);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      narrow.removeEventListener('change', closeMenus);
+    };
+  }, [open, expanded]);
 
   function closeFromLink() {
     if (open) trigger.current?.focus({preventScroll: true});
-    setOpenOn(null);
+    if (expanded) links.current[1]?.focus({preventScroll: true});
+    closeMenus();
   }
 
   function openCreation() {
-    setOpenOn(null);
+    closeMenus();
     setCreateOn(pathname);
   }
 
@@ -138,13 +161,12 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
         <Link className="dt-global-brand" href="/" aria-label="Dear Tomorrow home">Dear <em>Tomorrow.</em></Link>
         <div ref={wrapper} className="dt-site-navigation"
           onBlur={event => {
-            if (open && !event.currentTarget.contains(event.relatedTarget)) setOpenOn(null);
+            if (!event.currentTarget.contains(event.relatedTarget)) closeMenus();
           }}
           onKeyDown={event => {
-            if (open && event.key === 'Escape') {
+            if ((open || expanded) && event.key === 'Escape') {
               event.preventDefault();
-              setOpenOn(null);
-              trigger.current?.focus();
+              closeFromLink();
             }
           }}>
           <button ref={trigger} className="dt-site-menu" type="button" aria-expanded={open} aria-controls={panel} aria-label="Menu"
@@ -159,13 +181,21 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
               </defs>
               <use href={`#${shapeId}`} />
             </svg>
-            <Link className="dt-site-home" href="/" aria-current={pathname === '/' ? 'page' : undefined} onNavigate={closeFromLink}>Home</Link>
-            {destinations.map(([label, href], index) => (
-              <Link key={href} href={href} ref={element => { links.current[index] = element; }}
-                aria-current={index === active ? 'page' : undefined} onNavigate={closeFromLink}>{label}</Link>
-            ))}
+            <Link className="dt-site-home" href="/" aria-current={pathname === '/' && active === -1 ? 'page' : undefined} onNavigate={closeFromLink}>Home</Link>
+            <Link href="/#our-story" ref={element => { links.current[0] = element; }}
+              aria-current={active === 0 ? 'location' : undefined} onNavigate={closeFromLink}>Our Story</Link>
+            <button type="button" ref={element => { links.current[1] = element; }}
+              className="dt-keepsakes-toggle" data-active={active === 1 || undefined}
+              aria-expanded={expanded} aria-controls={keepsakes}
+              onClick={() => setExpandedOn(expanded ? null : pathname)}>Keepsakes</button>
+            <div id={keepsakes} className="dt-keepsakes-list" data-expanded={expanded}>
+              {destinations.map(([label, href], index) => (
+                <Link key={href} href={href} aria-current={index === current ? 'page' : undefined}
+                  onNavigate={closeFromLink}>{label}</Link>
+              ))}
+            </div>
             <div className="dt-site-ink-labels" style={{clipPath: `url("#${clipId}")`}} aria-hidden="true">
-              {destinations.map(([label, href]) => <span key={href}>{label}</span>)}
+              <span>Our Story</span><span>Keepsakes</span>
             </div>
           </nav>
         </div>
@@ -191,7 +221,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
           </Link>
         ))}
       </div>
-      <p className="dt-storage-note">The examples are fictional. Guest keepsakes save in this browser. Clearing browser data can remove them. <Link href="/how-it-works#storage-and-backups" onNavigate={closeCreation}>Storage and backups</Link></p>
+      <p className="dt-storage-note">The examples are fictional. Guest keepsakes save in this browser. Clearing browser data can remove them. <Link href="/privacy#storage-and-backups" onNavigate={closeCreation}>Storage and backups</Link></p>
     </StationeryDialog>}
   </CreateSomething.Provider>;
 }

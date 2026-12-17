@@ -1,17 +1,26 @@
 .dedication {
+  /* Keep the overhanging newspaper clickable through the empty margin. */
+  position: relative;
+  pointer-events: none;
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-  grid-template-areas: "opening keepsake" "letter keepsake";
+  grid-template-areas: "heading keepsake" "letter keepsake";
   grid-template-rows: auto 1fr;
   align-items: start;
   column-gap: clamp(32px, 5.7vw, 94px);
   row-gap: 30px;
-  width: min(100%, 1560px);
+  width: min(100%, 1760px);
   margin-inline: auto;
-  padding: clamp(60px, 6vw, 106px) clamp(28px, 6.4vw, 112px) clamp(64px, 6vw, 100px);
+  padding: 6.5vw var(--gutter) clamp(56px, 6vw, 110px);
 }
 
-.opening { grid-area: opening; }
+.dedication > * { pointer-events: auto; }
+.heading { grid-area: heading; }
+.dedication:focus { outline: none; }
+/* Let the desk rim pass above the painting while the title sits beside it. */
+@media (min-width: 851px) {
+  .dedication > [data-portrait] { margin-top: 14vw; }
+}
 
 .dedication .kicker {
   display: flex;
@@ -33,24 +42,24 @@
   background: #a58071;
 }
 
-.dedication .opening h1 {
+.dedication .heading h2 {
   margin: 0;
-  font-size: clamp(3.1rem, 5.55vw, 6rem);
+  font-size: clamp(2.55rem, 4.65vw, 5.4rem);
   line-height: 1.04;
   letter-spacing: -.049em;
 }
 
-.opening h1 em {
-  display: block;
+.heading h2 em {
+  color: var(--wine);
   text-wrap: balance;
 }
 
 .letter {
   grid-area: letter;
-  max-width: 45ch;
+  max-width: 46ch;
   color: #584741;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(1.02rem, 1.23vw, 1.19rem);
+  font-family: Georgia, serif;
+  font-size: clamp(1.02rem, 1.35vw, 1.35rem);
 }
 
 .dedication .story p {
@@ -59,7 +68,7 @@
 }
 
 .story p:first-child::first-letter {
-  color: var(--info-wine);
+  color: var(--wine);
   font-size: 1.48em;
   line-height: .85;
 }
@@ -68,7 +77,7 @@
 
 .dedication .closing {
   margin: 25px 0 0;
-  color: var(--info-wine);
+  color: var(--wine);
   font-size: .92em;
   font-style: italic;
   line-height: 1.65;
@@ -84,27 +93,17 @@
   background: #b89580;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .opening { animation: dedicationArrival .85s ease-out both; }
-  .letter { animation: dedicationArrival 1.05s .09s ease-out both; }
-}
-
-@keyframes dedicationArrival {
-  from { opacity: .78; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (max-width: 880px) {
+@media (max-width: 850px) {
   .dedication {
     width: min(100%, 690px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "opening" "keepsake" "letter";
+    grid-template-areas: "heading" "keepsake" "letter";
     grid-template-rows: auto;
     row-gap: clamp(25px, 4vw, 37px);
-    padding: clamp(42px, 7vw, 66px) clamp(18px, 5.6vw, 42px) 55px;
+    padding: 16vw clamp(18px, 5.6vw, 42px) 55px;
   }
 
-  .opening { text-align: center; }
+  .heading { text-align: center; }
   .dedication .kicker {
     justify-content: center;
     gap: 9px;
@@ -115,8 +114,9 @@
 
   .kicker::before { width: 15px; }
 
-  .dedication .opening h1 {
-    font-size: clamp(2.55rem, 10.8vw, 4.75rem);
+  .dedication .heading h2 {
+    font-size: clamp(2.4rem, 10.6vw, 4.75rem);
+    text-wrap: balance;
   }
 
   .letter { width: 100%; margin: 6px auto 0; }
