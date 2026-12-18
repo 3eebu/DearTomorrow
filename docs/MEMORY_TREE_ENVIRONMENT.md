@@ -1,8 +1,12 @@
-# Living Memory Tree · Milestone 1
+# Living Memory Tree
 
 ## What opens today
 
-Open `/memory-tree`. A fresh workspace opens on the approved mountain landscape. Choose **Tree** for the interactive illustration, or plant a tree to start at the seed. Existing trees and the fictional example open at their existing saved view. **Landscape** is available alongside Tree, Timeline and Calendar. It shows the art direction for a fully grown tree at every memory count. Selecting it is local UI state and does not write to a tree, backup or account.
+Open `/memory-tree`. A fresh workspace previews a flowering cherry in a meadow. **Plant a tree** starts at the seed. **Explore the example** opens a fictional tree. **Hide background** leaves the same interactive tree on paper. That preference lives in this browser and stays separate from backups and shared trees. Pause motion and reduced motion stop cloud drift and falling petals.
+
+The cherry uses transparent paintings at 1, 2, 5, 15 and 30 memories. Its size grows within stages. Each saved memory has one selectable SVG leaf over the painted foliage. The first leaves follow hand-placed branch positions and denser crowns fill gaps in a repeatable order. The season affects the interactive leaves. Older oak and willow trees retain their original renderer.
+
+Tree, Timeline and Calendar remain available after planting. The earlier mountain painting is under **Tree options → Landscape**. It remains a separate view of a fully grown tree. Selecting it only affects the current view.
 
 Developers can open `/memory-tree?studio=environment`, select Landscape, and expand **Environment studio**. The studio can toggle the delivered plate and registration points, follow the local clock, select a manual minute, pause the preview clock, set motion, growth and finch targets, and take a finite browser frame-interval sample. Pending art is labeled. Target settings are temporary. The production route ignores the query and the client gates the inspector import on development mode.
 

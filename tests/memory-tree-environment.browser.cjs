@@ -8,6 +8,10 @@ const dev = process.env.MEMORY_TREE_ENVIRONMENT === 'development';
 const screenshots = process.env.MEMORY_TREE_SCREENSHOTS;
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const landscape = page => page.getByRole('group', { name: 'Memory Tree landscape' });
+async function openPainting(page) {
+  await page.locator('summary').filter({hasText:'Tree options'}).click();
+  await button(page,'Landscape').click();
+}
 
 async function run() {
   const browser = await chromium.launch({ executablePath: process.env.MEMORY_TREE_CHROMIUM, args: ['--disable-webgl'] });
@@ -19,6 +23,14 @@ async function run() {
         isMobile: width < 600, deviceScaleFactor: 1, reducedMotion: 'reduce' });
       page.on('pageerror', error => errors.push(error.message));
       assert.equal((await page.goto(base + '/memory-tree')).status(), 200);
+      await page.getByRole('group',{name:'A flowering cherry tree in full bloom'}).waitFor();
+      assert.ok((await button(page,'Plant a tree').boundingBox()).y < height);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await button(page,'Hide background').click();
+      await page.reload();
+      await button(page,'Show background').click();
+      await button(page,'Explore the example').click();
+      await openPainting(page);
       const frame = landscape(page);
       await frame.waitFor();
       await frame.locator('img').evaluate(img => img.decode());
@@ -64,13 +76,9 @@ async function run() {
         await frame.screenshot({ path: path.join(screenshots, 'painting-' + width + '.png') });
       }
       await button(page, 'Tree').click();
-      await page.getByRole('group', { name: 'Earth ready for a seed' }).waitFor();
-      await button(page, 'Landscape').click();
-      await frame.waitFor();
-      await button(page, 'Explore the example').click();
       await page.getByRole('group', { name: 'Illustrated Memory Tree' }).waitFor();
       const selected = await page.locator('.mt-ink-leaf[aria-pressed=true]').getAttribute('data-slot');
-      await button(page, 'Landscape').click();
+      await openPainting(page);
       await button(page, 'Calendar').click();
       await page.getByRole('region', { name: 'Calendar and day memories' }).waitFor();
       await button(page, 'Find this leaf ↗').click();
@@ -80,6 +88,10 @@ async function run() {
 
     const page = await browser.newPage();
     await page.goto(base + '/memory-tree?studio=environment');
+    if(!dev) {
+      await button(page,'Explore the example').click();
+      await openPainting(page);
+    }
     await landscape(page).waitFor();
     const studio = page.locator('details').filter({has:page.locator('summary', {hasText:'Environment studio'})});
     if (dev) {
@@ -126,9 +138,11 @@ async function run() {
     const broken = await browser.newPage();
     await broken.route('**/memory-tree/environment/*.webp', route => route.abort());
     await broken.goto(base + '/memory-tree');
+    await button(broken,'Explore the example').click();
+    await openPainting(broken);
     await broken.getByRole('status').filter({hasText:'landscape couldn’t load'}).waitFor();
     await button(broken, 'Tree').click();
-    await broken.getByRole('group', {name:'Earth ready for a seed'}).waitFor();
+    await broken.getByRole('group', {name:'Illustrated Memory Tree'}).waitFor();
     await broken.close();
     assert.deepEqual(errors, []);
     console.log('Landscape views, crop registration, responsive assets, focus return and missing-art recovery passed.');

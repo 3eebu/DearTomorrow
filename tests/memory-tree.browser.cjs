@@ -61,7 +61,11 @@ async function run() {
     const page=await session();
     const dialogue=page.getByRole('dialog');
     await btn(page,'Plant a tree').waitFor();
-    await page.getByRole('heading',{name:'Every story begins somewhere.'}).waitFor();
+    await page.getByRole('heading',{name:'Our Memory Tree.'}).waitFor();
+    await page.locator('.mt-stage[data-motion=true]').waitFor();
+    assert.ok(await page.locator('.mt-valley i').first().evaluate(el=>el.getAnimations()[0]?.playState==='running'));
+    await btn(page,'Hide background').click();
+    assert.equal(await page.locator('.mt-stage').getAttribute('data-scenery'),'false');
     assert.equal(await leaves(page).count(),0);
     await shot(page,'empty-desktop');
     await btn(page,'Plant a tree').click();
@@ -73,6 +77,8 @@ async function run() {
     assert.ok(await seed.evaluate(el=>el.getAnimations().length>0));
     await seed.waitFor({state:'hidden'});
     await btn(page,'Replay planting').waitFor();
+    await btn(page,'Show background').click();
+    assert.equal(await page.locator('.mt-stage').getAttribute('data-scenery'),'true');
     await shot(page,'seed-desktop');
 
     async function add(title,date,photo=false) {
@@ -150,10 +156,10 @@ async function run() {
     await dialogue.waitFor({state:'hidden'});
     await openOptions(page);
     await btn(page,'Appearance').click();
-    await dialogue.getByLabel('Tree species').selectOption('willow');
+    assert.equal(await dialogue.getByLabel('Tree species').count(),0);
     await dialogue.getByLabel('Season').selectOption('winter');
     await btn(dialogue,'Save appearance').click();
-    await page.getByText('Sapling · Weeping willow').waitFor();
+    await page.getByText('Sapling · Flowering cherry').waitFor();
     await btn(page,'Pause motion').click();
     await btn(page,'Resume motion').waitFor();
     await page.reload();
@@ -167,10 +173,11 @@ async function run() {
     const backup=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
     assert.equal(backup.memories.length,2);
     assert.equal(backup.memories.find(m=>m.title==='Renamed picnic').photos.length,1);
-    assert.equal(backup.settings.species,'willow');
+    assert.equal(backup.settings.species,'cherry');
     assert.equal(backup.settings.season,'winter');
     assert.equal(backup.settings.paused,true);
-    await importBackup(page,{...backup,settings:{...backup.settings,garden:'rain',name:'Imported orchard'}});
+    await importBackup(page,{...backup,settings:{...backup.settings,species:'willow',garden:'rain',name:'Imported orchard'}});
+    await page.getByText('Sapling · Weeping willow').waitFor();
     await openOptions(page);
     assert.equal(await page.getByLabel('Choose a saved tree').locator('option').count(),2);
     const legacy=page.waitForEvent('download');
@@ -214,6 +221,8 @@ async function run() {
       const start=performance.now();
       await importBackup(profile,sample(count));
       await profile.waitForFunction(total=>document.querySelectorAll('.mt-ink-leaf').length===total,count);
+      const plate = count===1?'sprout':count===5?'young':count===20?'bloom':'cherry';
+      assert.equal(await profile.locator('.mt-cherry-art image').getAttribute('href'), '/memory-tree/'+plate+'.webp');
       await profile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const time=Math.round(performance.now()-start);
       console.log(count+' memories: '+time+' ms from backup selection to SVG paint.');

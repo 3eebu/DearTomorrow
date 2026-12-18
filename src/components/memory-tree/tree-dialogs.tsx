@@ -20,7 +20,7 @@ export function SettingsForm({initial,plant,busy,save}:{initial:Settings;plant:b
       <label>Your name<input autoComplete="given-name" maxLength={60} value={settings.you} onChange={e=>field('you',e.target.value)}/></label>
       <label>Partner’s name<input maxLength={60} value={settings.partner} onChange={e=>field('partner',e.target.value)}/></label>
       <label>When your story began<input type="date" min="1900-01-01" max="2199-12-31" value={settings.start} onChange={e=>field('start',e.target.value)}/></label>
-      <label>Tree species<select value={settings.species} onChange={e=>field('species',e.target.value as Settings['species'])}>{species.map(s=><option key={s} value={s}>{speciesLabels[s]}</option>)}</select></label>
+      {!plant&&initial.species!=='cherry'&&<label>Tree species<select value={settings.species} onChange={e=>field('species',e.target.value as Settings['species'])}>{species.map(s=><option key={s} value={s}>{speciesLabels[s]}</option>)}</select></label>}
     </div>
     {!plant&&<div className="mt-fields">
       <label>Season<select value={settings.season} onChange={e=>field('season',e.target.value as Settings['season'])}>{seasons.map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select></label>

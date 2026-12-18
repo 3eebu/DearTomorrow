@@ -11,6 +11,7 @@ import { Calendar, MemoryIndex, MemoryRows, Photos, RelationshipNotes, sampleTre
 import { TreeStage, type Focus } from './tree-stage';
 import { Landscape } from './landscape';
 import './memory-tree.css';
+import './garden.css';
 
 const errorMessage=(error:unknown)=>error instanceof Error?error.message:'The change could not be saved.';
 type DialogMode='plant'|'appearance'|'chapters'|'memory'|'delete';
@@ -55,6 +56,7 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false}:{sco
     }catch(failure){setError(errorMessage(failure));}
   }
   const tree=demo?sampleTree:active??seedling;
+  const welcome=!loading&&!demo&&!active&&!environmentStudio;
   const photoSource=useMemo(()=>{
     if(!cloudStore||!saved||!active||demo)return undefined;
     const revision=saved.revision;
@@ -64,13 +66,13 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false}:{sco
       prepareTree:(tree:Tree)=>cloudStore.prepareTree(tree,revision),
     };
   },[cloudStore,saved,active,demo]);
-  return <section id="memory-tree" className="mt-workspace" aria-labelledby="mt-tree-title">
-    <div className="mt-origin">
+  return <section id="memory-tree" className="mt-workspace" data-welcome={welcome} aria-labelledby="mt-tree-title">
+    {!welcome&&<div className="mt-origin">
       {tree.settings.name&&<p className="mt-kicker">Memory Tree</p>}
       <h1 id="mt-tree-title">{tree.settings.name||'Our Memory Tree'}</h1>
       <p>{tree.settings.start?<><time dateTime={tree.settings.start}>{displayDay(tree.settings.start)}</time><span aria-hidden="true"> · </span></>:null}
         {demo?'A fictional example':active?tree.memories.length+' '+(tree.memories.length===1?'memory':'memories'):'A place for the moments you keep.'}</p>
-    </div>
+    </div>}
     {busy&&scope&&<p className="mt-status" role="status">Syncing your tree…</p>}
     {!demo&&saved&&<input ref={fileInput} hidden type="file" accept=".json,application/json" aria-label="Import Memory Tree backup"
       onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void restore(file);}}/>}
@@ -106,7 +108,15 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const ordered=useMemo(()=>chronological(tree.memories),[tree.memories]);
   const [view,setView]=useState<View>(tree.settings.view);
   // Landscape is a viewing choice, outside the versioned settings in every saved tree.
-  const [landscape,setLandscape]=useState(!demo&&!planted);
+  const [landscape,setLandscape]=useState(environmentStudio);
+  const welcome=!demo&&!planted&&!environmentStudio;
+  const [scenery,setScenery]=useState(()=>{
+    try {return localStorage.getItem('dt-tree-scenery')!=='off';} catch {return true;}
+  });
+  function toggleScenery(){
+    setScenery(!scenery);
+    try {localStorage.setItem('dt-tree-scenery',scenery?'off':'on');} catch { /* Session only. */ }
+  }
   const screenView=landscape?'landscape':view;
   const stageAnchor=useRef<HTMLDivElement>(null),scrollToStage=useRef(false);
   useEffect(()=>{
@@ -204,45 +214,52 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
       setMode(null);
     }
   }
-  const screenTree=demo||!editable?{...tree,settings:{...tree.settings,paused:demoPaused}}:tree;
+  const screenTree=demo||!editable||!planted?{...tree,settings:{...tree.settings,paused:demoPaused}}:tree;
   const calendarMemories=view==='calendar'?inDay(day):[];
   const displayError=error&&<div role="alert" className="mt-error">{error}
     {draft&&<button type="button" onClick={()=>void exportTree(draft,(draft.settings.name||'Memory Tree')+' draft')}>Export draft</button>}</div>;
   return <>
-    <div className="mt-toolbar">
+    {welcome?<div className="mt-invitation">
+      <h1 id="mt-tree-title">Our <em>Memory Tree.</em></h1>
+      <p>Each memory you add grows a new leaf.</p>
+      <div className="mt-invite-actions">
+        {editable&&<button type="button" className="mt-primary" disabled={busy} onClick={()=>open()}>Plant a tree</button>}
+        {exampleAction}
+      </div>
+      <div className="mt-import">{treeActions}</div>
+    </div>:<div className="mt-toolbar">
       <div className="mt-toolbar-aside">{exampleAction}</div>
-      <nav aria-label="Memory Tree views">{(['landscape','tree','timeline','calendar'] as const).map(v=><button aria-pressed={screenView===v} key={v}
+      <nav aria-label="Memory Tree views">{(environmentStudio||landscape?['landscape','tree','timeline','calendar'] as const:['tree','timeline','calendar'] as const).map(v=><button aria-pressed={screenView===v} key={v}
         disabled={busy} onClick={()=>changeView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</nav>
       <div className="mt-toolbar-actions">
-        {editable&&<details className="mt-menu mt-tree-menu">
+        <details className="mt-menu mt-tree-menu">
           <summary>Tree options</summary>
           <div className="mt-menu-actions">
-            {planted&&<><button disabled={busy} onClick={e=>{e.currentTarget.closest('details')!.open=false;setMode('appearance');}}>Appearance</button>
+            {editable&&planted&&<><button disabled={busy} onClick={e=>{e.currentTarget.closest('details')!.open=false;setMode('appearance');}}>Appearance</button>
               <button disabled={busy} onClick={e=>{e.currentTarget.closest('details')!.open=false;setMode('chapters');}}>Chapters</button>
               <button onClick={()=>void exportTree(tree,tree.settings.name||'Memory Tree')}>Export tree</button></>}
+            {!environmentStudio&&!landscape&&<button onClick={e=>{e.currentTarget.closest('details')!.open=false;changeView('landscape');}}>Landscape</button>}
             {treeActions}
           </div>
-        </details>}
-        {editable&&(planted||screenView==='timeline'||screenView==='calendar')&&<button className="mt-primary" disabled={busy} onClick={()=>open()}>{planted?'Add a memory':'Plant a tree'}</button>}
+        </details>
+        {editable&&<button className="mt-primary" disabled={busy} onClick={()=>open()}>{planted?'Add a memory':'Plant a tree'}</button>}
       </div>
-    </div>
+    </div>}
     {!mode&&displayError}
     {landscape&&<Landscape studio={environmentStudio} growthStage={stage(ordered.length)}/>}
     <div id="mt-tree-stage" ref={stageAnchor} hidden={screenView!=='tree'}>
       <TreeStage tree={screenTree} today={today} focus={focus} selected={selected} planted={planted}
+        preview={welcome} scenery={scenery} toggleScenery={toggleScenery}
         matches={leafMatches} onRead={()=>requestDetail(n=>n+1)}
         onChoose={id=>{
           const memory=ordered.find(item=>item.id===id);
           if(memory){choose(memory);requestDetail(n=>n+1);}
         }}
-        onPause={()=>{if(demo||!editable)setDemoPaused(!demoPaused);
+        onPause={()=>{if(demo||!editable||!planted)setDemoPaused(!demoPaused);
           else if(!busy)void commit({...tree,settings:{...tree.settings,paused:!tree.settings.paused}});}}/>
     </div>
-      {!tree.memories.length&&(screenView==='tree'||landscape)&&<div className="mt-seed-note">
-        <h2>{planted?'A seed is waiting.':'Every story begins somewhere.'}</h2>
-        <p>{planted?'Your first memory will grow the first leaf.':'Plant a seed and give your memories somewhere to grow.'}</p>
-        {planted?<button className="mt-link" onClick={()=>{changeView('tree');setFocus({id:'seed',grow:true});}}>Replay planting</button>:
-          editable&&<button className="mt-primary" disabled={busy} onClick={()=>open()}>Plant a tree</button>}
+      {planted&&!tree.memories.length&&screenView==='tree'&&<div className="mt-replay">
+        <button className="mt-link" onClick={()=>setFocus({id:'seed',grow:true})}>Replay planting</button>
       </div>}
     <div className="mt-journal" data-view={view} hidden={landscape||(view==='tree'&&!ordered.length)}>
       <section className="mt-index" aria-label={view==='calendar'?'Calendar and day memories':'Browse memories'}>
