@@ -75,7 +75,7 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
 
       {isHome && <section className="dt-closing" data-reveal aria-labelledby="closing-heading">
         <h2 id="closing-heading">Some words are worth waiting for.<br /><em>Yours are worth writing.</em></h2>
-        <button className="dt-button dt-button-cream" type="button" onClick={openCreation}>Create something <span aria-hidden="true">↗</span></button>
+        <button className="dt-button dt-button-cream" type="button" onClick={openCreation}>Open Studio <span aria-hidden="true">↗</span></button>
       </section>}
     </main>
     <footer className="dt-footer">
@@ -86,7 +86,7 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
     {isHome && <nav className="dt-bottom-nav" aria-label="Quick mobile navigation">
       <Link href="/"><span aria-hidden="true">⌂</span>Home</Link>
       <Link href={spaces.books.path} aria-label={spaces.books.name}><span aria-hidden="true">▤</span>Book</Link>
-      <button type="button" className="dt-bottom-create" onClick={openCreation}><span aria-hidden="true">＋</span>Create</button>
+      <button type="button" className="dt-bottom-create" onClick={openCreation}><span aria-hidden="true">＋</span>Studio</button>
       <Link href={spaces.trees.path} aria-label={spaces.trees.name}><span aria-hidden="true">♧</span>Tree</Link>
       <Link href="/letters"><span aria-hidden="true">✉</span>Letters</Link>
     </nav>}

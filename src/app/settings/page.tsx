@@ -7,6 +7,7 @@ import {deleteAccount,requestClosureRecovery,saveAvatar,saveDisplayName,signOut}
 import {privateStorage,requireAccount} from '@/lib/accounts/server';
 import {mediaBucket} from '@/lib/accounts/media';
 import {CloudBoundary} from '@/components/accounts/cloud-boundary';
+import {ProfileSaved} from '@/components/accounts/account-nav';
 
 export const metadata={title:'Account settings — Dear Tomorrow'};
 export const dynamic='force-dynamic';
@@ -22,6 +23,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{message
   return <AccountShell><CloudBoundary scope={{owner:user.id,kind:'letters',path:'/settings'}} navigation={false}>
     <div className="dt-account-heading"><h1>Account settings.</h1></div>
     <AccountNotice message={message??(profile.deleting_at?'deletion_pending':undefined)}/>
+    {message==='saved'&&<ProfileSaved name={profile.display_name} avatar={profile.avatar}/>}
     {!profile.deleting_at&&<>
       <div className="dt-account-grid">
         <section className="dt-account-section">

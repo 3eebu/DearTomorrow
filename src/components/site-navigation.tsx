@@ -5,15 +5,14 @@ import {usePathname} from 'next/navigation';
 import {createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {duration, inkPath, transferInk, type Capsule} from '@/lib/navigation-motion';
 import {spaces} from '@/lib/accounts/identity';
+import {KeepsakeSketch} from './keepsake-sketch';
 import {StationeryDialog} from './stationery-dialog';
 
-const destinations = Object.values(spaces);
-
-const creationChoices = [
-  ['Write a letter', 'Something meaningful, in your own words', '✉', spaces.letters.path],
-  ['Make an Adventure Book', 'Give your story its very own cover', '▤', spaces.books.path],
-  ['Add a memory', 'Grow a new leaf on your Memory Tree', '♧', spaces.trees.path],
-  ['Create a journey', 'Six letters for someone on their way', '↗', spaces.journeys.path],
+const destinations = [
+  {kind:'letters', ...spaces.letters, action:'Write a letter', description:'Something meaningful, in your own words'},
+  {kind:'books', ...spaces.books, action:'Make an Adventure Book', description:'Give your story its very own cover'},
+  {kind:'trees', ...spaces.trees, action:'Add a memory', description:'Grow a new leaf on your Memory Tree'},
+  {kind:'journeys', ...spaces.journeys, action:'Create a journey', description:'Six letters for someone on their way'},
 ] as const;
 
 const CreateSomething = createContext(() => {});
@@ -190,9 +189,9 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
               aria-expanded={expanded} aria-controls={keepsakes}
               onClick={() => setExpandedOn(expanded ? null : pathname)}>Keepsakes</button>
             <div id={keepsakes} className="dt-keepsakes-list" data-expanded={expanded}>
-              {destinations.map(({name: label, path: href}, index) => (
-                <Link key={href} href={href} aria-current={index === current ? 'page' : undefined}
-                  onNavigate={closeFromLink}>{label}</Link>
+              {destinations.map(({kind, name, path}, index) => (
+                <Link key={kind} href={path} aria-current={index === current ? 'page' : undefined}
+                  onNavigate={closeFromLink}><KeepsakeSketch kind={kind}/>{name}</Link>
               ))}
             </div>
             <div className="dt-site-ink-labels" style={{clipPath: `url("#${clipId}")`}} aria-hidden="true">
@@ -201,9 +200,8 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
           </nav>
         </div>
         <div className="dt-global-actions">
-          <button className="dt-global-create" type="button" onClick={openCreation} aria-haspopup="dialog" aria-label="Create something">
-            <span className="dt-create-text">Create<span className="dt-create-long"> something</span> <span aria-hidden="true">↗</span></span>
-            <span className="dt-create-icon" aria-hidden="true">+</span>
+          <button className="dt-global-create" type="button" onClick={openCreation} aria-haspopup="dialog">
+            <span className="dt-create-text">Studio</span>
           </button>
           {account}
         </div>
@@ -212,13 +210,13 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
     {children}
     {createOn === pathname && <StationeryDialog className="dt-create-sheet" closeLabel="Close window" dismissOnBackdrop
       title={<>What would you like <em>to make?</em></>} onClose={closeCreation}
-      eyebrow={<span className="dt-create-overline">THE START OF SOMETHING LOVELY</span>}>
+      eyebrow={<span className="dt-create-overline">DEAR TOMORROW STUDIO</span>}>
       <p className="dt-dialog-intro">Just start with one small thing. The rest can come later.</p>
       <div className="dt-create-choices">
-        {creationChoices.map(([label, description, icon, href]) => (
-          <Link key={href} className="dt-relief-card" href={href} onNavigate={closeCreation}>
-            <span className="dt-choice-ornament" aria-hidden="true">{icon}</span>
-            <span><strong>{label}</strong><small>{description}</small></span><span aria-hidden="true">↗</span>
+        {destinations.map(({kind, action, description, path}) => (
+          <Link key={kind} className="dt-relief-card" href={path} onNavigate={closeCreation}>
+            <KeepsakeSketch kind={kind}/>
+            <span><strong>{action}</strong><small>{description}</small></span><span aria-hidden="true">↗</span>
           </Link>
         ))}
       </div>
