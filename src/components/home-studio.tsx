@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { spaces } from '@/lib/accounts/identity';
 import { useCreateSomething } from './site-navigation';
+import { ClosingNote } from './home-opening/closing-note';
+import closing from './home-opening/closing-note.module.css';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 
@@ -73,15 +75,12 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
 
       {page === 'memory-tree' && tree}
 
-      {isHome && <section className="dt-closing" data-reveal aria-labelledby="closing-heading">
-        <h2 id="closing-heading">Some words are worth waiting for.<br /><em>Yours are worth writing.</em></h2>
-        <button className="dt-button dt-button-cream" type="button" onClick={openCreation}>Open Studio <span aria-hidden="true">↗</span></button>
-      </section>}
+      {isHome && <ClosingNote openStudio={openCreation} />}
     </main>
-    <footer className="dt-footer">
+    <footer className={isHome ? closing.footer : 'dt-footer'}>
       <div><Link href="/" className="dt-wordmark">Dear <em>Tomorrow.</em></Link><span>Some words are worth waiting for.</span></div>
       <nav aria-label="Footer navigation"><Link href="/#our-story">Our Story</Link><Link href="/#keepsakes">Keepsakes</Link><Link href="/privacy#storage-and-backups">Storage and backups</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Service information</Link></nav>
-      <small>© 2026 Dear Tomorrow · An interactive preview, not a live service</small>
+      <small>© 2026 Dear Tomorrow · {isHome ? 'Interactive preview only' : 'An interactive preview, not a live service'}</small>
     </footer>
     {isHome && <nav className="dt-bottom-nav" aria-label="Quick mobile navigation">
       <Link href="/"><span aria-hidden="true">⌂</span>Home</Link>

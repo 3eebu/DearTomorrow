@@ -1,0 +1,194 @@
+.closing {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(30px, 4vw, 76px) 0 clamp(72px, 7vw, 124px);
+  color: #48291e;
+  background: linear-gradient(#f9f3e9, #efe0ca 41%, #f5e8d7 76%, #f8efe2);
+  scroll-margin-top: 12px;
+}
+.closing::before, .closing::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.closing::before {
+  inset: 0;
+  background: url(/desk/grain.webp),
+    linear-gradient(122deg, #72421e14 10%, transparent 18%, #fff9e7a1 35%, transparent 63%, #86442710 77%, #fff7de66 85%, transparent 87%);
+  mask-image: linear-gradient(transparent, black 22% 68%, transparent);
+}
+.closing::after {
+  width: min(36vw, 650px);
+  aspect-ratio: 4 / 3;
+  left: -6%;
+  top: 9%;
+  background: url(/desk/branch.svg) center / contain no-repeat;
+  filter: sepia(1) brightness(.5) blur(8px);
+  opacity: .12;
+  transform: rotate(15deg);
+}
+.sheet {
+  position: relative;
+  isolation: isolate;
+  width: min(65%, 856px);
+  aspect-ratio: 2.28;
+  display: grid;
+  place-items: center;
+  transform: rotate(-2deg);
+}
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(/desk/stack-paper.webp) center / 100% 100% no-repeat;
+  filter: sepia(.18) brightness(1.105) drop-shadow(1px 3px 2px #68391e35) drop-shadow(5px 14px 12px #653e2529);
+}
+.sheet::after, .note::after {
+  content: '';
+  position: absolute;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
+.sheet::after {
+  background-image: url(/desk/pressed-flowers.svg);
+  left: -16%;
+  top: -9%;
+  height: 119%;
+  width: 28%;
+  transform: rotate(-9deg);
+  filter: drop-shadow(1px 3px 2px #61301230);
+}
+.closing .note {
+  position: relative;
+  margin: 0;
+  width: 77%;
+  aspect-ratio: 500 / 166;
+  opacity: 1;
+  transform: none;
+}
+.note::after {
+  background-image: url(/desk/fountain-pen.svg);
+  width: 57%;
+  aspect-ratio: 10 / 1;
+  top: 112%;
+  left: 91%;
+  transform: rotate(34deg);
+  filter: drop-shadow(1px 3px 1px #51251630) drop-shadow(4px 7px 4px #4d2e2030);
+}
+.note span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.note svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #4e3427;
+  stroke-width: 2.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.first { transform: translate(11px,49px); }
+.little { transform: translate(307px,49px); }
+.will { transform: translate(68px,125px); }
+.last { transform: translate(190px,125px); }
+.last path:not(:first-child) { stroke: #762e41; stroke-width: 2.45; }
+.last path:last-child { stroke-width: 1.4; }
+
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .note:not(:global(.dt-visible)) path { visibility: hidden; }
+  .note:global(.dt-visible) path {
+    stroke-dasharray: 1;
+    animation-name: write;
+    animation-timing-function: linear;
+    animation-fill-mode: backwards;
+  }
+}
+@keyframes write {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.invite {
+  position: relative;
+  margin-top: clamp(46px, 5vw, 76px);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1em;
+  font: clamp(16px, 1.25vw, 20px)/1.25 Georgia, serif;
+  min-height: 48px;
+  padding: .88em 1.7em;
+  scroll-margin-block: 120px;
+}
+.invite span { font: .95em Arial, sans-serif; }
+.footer {
+  background: #f8efe2;
+  color: #664837;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 20px 32px;
+  padding: 0 clamp(28px, 7vw, 120px) 34px;
+}
+.footer::before {
+  content: '';
+  height: 20px;
+  grid-column: 1/-1;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20'%3E%3Cpath fill='%23773848' d='M11 18C9 15 1 10 2 6Q4-2 11 6C21-6 25 7 11 18'/%3E%3C/svg%3E") center / 16px no-repeat,
+    linear-gradient(90deg, #86513445 calc(50% - 25px), transparent 0 calc(50% + 25px), #86513445 0) center / 100% 1px no-repeat;
+}
+.footer > div { display: grid; gap: 6px; }
+.footer > div a { font-style: italic; color: #47291e; width: fit-content; }
+.footer > div span, .footer small { font-size: .76rem; color: #745f52; }
+.footer nav { display: flex; justify-content: end; flex-wrap: wrap; gap: 0 clamp(15px, 2vw, 34px); }
+.footer nav a { display: flex; align-items: center; min-height: 44px; font: .94rem Georgia, serif; }
+.footer nav a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.footer small { grid-column: 1/-1; justify-self: end; }
+@media (max-width: 960px) {
+  .sheet { width: 72%; }
+  .note::after { width: 46%; top: 108%; }
+  .footer { grid-template-columns: 1fr; text-align: center; row-gap: 14px; }
+  .footer > div { justify-items: center; }
+  .footer nav { justify-content: center; }
+  .footer small { justify-self: center; }
+}
+@media (max-width: 780px) {
+  .footer { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 680px) {
+  .closing { padding: 28px 0 52px; }
+  .sheet { width: 86%; aspect-ratio: 1.17; }
+  .sheet::after { width: 23%; height: 61%; top: -16%; left: -7%; transform: rotate(9deg); }
+  .closing .note { width: 80%; aspect-ratio: 300 / 248; }
+  .note svg { width: calc(500% / 3); }
+  .first { transform: translate(9px,52px); }
+  .little { transform: translate(-6px,130px); }
+  .will { transform: translate(201px,130px); }
+  .last { transform: translate(28px,210px); }
+  .note::after { width: 55%; left: 64%; top: 114%; transform: rotate(20deg); }
+  .invite { margin-top: 15vw; }
+  .footer { padding-inline: 22px; }
+  .footer nav { gap: 0 20px; text-wrap: balance; }
+  .footer small { font-size: .7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .closing .invite:hover { transform: none; }
+}
+@media (forced-colors: active), print {
+  .note svg, .note::after, .sheet::before, .sheet::after { display: none; }
+  .note span { position: static; clip-path: none; font: italic clamp(22px, 4vw, 44px) Georgia,serif; letter-spacing: normal; }
+  .closing .note { text-align: center; line-height: 1; }
+  .invite { border: 1px solid currentColor; }
+}

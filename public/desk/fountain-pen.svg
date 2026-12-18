@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 50" fill="none" stroke="#41271e" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="lacquer" x2=".04" y2="1">
+      <stop stop-color="#381d23"/><stop offset=".19" stop-color="#884545"/><stop offset=".34" stop-color="#a05750"/>
+      <stop offset=".43" stop-color="#71303d"/><stop offset=".81" stop-color="#391b28"/><stop offset="1" stop-color="#261720"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".08" y2="1">
+      <stop stop-color="#80522e"/><stop offset=".18" stop-color="#e3af60"/><stop offset=".34" stop-color="#ffedaf"/>
+      <stop offset=".57" stop-color="#be7c38"/><stop offset=".8" stop-color="#784326"/><stop offset="1" stop-color="#d59e55"/>
+    </linearGradient>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="m0 5 4-4" stroke="#271725" stroke-width=".85"/>
+    </pattern>
+  </defs>
+  <path d="M1 25q24-4 47-17 13 5 45 6v22q-29-1-45 6Q20 28 1 25Z" fill="url(#gold)" stroke-width="1.6"/>
+  <path d="M21 25q17-5 28-12l28 12-28 12Q37 30 21 25Z" stroke="#704126"/>
+  <path d="M49 16q9 3 17 9-11 6-17 9M46 17l-9 4m9 12-8-4M1 25h38"/>
+  <circle cx="40" cy="25" r="2.7" fill="#43221a"/>
+  <path d="M50 29q-10-10 1-6 9-4-1 6Z" fill="#7d472a" stroke="none"/>
+  <path d="M77 9q32 7 102-3L454 5q41 1 43 20-3 19-43 20l-275-1Q104 34 77 41Z" fill="url(#lacquer)" stroke-width="2"/>
+  <path d="M78 25h93m8 8 165-2 145-4-18 13-202 3-88-2-83-5-18 3Z" fill="url(#hatch)" stroke="none" opacity=".66"/>
+  <path d="M75 9q-4 15 0 32h9q-4-18 0-32ZM162 7q-4 18-1 36h5l1-36Zm10-2q-4 22 0 40h14V5Zm249 0-1 40h7V5Zm10 0v40h3V5Z" fill="url(#gold)" stroke-width="1.6"/>
+  <path d="M91 18q11 1 54-2m49-2 112-1m9 0h15m19 1h60m32 0q26-1 38 4" stroke="#fbdca1" opacity=".7" stroke-width="2"/>
+  <path d="m191 8 220 1M86 36l49-1m71 5 177 2m60-2 24-2" stroke="#c18563" opacity=".65"/>
+  <path d="M357 21q-6-3-8 4 1 7 9 5l93-1q24 0 23-17l-13-3q6 11-13 11Z" fill="url(#gold)" stroke-width="1.5"/>
+  <path d="m361 23 86-1q19-1 20-9" stroke="#fff0bc"/>
+  <path d="M369 28h67M175 10v25M86 20l69-2" stroke="#663b2b"/>
+</svg>

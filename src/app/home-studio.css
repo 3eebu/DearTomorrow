@@ -20,8 +20,6 @@
 .dt-button{border:1px solid var(--dt-plum);background:var(--dt-plum);color:#fff;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:19px;padding:14px 24px;font-size:12px;font-weight:600;transition:transform .25s,background .25s,color .25s}
 .dt-button:hover{transform:translateY(-2px);background:#76505c}
 .dt-button-dark{background:var(--dt-plum);color:#fff}
-.dt-button-cream{background:#f2e6d9;color:var(--dt-plum);border-color:#f2e6d9}
-.dt-button-cream:hover{background:#fffaf5}
 
 
 
@@ -183,10 +181,6 @@
 .dt-journey-readout{margin:35px auto 0;max-width:700px;text-align:center;padding:30px 25px;border-top:1px solid #e3d5c8}
 .dt-journey-readout p{font:italic 25px 'Playfair Display',Georgia,serif;margin:15px 0;color:#65414e}
 .dt-journey-readout>span:last-child{font-size:11px;color:#6f5b4e}
-.dt-closing{background:url(/desk/grain.webp),#532c39;color:#fbf4ed;text-align:center;padding:clamp(68px,7vw,105px) 24px;display:flex;flex-direction:column;align-items:center}
-.dt-closing .dt-button{border-radius:48px 40px 45px 36px / 90% 78% 95% 75%;font:1.06rem Georgia,serif;padding:14px 28px;background-image:url(/desk/grain.webp)}
-.dt-closing h2{max-width:1000px;margin:0 auto 35px;text-wrap:balance}
-.dt-closing h2 em{color:#ddbdaf}
 .dt-footer{padding:65px clamp(24px,7vw,120px);display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
 .dt-footer>div{display:flex;flex-direction:column;gap:13px}
 .dt-footer>div>span,.dt-footer>small{font-size:11px;color:#6f5e52}
