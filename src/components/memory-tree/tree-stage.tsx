@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { buildPaintedTree, gardenBaseline, gardenMiddle, leafCenter, leafPalette } from '@/lib/memory-tree-illustration';
-import { displayDay, stage, type Tree } from '@/lib/memory-tree';
+import { activeSeason, displayDay, stage, type Tree } from '@/lib/memory-tree';
 import { cherryArt, cherryModel } from './cherry';
+import { Canopy } from './canopy';
 
 export type Focus = { id: string; grow?: boolean; reveal?: boolean };
-const speciesNames = { cherry: 'Flowering cherry', oak: 'English oak', willow: 'Weeping willow' };
+const speciesNames = { cherry: 'Banyan', oak: 'English oak', willow: 'Weeping willow' };
 
 const blades = {
   cherry: 'M0 0Q5-6 8-8Q13-16 23-15Q30-16 36-10L46-2Q41 2 38 6Q34 12 28 13Q19 17 10 10Q5 6 0 0Z',
@@ -19,11 +20,6 @@ const washes = {
   oak: 'M4-1Q8-13 22-11Q30-15 39-6Q40-5 44-4Q27-3 17 2Z',
   willow: 'M4 0Q19-11 42-2Q25-3 16 2Z',
 };
-const cherryVariants = [
-  blades.cherry,
-  'M0 0Q6-8 12-11Q22-16 32-10Q39-6 47-6Q44-2 37 5Q29 14 18 13Q7 12 0 0Z',
-  'M0 0Q5-7 13-10C23-19 32-15 38-8L47 0Q40 4 35 9Q26 17 16 12Q7 11 0 0Z',
-];
 const veins = 'M2 0Q20-2 43-2M12-1 17-8m2 7 7-9m0 9 7-6M12 0l6 7m2-7 8 8m0-9 7 4';
 
 const root = 'M402 462C402 485 395 493 381 503C367 513 347 510 331 527C357 521 370 526 393 519C404 515 407 517 398 524L386 533C410 532 421 519 428 510C430 519 444 524 457 526L483 532C474 521 460 518 452 508C442 496 436 483 434 464Z';
@@ -58,7 +54,6 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   const leafNodes = useRef(new Map<string, SVGElement>());
   const [visible, setVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
-  const [small, setSmall] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 600);
   const [growth, setGrowth] = useState<{ id: string; key: number } | null>(null);
   const [zoomedTree, setZoomedTree] = useState<string>();
   const serial = useRef(0);
@@ -91,15 +86,11 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
 
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)');
-    const phone = matchMedia('(max-width:600px)');
-    const sync = () => { setReduced(query.matches); setSmall(phone.matches); };
+    const sync = () => setReduced(query.matches);
     sync();
     query.addEventListener('change', sync);
-    phone.addEventListener('change', sync);
-    return () => {
-      query.removeEventListener('change', sync);
-      phone.removeEventListener('change', sync);
-    };
+
+    return () => query.removeEventListener('change', sync);
   }, []);
 
   useEffect(() => {
@@ -161,7 +152,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   }
 
   return (
-    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry}>
+    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-season={activeSeason(settings,today)}>
       <div className="mt-meadow">
       <div className="mt-valley" aria-hidden="true">
         <i/><i/><i/>
@@ -169,22 +160,24 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
       <div className="mt-specimen" ref={specimen} data-zoomed={zoomed} tabIndex={zoomed ? 0 : undefined}
         role={zoomed ? 'region' : undefined} aria-label={zoomed ? 'Zoomed tree. Scroll to explore the canopy.' : undefined}>
         <svg className="mt-painting" preserveAspectRatio="xMidYMax meet" viewBox={(840 - width) / 2 + ' ' + top + ' ' + width + ' ' + height}
-          width={width} height={height} role="group" aria-label={preview ? 'A flowering cherry tree in full bloom' : count ? 'Illustrated Memory Tree' : 'A seed resting in the earth'}>
+          data-sprouting={cherry && !!growth && [1,5,15,30].includes(count)}
+          width={width} height={height} role="group" aria-label={preview ? 'A spreading banyan with a full green canopy' : count ? 'Illustrated Memory Tree' : 'A seed resting in the earth'}>
           <defs>
             <radialGradient id={id+'soil'}>
-              <stop stopColor="#a59166" stopOpacity=".37"/>
-              <stop offset=".57" stopColor="#c5b88e" stopOpacity=".21"/>
-              <stop offset="1" stopColor="#d5c7a7" stopOpacity="0"/>
+              <stop stopColor="#432812" stopOpacity=".61"/>
+              <stop offset=".61" stopColor="#563716" stopOpacity=".3"/>
+              <stop offset="1" stopColor="#846441" stopOpacity="0"/>
             </radialGradient>
             <linearGradient id={id+'wood'} x1="0%" y1="44%" x2="100%" y2="35%">
               <stop stopColor="#775137"/><stop offset=".24" stopColor="#ad8052"/>
               <stop offset=".43" stopColor="#93704c"/><stop offset=".61" stopColor="#654a35"/>
               <stop offset=".83" stopColor="#4e3a2c"/><stop offset="1" stopColor="#75614a"/>
             </linearGradient>
-            <linearGradient id={id+'seed'} x1="30%" y1="0%" x2="62%" y2="100%">
-              <stop stopColor="#bf9867"/><stop offset=".6" stopColor="#8e6949"/><stop offset="1" stopColor="#69543e"/>
-            </linearGradient>
-            {tones.flatMap((tone, index) => [-1,0,1].map(light => {
+            {art && count>0 && Array.from({length:8},(_,i)=>
+              <image key={i} id={id+'blade'+i} href={'/memory-tree/blade-'+i+'.webp'}
+                x="0" y="-18.87" width="48" height="32.93" preserveAspectRatio="none"/>
+            )}
+            {!art && tones.flatMap((tone, index) => [-1,0,1].map(light => {
               const color = tone.map((channel,i) => channel + light*[17,14,7][i]);
               const key = 'leaf'+index+'-'+light;
               return <linearGradient key={key} id={id+key} x1="0%" y1="5%" x2="82%" y2="100%">
@@ -194,7 +187,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
                 <stop offset="1" stopColor={tint(color, 240, .24)} stopOpacity=".91"/>
               </linearGradient>;
             }))}
-            {zoomed && (species === 'cherry' ? cherryVariants : [blades[species]]).map((blade,index) => (
+            {zoomed && !cherry && [blades[species]].map((blade,index) => (
               <g key={index} id={id+'close-leaf'+index}>
                 <path className="mt-leaf-pigment" d={blade}/>
                 <path d={washes[species]} fill="#fff6ce" opacity=".31"/>
@@ -217,9 +210,9 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           </defs>
 
           {art ? <g aria-hidden="true" className="mt-cherry-art">
-            <ellipse cx="420" cy="500" rx={art.width*.54} ry="21" fill={wash('soil')}/>
-            <image key={art.name} href={'/memory-tree/'+art.name+(art.name==='cherry'&&small&&!zoomed?'-small':'')+'.webp'} x={art.x} y={art.y}
-              width={art.width} height={art.height} data-grow={Boolean(focus?.grow && count)}/>
+            <ellipse cx="421" cy="515" rx={art.width*.48} ry="22" fill={wash('soil')}/>
+            <Canopy key={art.name} art={art} leaves={model.leaves} nodes={leafNodes}
+              memories={memoryById} choose={onChoose} zoomed={zoomed}/>
           </g> : <g aria-hidden="true">
             <ellipse cx="418" cy="512" rx={count > 4 ? 208 : 130} ry={count ? 27 : 22} fill={wash('soil')}/>
             <path d="M303 515C337 509 358 517 377 512C398 506 412 507 437 510C466 505 503 518 538 513M330 522C366 525 383 519 414 520M462 520C479 521 501 525 524 520"
@@ -231,15 +224,14 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           </g>}
 
           {!count && planted && (
-            <g className="mt-ink-seed" aria-hidden="true" transform="translate(418 508) scale(2.3)">
+            <g className="mt-ink-seed" aria-hidden="true" transform="translate(420 514)">
               <g key={growth?.id === 'seed' ? growth.key : 'seed'} data-growing={growth?.id === 'seed'}>
-                <path d="M-22-3C-21-12-10-21 0-25C9-28 19-26 22-17C25-7 13 1 4 4C-5 8-19 7-22-3Z" fill={wash('seed')}/>
-                <path d="M-16 0C-15-7-4-16 11-22M-11 2Q-3-3 7-4M-12-9Q-9-13-4-15" fill="none" stroke="#d9bb8d" strokeWidth="1.5" strokeLinecap="round" opacity=".75"/>
+                <image href="/memory-tree/seedling.webp" x="-92" y="-81" width="184" height="92"/>
               </g>
             </g>
           )}
 
-          {!!count && <g className="mt-growth-shape" transform={art ? undefined : woodTransform}>
+          {!!count && <g key={art?.name} className="mt-growth-shape" transform={art ? undefined : woodTransform}>
             {!art && <g className="mt-ink-wood" aria-hidden="true" data-sprouting={count === 1 && growth?.id === selected}>
               {count > 3 && <path d={root} fill={wash('wood')} opacity=".91"/>}
               {model.boughs.map((d, index) => <path key={index} d={d} fill={wash('wood')} opacity=".92"/>)}
@@ -267,8 +259,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
               const activeGrowth = growth?.id === leaf.id;
               const sways = count >= 5 && leaf.slot % Math.max(6,Math.ceil(count / 8)) === 0;
               const detailed = count <= 360 || isSelected || (zoomed && leaf.flower);
-              const variant = species === 'cherry' ? Math.floor(leaf.wash * 3) : 0;
-              const blade = species === 'cherry' ? cherryVariants[variant] : blades[species];
+              const blade = blades[species];
               const exposure = Math.sin(leaf.x*.036+leaf.y*.018)*.51 + Math.cos(leaf.y*.053)*.31 + (220-leaf.y)/370;
               const light = exposure > .32 ? 1 : exposure < -.26 ? -1 : 0;
               const leafFill = wash('leaf'+leaf.palette+'-'+light);
@@ -285,20 +276,38 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
                 'aria-label': memory.title + ', ' + displayDay(memory.date) + (memory.milestone ? ', milestone' : ''),
                 'aria-pressed': isSelected,
                 tabIndex: isSelected || (!selectedMemory && index === 0) ? 0 : -1,
-                transform: 'translate(' + leaf.x + ' ' + leaf.y + ') rotate(' + leaf.angle + ') scale(' + leaf.size + ') translate(' + -leafCenter + ' 0)',
+                transform: 'translate(' + leaf.x + ' ' + leaf.y + ') rotate(' + leaf.angle + ') scale(' + leaf.size + ')' +
+                  (art ? '' : ' translate(' + -leafCenter + ' 0)'),
                 onClick: () => onChoose(leaf.id),
                 onKeyDown: (event: KeyboardEvent<SVGElement>) => keyOnLeaf(event,index),
               };
+              if (art) {
+                // The base of every painting is the petiole at (0,0). Both the
+                // growing and wind transforms pivot from this fixed attachment.
+                const depth = .74 + .34 * leaf.wash;
+                const flip = leaf.angle > 90 ? -1 : 1;
+                return <g key={leaf.id} {...interaction} className="mt-ink-leaf">
+                  <title>{memory.title}</title>
+                  <g className="mt-ink-leaf-pose" key={activeGrowth ? growth.key : 'leaf'} data-growing={activeGrowth}>
+                    <g className={sways ? 'mt-ink-sway' : undefined} style={sways ? { '--mt-drift': (leaf.wash * -8) + 's' } as CSSProperties : undefined}>
+                      <g transform={'scale(1 ' + depth * flip + ')'}>
+                        <use className="mt-botanical" href={'#'+id+'blade'+leaf.palette} pointerEvents="none"/>
+                      </g>
+                    </g>
+                  </g>
+                  <path className="mt-leaf-pigment" d="M1 0 C10 -21 32 -23 49 -3 C34 16 12 17 1 0Z"
+                    strokeWidth={count<30 ? 9 : 2} fill="transparent" stroke="transparent"/>
+                </g>;
+              }
               if (!detailed && !activeGrowth) {
                 if (zoomed) return <use key={leaf.id} {...interaction} className="mt-ink-leaf mt-compact-leaf"
-                  href={'#'+id+'close-leaf'+variant} fill={leafFill}/>;
+                  href={'#'+id+'close-leaf0'} fill={leafFill}/>;
                 return <path key={leaf.id} {...interaction} className="mt-ink-leaf mt-leaf-pigment mt-compact-leaf"
                   d={blade} fill={leafFill}/>;
               }
               return (
                 <g key={leaf.id} {...interaction} className="mt-ink-leaf">
                   <title>{memory.title}</title>
-                  {art && <circle cx={leafCenter} r={count<5 ? 36 : 23} fill="transparent"/>}
                   <g className="mt-ink-leaf-pose" key={activeGrowth ? growth.key : 'leaf'} data-growing={activeGrowth}>
                     <g className={sways ? 'mt-ink-sway' : undefined} style={{ '--mt-drift': (leaf.wash * -8) + 's' } as CSSProperties}>
                       <path className="mt-leaf-halo" d={blade}/>
@@ -316,8 +325,6 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
             })}
           </g>}
         </svg>
-        {art&&scenery&&!zoomed&&!paused&&(preview||count>=5)&&
-          <div className="mt-petals" aria-hidden="true"><i/><i/><i/></div>}
       </div>
       {planted && !count && <div className="mt-first-leaf">
         <h2>A seed is waiting.</h2>
@@ -336,7 +343,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           <button type="button" className="mt-link" onClick={toggleScenery}>
             {scenery ? 'Hide background' : 'Show background'}
           </button>
-          {count >= 5 && <button type="button" className="mt-link" aria-pressed={zoomed}
+          {count > 0 && <button type="button" className="mt-link" aria-pressed={zoomed}
             onClick={() => setZoomedTree(zoomed ? undefined : tree.id)}>Zoom canopy</button>}
           {growth && <button className="mt-link" onClick={() => setGrowth(null)}>Skip growth</button>}
           {!reduced && <button className="mt-link" onClick={onPause}>

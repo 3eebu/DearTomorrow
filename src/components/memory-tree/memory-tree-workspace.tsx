@@ -16,10 +16,12 @@ import './garden.css';
 const errorMessage=(error:unknown)=>error instanceof Error?error.message:'The change could not be saved.';
 type DialogMode='plant'|'appearance'|'chapters'|'memory'|'delete';
 type Commit=(tree:Tree)=>Promise<boolean>;
-export default function MemoryTreeWorkspace({scope,environmentStudio=false}:{scope?:CloudScope;environmentStudio?:boolean}={}){
+export default function MemoryTreeWorkspace({scope,environmentStudio=false,exampleCount=0}:{scope?:CloudScope;environmentStudio?:boolean;exampleCount?:number}={}){
   const cloudStore=useMemo(()=>scope?cloudTrees(scope):null,[scope]);
   const store=cloudStore??{loadGarden,saveGarden};
-  const [saved,setSaved]=useState<SavedGrove|null>(null),[demo,setDemo]=useState(false),[loading,setLoading]=useState(true);
+  const example=useMemo(()=>Number.isInteger(exampleCount)&&exampleCount>0
+    ? {...sampleTree,memories:sampleTree.memories.slice(0,exampleCount)} : sampleTree,[exampleCount]);
+  const [saved,setSaved]=useState<SavedGrove|null>(null),[demo,setDemo]=useState(exampleCount>0),[loading,setLoading]=useState(true);
   const [error,setError]=useState(''),[draft,setDraft]=useState<Tree|null>(null),[busy,setBusy]=useState(false);
   const [startupFocus,setStartupFocus]=useState<Focus|null>(null);
   const pending=useRef(false),snapshot=useRef<SavedGrove|null>(null),fileInput=useRef<HTMLInputElement>(null);
@@ -55,7 +57,7 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false}:{sco
       if(await commit({...backup,id:crypto.randomUUID()})){setDemo(false);setStartupFocus(null);}
     }catch(failure){setError(errorMessage(failure));}
   }
-  const tree=demo?sampleTree:active??seedling;
+  const tree=demo?example:active??seedling;
   const welcome=!loading&&!demo&&!active&&!environmentStudio;
   const photoSource=useMemo(()=>{
     if(!cloudStore||!saved||!active||demo)return undefined;

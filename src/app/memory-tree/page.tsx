@@ -10,11 +10,11 @@ export const metadata: Metadata = {
   description: 'A dedicated space for the memories and moments that help your story grow.'
 };
 
-export default async function MemoryTreePage({searchParams}:{searchParams:Promise<{space?:string;studio?:string}>}) {
+export default async function MemoryTreePage({searchParams}:{searchParams:Promise<{space?:string;studio?:string;example?:string}>}) {
   const params=await searchParams;
   const scope=await workspaceScope('trees',params.space);
   const environmentStudio=process.env.NODE_ENV==='development' && params.studio==='environment';
   return <HomeStudio page="memory-tree" cloud={!!scope} tree={<CloudBoundary key={scope?.owner??'guest'} scope={scope}>
-    <MemoryTreeWorkspace scope={scope} environmentStudio={environmentStudio}/>
+    <MemoryTreeWorkspace scope={scope} environmentStudio={environmentStudio} exampleCount={Number(params.example)||0}/>
   </CloudBoundary>} />;
 }

@@ -159,7 +159,7 @@ async function run() {
     assert.equal(await dialogue.getByLabel('Tree species').count(),0);
     await dialogue.getByLabel('Season').selectOption('winter');
     await btn(dialogue,'Save appearance').click();
-    await page.getByText('Sapling · Flowering cherry').waitFor();
+    await page.getByText('Sapling · Banyan').waitFor();
     await btn(page,'Pause motion').click();
     await btn(page,'Resume motion').waitFor();
     await page.reload();
@@ -216,22 +216,38 @@ async function run() {
     }
     console.log('Tablet, 390 and 320 px phone layouts, touch selection, and reduced motion verified without WebGL.');
 
-    const profile=await session({viewport:{width:1440,height:1030},reducedMotion:'reduce'});
-    for(const count of [1,5,20,100,500,1000,2400]) {
+    const freshGarden=()=>session({viewport:{width:1440,height:1030},reducedMotion:'reduce'});
+    let profile=await freshGarden();
+    for(const count of [1,4,5,14,18,20,29,32,100,500,1000,2400]) {
+      // Importing creates a new tree, and each guest garden holds eight.
+      if(count===100) {
+        await profile.close();
+        profile=await freshGarden();
+      }
       const start=performance.now();
       await importBackup(profile,sample(count));
       await profile.waitForFunction(total=>document.querySelectorAll('.mt-ink-leaf').length===total,count);
-      const plate = count===1?'sprout':count===5?'young':count===20?'bloom':'cherry';
+      const plate = count<=4?'bud':count<=14?'junior':count<=29?'grove':'crown';
       assert.equal(await profile.locator('.mt-cherry-art image').getAttribute('href'), '/memory-tree/'+plate+'.webp');
+      assert.equal(await profile.locator('.mt-ink-leaf .mt-botanical').count(),count);
+      assert.equal(await profile.locator('.mt-ink-leaf .mt-leaf-halo').count(),0);
       await profile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      if(count<=32) {
+        const covered=await leaves(profile).evaluateAll(items=>items.filter(item=>{
+          const box=item.querySelector('.mt-leaf-pigment').getBoundingClientRect();
+          return !item.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+        }).map(item=>item.dataset.slot));
+        assert.deepEqual(covered,[],'A neighbouring leaf covered a memory at '+count);
+      }
       const time=Math.round(performance.now()-start);
       console.log(count+' memories: '+time+' ms from backup selection to SVG paint.');
-      if([1,5,20,100,1000].includes(count)) await shot(profile,'stage-'+count,'.mt-stage');
+      if([1,4,5,14,18,20,29,32,100,1000].includes(count)) await shot(profile,'stage-'+count,'.mt-stage');
       if(count===2400) {
         const zoom=btn(profile,'Zoom canopy');
         await zoom.click();
         const pane=profile.getByRole('region',{name:'Zoomed tree. Scroll to explore the canopy.'});
         await pane.waitFor();
+        assert.equal(await pane.locator('.mt-cherry-art image').getAttribute('href'),'/memory-tree/crown-detail.webp');
         assert.ok(await pane.evaluate(el=>el.scrollWidth>=el.querySelector('svg').getBoundingClientRect().width&&el.scrollHeight>el.clientHeight));
         const selectedInPane=()=>{
           const pane=document.querySelector('.mt-specimen').getBoundingClientRect();

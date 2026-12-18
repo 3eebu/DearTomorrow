@@ -23,7 +23,8 @@ async function run() {
         isMobile: width < 600, deviceScaleFactor: 1, reducedMotion: 'reduce' });
       page.on('pageerror', error => errors.push(error.message));
       assert.equal((await page.goto(base + '/memory-tree')).status(), 200);
-      await page.getByRole('group',{name:'A flowering cherry tree in full bloom'}).waitFor();
+      await page.getByRole('group',{name:'A spreading banyan with a full green canopy'}).waitFor();
+      assert.equal(await page.locator('.mt-valley').evaluate(el=>getComputedStyle(el).maskImage),'none');
       assert.ok((await button(page,'Plant a tree').boundingBox()).y < height);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       await button(page,'Hide background').click();

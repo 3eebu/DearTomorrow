@@ -10,7 +10,7 @@ export function GardenDialog({title,children,close,busy=false}:{title:string;chi
     {children}
   </StationeryDialog>;
 }
-const speciesLabels={cherry:'Flowering cherry',oak:'English oak',willow:'Weeping willow'};
+const speciesLabels={cherry:'Banyan',oak:'English oak',willow:'Weeping willow'};
 export function SettingsForm({initial,plant,busy,save}:{initial:Settings;plant:boolean;busy:boolean;save:(s:Settings)=>void}){
   const [settings,setSettings]=useState(initial);
   function field<K extends keyof Settings>(key:K,value:Settings[K]){setSettings(s=>({...s,[key]:value}));}
