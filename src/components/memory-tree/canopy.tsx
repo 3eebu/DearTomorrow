@@ -10,6 +10,33 @@ type Props = {
 
 type Bough = Props['model']['branches'][number];
 
+// Project each spray onto the grass, away from the upper-left light.
+// Keep the small contact shadow under the roots even in tree-only mode.
+function GroundShade({model,id}:Pick<Props,'model'|'id'>){
+  const {art,branches}=model;
+  return <g className="mt-ground-shade" fill={'url(#'+id+'soil)'}>
+    <ellipse cx={420+art.width*.14} cy="520" rx={art.width*.56} ry="29" opacity=".42"/>
+    {branches.map((_,i)=>{
+      const [,,x,y,w,h]=art.limbs[i];
+      const height=512-art.y-y*art.scale;
+      return <ellipse key={i} cx={art.x+x*art.scale+height*.31} cy={514+height*.045}
+        rx={w*art.scale*1.32} ry={7+h*art.scale*.26} opacity=".32"/>;
+    })}
+  </g>;
+}
+
+// A decorative blade drifts from a low fork. No memory is detached or moved.
+function DriftingLeaf({model,id,right}:{model:Props['model'];id:string;right:boolean}){
+  const score=(leaf:Props['model']['leaves'][number])=>leaf.y+(right?leaf.x:-leaf.x)*.58;
+  const tip=model.leaves.reduce((best,leaf)=>score(leaf)>score(best)?leaf:best);
+  const size=Math.min(.37,tip.size*.8);
+  return <g transform={'translate('+tip.x+' '+tip.y+')'}>
+    <g className="mt-drift" style={{'--mt-fall':(519-tip.y)+'px',animationDelay:right?'-24s':'-7s'} as CSSProperties}>
+      <use href={'#'+id+'blade'+(right?4:1)} transform={'scale('+size+') translate(-24 0)'}/>
+    </g>
+  </g>;
+}
+
 // The same pivot and timing on either side of the wood layer let a whole
 // spray flex together without running an animator for every memory.
 function Spray({branch,children}:{branch:Bough;children:ReactNode}) {
@@ -25,6 +52,7 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
   const {art,leaves,branches}=model;
   const wood='translate('+art.x+' '+art.y+') scale('+art.scale+')';
   return <g pointerEvents="none">
+    <GroundShade model={model} id={id}/>
     {art.limbs.length>0 && <g className="mt-canopy-shadow">
       {leaves.map(({x,y,angle,size,wash,palette},i)=>{
         const length=size*(.96+wash*.33);
@@ -62,6 +90,10 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
           transform={'translate('+x+' '+y+') rotate('+angle+') scale('+size+' '+size*(.74+.34*wash)+')'}/>;
       })}
     </Spray>)}</g>}
+    {leaves.length>=24&&<>
+      <DriftingLeaf model={model} id={id} right={false}/>
+      <DriftingLeaf model={model} id={id} right/>
+    </>}
   </g>;
 });
 

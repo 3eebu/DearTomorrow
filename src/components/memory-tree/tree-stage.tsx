@@ -5,6 +5,7 @@ import { buildPaintedTree, gardenBaseline, gardenMiddle, leafCenter, leafPalette
 import { activeSeason, displayDay, stage, type Tree } from '@/lib/memory-tree';
 import { cherryModel } from './cherry';
 import { Canopy, Crown } from './canopy';
+import { MeadowEdge } from './meadow';
 import { useCanopyZoom } from './use-canopy-zoom';
 import { TreeIcon } from './tree-icons';
 
@@ -245,7 +246,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   }
 
   return (
-    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)}
+    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)} data-zoomed={zoomed}
       data-immersive={immersive} data-reveal={focus?.reveal} role={immersive?'dialog':undefined} aria-modal={immersive||undefined}
       aria-label={immersive?'Full screen Memory Tree':undefined}
       onKeyDown={event=>{
@@ -256,6 +257,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
       <div ref={sceneLayer} className="mt-scene-layer">
       <div className="mt-valley" aria-hidden="true">
         <i/><i/><i/>
+        <MeadowEdge/><MeadowEdge right/>
       </div>
       <div className="mt-specimen" ref={specimen} data-zoomed={zoomed} tabIndex={zoomed ? 0 : undefined}
         role={zoomed ? 'region' : undefined} aria-label={zoomed ? 'Zoomed tree. Scroll to explore the canopy.' : undefined}

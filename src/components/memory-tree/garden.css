@@ -10,20 +10,33 @@
 .mt-scene-layer {position:relative;isolation:isolate;transform-origin:0 0}
 .mt-valley {position:absolute;inset:0;z-index:-1;background:url('/memory-tree/valley.webp') center/100% 100% no-repeat;overflow:hidden;}
 .mt-stage[data-scenery=false] .mt-valley {opacity:0}
-.mt-valley i {position:absolute;display:block;width:max(30%,210px);aspect-ratio:3;left:1%;top:8%;background:url('/memory-tree/cloud.webp') center/contain no-repeat;opacity:1}
-.mt-valley i:nth-child(2){width:max(23%,160px);left:72%;top:19%;opacity:.96}
-.mt-valley i:nth-child(3){width:max(15%,130px);left:17%;top:35%;opacity:.92}
+.mt-valley i {position:absolute;display:block;width:max(30%,210px);aspect-ratio:3;left:0;top:8%;background:url('/memory-tree/cloud.webp') center/contain no-repeat;opacity:1}
+.mt-valley i:nth-child(2){width:max(23%,160px);--mt-rest:72%;top:19%;opacity:.96}
+.mt-valley i:nth-child(3){width:max(15%,130px);--mt-rest:17%;top:35%;opacity:.92}
+@media(prefers-reduced-motion:reduce){.mt-valley i {left:var(--mt-rest,1%)}}
+.mt-meadow-edge {
+  position:absolute;bottom:0;left:0;width:clamp(68px,12%,240px);max-height:38%;
+  pointer-events:none;opacity:.88;
+}
+.mt-meadow-edge:last-child {left:auto;right:0;transform:scaleX(-1)}
+.mt-stage[data-stage=empty] .mt-meadow-edge:first-of-type,
+.mt-stage[data-zoomed=true] :is(.mt-meadow-edge,.mt-drift),
+.mt-stage[data-scenery=false] :is(.mt-ground-shade,.mt-drift) {display:none}
+.mt-drift {opacity:0;filter:var(--mt-light)}
 @media(prefers-reduced-motion:no-preference){
-  .mt-valley {transition:opacity .45s}
-  .mt-valley i {animation:mt-breeze 49s -12s ease-in-out infinite alternate paused}
-  .mt-valley i:nth-child(2){animation-duration:62s;animation-delay:-54s}
-  .mt-valley i:nth-child(3){animation-duration:37s;animation-delay:-27s}
-  .mt-stage[data-motion=true][data-scenery=true] .mt-valley i {animation-play-state:running}
+  .mt-valley {transition:opacity .45s;container-type:inline-size}
+  /* Each cloud crosses both edges completely before the next pass. */
+  .mt-valley i {animation:mt-breeze 234s -56s linear infinite paused}
+  .mt-valley i:nth-child(2){animation-duration:278s;animation-delay:-217s}
+  .mt-valley i:nth-child(3){animation-duration:316s;animation-delay:-89s}
+  .mt-stems {animation:mt-ripple 10s var(--mt-gust) ease-in-out infinite paused}
+  .mt-drift {animation:mt-fall 30s linear infinite paused}
+  .mt-stage[data-motion=true]:where([data-scenery=true][data-zoomed=false]) :is(.mt-valley i,.mt-stems,.mt-drift) {animation-play-state:running}
   .mt-stage[data-motion=true] .mt-cherry-art image {transition:x .55s,y .55s,width .55s,height .55s}
   .mt-stage[data-cherry=true][data-motion=true] .mt-ink-leaf {transition:transform .55s,opacity .22s}
   .mt-spray,.mt-sapling-tip {animation:mt-ripple 10s var(--mt-gust) ease-in-out infinite paused}
   .mt-stage[data-motion=true] :is(.mt-spray,.mt-sapling-tip) {animation-play-state:running}
-  .mt-workspace:has(dialog[open]) .mt-stage :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway,.mt-valley i),
+  .mt-workspace:has(dialog[open]) .mt-stage :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway,.mt-valley i,.mt-stems,.mt-drift),
   .mt-stage .mt-specimen[data-moving] :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway) {animation-play-state:paused}
   .mt-stage[data-cherry=true] .mt-ink-leaf-pose[data-growing=true] {
     animation:mt-open-blade 1.58s .12s cubic-bezier(.26,.62,.34,1) both;
@@ -33,7 +46,19 @@
   }
 }
 @keyframes mt-sprout {from{transform:scale(.86)}to{transform:scale(1)}}
-@keyframes mt-breeze {from{transform:translate3d(-28%,0,0)}to{transform:translate3d(28%,-4%,0)}}
+@keyframes mt-breeze {from{transform:translate3d(-101%,0,0)}to{transform:translate3d(100cqw,-4%,0)}}
+@keyframes mt-fall {
+  0%,20%,100% {opacity:0}
+  0% {transform:translate(0,0) rotate(-38deg) scaleY(.8)}
+  1% {opacity:.94}
+  3% {transform:translate(18px,calc(var(--mt-fall)*.16)) rotate(34deg) scaleY(.42)}
+  6% {transform:translate(10px,calc(var(--mt-fall)*.36)) rotate(104deg) scaleY(-.85)}
+  9% {transform:translate(29px,calc(var(--mt-fall)*.55)) rotate(167deg) scaleY(-.34)}
+  12% {transform:translate(53px,calc(var(--mt-fall)*.72)) rotate(222deg) scaleY(.94)}
+  15% {transform:translate(45px,calc(var(--mt-fall)*.91)) rotate(161deg) scaleY(.48)}
+  16.5%,100% {transform:translate(51px,var(--mt-fall)) rotate(174deg) scaleY(.35)}
+  17% {opacity:.84}
+}
 @keyframes mt-ripple {
   0%,46%,59%,88%,100% {transform:rotate(0)}
   11% {transform:rotate(var(--mt-turn))}
@@ -116,7 +141,7 @@
   clip-path:ellipse(99% 116% at 0 35%);
 }
 .mt-stage[data-stage=empty] .mt-valley {left:32%;background-size:cover}
-.mt-stage[data-stage=empty] .mt-valley i:first-child {left:14%}
+.mt-stage[data-stage=empty] .mt-valley i:first-child {--mt-rest:14%}
 .mt-stage[data-stage=empty] .mt-valley i:nth-child(3){display:none}
 .mt-workspace[data-welcome=true] .mt-error {position:relative;z-index:2}
 @media(max-width:1050px){
@@ -138,7 +163,7 @@
  .mt-workspace[data-welcome=true] #mt-tree-stage {order:-1;width:100%}
  .mt-stage[data-stage=empty] .mt-meadow::after{display:none}
  .mt-stage[data-stage=empty] .mt-valley {left:0;background-size:155% 100%}
- .mt-stage[data-stage=empty] .mt-valley i:first-child{left:-13%}
+ .mt-stage[data-stage=empty] .mt-valley i:first-child{--mt-rest:-13%}
  .mt-invitation{position:static;transform:none;text-align:center;padding:12px 14px 0}
  .mt-workspace .mt-invitation h1{font-size:clamp(35px,10.5vw,56px)}
  .mt-invitation h1 em{display:inline;font-size:1em}
@@ -149,7 +174,7 @@
  .mt-import{margin-top:3px}
  .mt-valley {background-size:155% 100%}
  @media(max-resolution:1.5dppx){.mt-valley{background-image:url(/memory-tree/valley-small.webp)}}
- .mt-valley i:first-child{left:-15%}
+ .mt-valley i:first-child{--mt-rest:-15%}
  .mt-stage[data-cherry=true] .mt-specimen {height:clamp(270px,87vw,490px)}
  .mt-stage[data-cherry=true] .mt-specimen:not([data-zoomed=true]) {padding:0 0 6%}
  .mt-stage[data-cherry=true] .mt-specimen[data-zoomed=true] .mt-painting {width:142rem}

@@ -266,7 +266,13 @@ async function run() {
     }));
     assert.ok(new Set(wind.map(item=>item[2])).size>2,'Gusts should reach different branches at different times');
     assert.ok(wind.every(([name,state])=>name==='mt-ripple' && state==='running'));
+    const ambient=page.locator('.mt-valley i,.mt-stems,.mt-drift');
+    const allAmbientInState=state=>ambient.evaluateAll((nodes,expected)=>
+      nodes.length>0&&nodes.every(el=>el.getAnimations()[0]?.playState===expected),state);
+    assert.equal(await page.locator('.mt-drift').count(),2);
+    assert.ok(await allAmbientInState('running'));
     await btn(page,'Pause motion').click();
+    assert.ok(await allAmbientInState('paused'));
     assert.ok(await sprays.evaluateAll(groups=>groups.every(group=>group.getAnimations()[0].playState==='paused')));
     await btn(page,'Resume motion').click();
     await btn(page,'Full screen').click();
@@ -274,6 +280,7 @@ async function run() {
     await full.waitFor();
     await leafAt(page,1).locator('.mt-leaf-pigment').click();
     await page.locator('dialog.mt-scroll[open]').waitFor();
+    assert.ok(await allAmbientInState('paused'));
     await page.keyboard.press('Escape');
     await page.locator('dialog.mt-scroll').waitFor({state:'hidden'});
     assert.ok(await full.isVisible());
@@ -316,6 +323,7 @@ async function run() {
       await painting(device).waitFor();
       assert.equal(await device.evaluate(()=>document.documentElement.scrollWidth),width);
       assert.equal(await device.locator('.mt-stage').getAttribute('data-motion'),'false');
+      assert.equal(await device.locator('.mt-valley').evaluate(el=>el.getAnimations({subtree:true}).length),0);
       assert.equal(await painting(device).evaluate(el=>el.getAnimations({subtree:true}).length),0);
       await shot(device,'example-'+width);
       if(width<600) {
