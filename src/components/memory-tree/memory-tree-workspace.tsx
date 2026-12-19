@@ -174,7 +174,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   }
   function readResult(memory:Memory,opener:HTMLButtonElement){
     choose(memory,false,view==='calendar'?day:memory.date);
-    if(matchMedia('(max-width:850px)').matches){
+    if(view==='timeline'||matchMedia('(max-width:850px)').matches){
       read(memory,{opener});
     }else{
       const page=detail.current;
@@ -350,7 +350,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
             selected={activeId} view={view} choose={readResult} selectPage={m=>choose(m)} jump={m=>choose(m,true)}/></>:<p>Saved memories will appear here.</p>}
         </>}
       </section>
-      {selection&&<article className="mt-keepsake" ref={detail} aria-labelledby="mt-selected-title">
+      {view!=='timeline'&&selection&&<article className="mt-keepsake" ref={detail} aria-labelledby="mt-selected-title">
         <div className="mt-keepsake-meta">
           <time dateTime={selection.date+(selection.time?'T'+selection.time:'')}>{displayDay(selection.date)}</time>
           {selection.favorite&&<span aria-label="Favorite"><TreeIcon name="heart" size={16}/></span>}{selection.milestone&&<span>✦ Milestone</span>}

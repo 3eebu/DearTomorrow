@@ -122,30 +122,54 @@ export function MemoryIndex({items,chapters,selected,view,choose,selectPage,jump
   choose:ReadResult;selectPage:(m:Memory)=>void;jump:(m:Memory)=>void;
 }){
   const list=useRef<HTMLDivElement>(null);
+  // Start a fresh page each January without narrowing the reader's filtered sequence.
+  const {starts,years}=useMemo(()=>{
+    const starts:number[]=[],years=new Map<string,number>();
+    items.forEach((memory,i)=>{
+      const year=memory.date.slice(0,4);
+      const newYear=view==='timeline'&&!years.has(year);
+      if(newYear)years.set(year,starts.length);
+      if(!i||newYear||i-starts[starts.length-1]===batch)starts.push(i);
+    });
+    return {starts,years};
+  },[items,view]);
   function goTo(next:number){
-    selectPage(items[next*batch]);
+    selectPage(items[starts[next]]);
     list.current?.scrollIntoView({block:'start'});
     list.current?.focus({preventScroll:true});
   }
   // A leaf, a search result and the previous/next controls all point to the same page.
-  const last=Math.ceil(items.length/batch)-1;
-  const index=Math.max(0,Math.floor(items.findIndex(item=>item.id===selected)/batch));
-  const visible=items.slice(index*batch,(index+1)*batch),groups=new Map<string,Memory[]>();
+  const last=starts.length-1;
+  const position=Math.max(0,items.findIndex(item=>item.id===selected));
+  const index=starts.findIndex((_,i)=>(starts[i+1]??items.length)>position);
+  const visible=items.slice(starts[index],starts[index+1]),groups=new Map<string,Memory[]>();
   for(const m of visible){const month=m.date.slice(0,7);const group=groups.get(month)??[];group.push(m);groups.set(month,group);}
   return <div className="mt-results" tabIndex={-1} ref={list}>
     {!visible.length&&<p>No memories found. Try another word or clear the filters.</p>}
+    {!!years.size&&<div className="mt-timeline-year">
+      {years.size===1?<h3>{visible[0].date.slice(0,4)}</h3>:
+        <select aria-label="Jump to year" value={years.get(visible[0].date.slice(0,4))} onChange={e=>goTo(Number(e.target.value))}>
+          {Array.from(years,([year,page])=><option key={year} value={page}>{year}</option>)}
+        </select>}
+    </div>}
     {view==='tree'?<MemoryRows memories={visible} selected={selected} choose={choose}/>:
-    Array.from(groups,([month,memories])=><details className="mt-period" key={month} open>
-      <summary>{new Date(month+'-01T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</summary>
+    Array.from(groups,([month,memories])=><details className="mt-period" key={month+index} open>
+      <summary>{new Date(month+'-01T12:00:00').toLocaleDateString('en-US',{month:'long'})}</summary>
       {memories.map(m=><article key={m.id} className="mt-timeline-memory">
+        {m.milestone&&<span className="mt-pressed-leaf"><TreeIcon name="leaf" size={24}/></span>}
         <button className="mt-timeline-entry" onClick={event=>choose(m,event.currentTarget)}
-          aria-label={m.title} aria-current={selected===m.id?'true':undefined}>
-          <span>{m.title} {m.milestone?'✦':''}</span>
-          <time dateTime={m.date}>{displayDay(m.date)}</time>
-          {m.chapterId&&<small>{chapters.find(c=>c.id===m.chapterId)?.name}</small>}
-          {m.story&&<span className="mt-story">{m.story}</span>}
+          aria-label={[m.title,displayDay(m.date),m.milestone&&'Milestone',m.favorite&&'Favorite'].filter(Boolean).join(', ')}
+          aria-current={selected===m.id?'true':undefined}>
+          <span className="mt-timeline-copy">
+            <time dateTime={m.date}>{displayDay(m.date)}</time>
+            {m.chapterId&&<small> · {chapters.find(c=>c.id===m.chapterId)?.name}</small>}
+            <span className="mt-timeline-title">{m.title} {m.favorite&&<TreeIcon name="heart" size={15}/>}</span>
+            {m.story&&<span className="mt-story">{m.story}</span>}
+          </span>
+          {m.photos[0]?.data&&
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img className="mt-timeline-print" src={m.photos[0].data} alt="" loading="lazy" decoding="async"/>}
         </button>
-        {!!m.photos.length&&<Photos memory={m}/>}
         <button className="mt-link" onClick={()=>jump(m)}>Find this leaf ↗</button>
       </article>)}
     </details>)}

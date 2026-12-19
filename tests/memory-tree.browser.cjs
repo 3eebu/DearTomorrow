@@ -182,6 +182,12 @@ async function run() {
     await btn(page,'February 28, 2026, 1 memory').click();
     assert.equal(await detail(page).textContent(),'Leap day picnic');
     await btn(page,'Timeline').click();
+    const timelineEntry=page.locator('.mt-timeline-entry').first();
+    await timelineEntry.click();
+    await page.locator('dialog.mt-scroll').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('dialog.mt-scroll').waitFor({state:'hidden'});
+    assert.ok(await timelineEntry.evaluate(el=>el===document.activeElement));
     await page.locator('.mt-timeline-memory').getByRole('button',{name:'Find this leaf ↗',exact:true}).first().click();
     await painting(page).waitFor();
     assert.equal(await leafAt(page,0).getAttribute('aria-pressed'),'true');
