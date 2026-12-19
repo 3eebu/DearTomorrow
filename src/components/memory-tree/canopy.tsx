@@ -110,6 +110,23 @@ type LeafProps = {
   smallTree:boolean;
 };
 
+// Two folded scales share the new leaf's stem. Only the arriving memory
+// needs this artwork, and its hit area stays on the finished blade.
+function LeafBud(){
+  return <g className="mt-leaf-bud" aria-hidden="true" pointerEvents="none">
+    <g className="mt-bud-upper">
+      <path d="M0 0C5-10 15-11 25-5Q14 4 0 0" fill="#d2b750" stroke="#665824" strokeWidth=".8"/>
+      <path d="M2-1Q10-11 24-5Q12-8 2-1" fill="#ffe699"/>
+      <path d="M2 0Q12-6 22-5M9-3L12-7M14-4L18-7" fill="none" stroke="#d8d875" strokeWidth=".8"/>
+    </g>
+    <g className="mt-bud-lower">
+      <path d="M0 0C7-3 19-1 25-5C21 4 8 10 0 0" fill="#67813a" stroke="#475c28" strokeWidth=".8"/>
+      <path d="M1 0C12 2 19-2 24-4Q14 5 1 0" fill="#bbcb64"/>
+      <path d="M2 0Q14-1 23-4" fill="none" stroke="#ffedaa" strokeWidth="1.5"/>
+    </g>
+  </g>;
+}
+
 // Keep unchanged leaves mounted when the reader opens or another leaf is
 // selected. Hit areas stay still while the painted blade turns in the wind.
 const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,selected,tabbable,muted,growing,smallTree}:LeafProps){
@@ -127,6 +144,7 @@ const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,selected
         <g className={smallTree?'mt-sapling-tip':undefined}
           style={smallTree?{'--mt-gust':(-10+leaf.x/160+leaf.wash*.28)+'s','--mt-turn':(2+leaf.wash*4)+'deg'} as CSSProperties:undefined}>{blade}</g>
       </g> : blade}
+      {growing&&<LeafBud/>}
     </g>
     <path className="mt-leaf-pigment" d="M1 0 C10 -21 32 -23 49 -3 C34 16 12 17 1 0Z"
       transform={'translate(25.44 0) scale('+leaf.radius/24+') translate(-25.44 0)'}

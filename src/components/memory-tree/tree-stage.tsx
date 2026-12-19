@@ -12,6 +12,7 @@ import { TreeIcon } from './tree-icons';
 export type LeafOrigin = { x:number; y:number; size:number; angle:number; palette:number; opener:SVGElement };
 export type Focus = { id: string; grow?: boolean; reveal?: boolean };
 const speciesNames = { cherry: 'Banyan', oak: 'English oak', willow: 'Weeping willow' };
+const arrivalMs = 2800;
 
 const blades = {
   cherry: 'M0 0Q5-6 8-8Q13-16 23-15Q30-16 36-10L46-2Q41 2 38 6Q34 12 28 13Q19 17 10 10Q5 6 0 0Z',
@@ -173,7 +174,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     }
     if (!canGrow()) return;
     setGrowth({ id: focus.id, key: ++serial.current });
-    const timer = window.setTimeout(() => setGrowth(null), focus.id === 'seed' ? 1840 : 2130);
+    const timer = window.setTimeout(() => setGrowth(null), focus.id === 'seed' ? 1840 : arrivalMs+80);
     return () => window.clearTimeout(timer);
   }, [focus]);
 
@@ -182,27 +183,41 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   useLayoutEffect(() => {
     const layer = sceneLayer.current;
     if (!layer || !growth || paused || zoomed || growth.id === 'seed') return;
-    const leaf = leafNodes.current.get(growth.id)?.querySelector('.mt-leaf-pigment');
-    if (!leaf) return;
+    const node = leafNodes.current.get(growth.id);
+    const leaf = node?.querySelector('.mt-leaf-pigment');
+    if (!leaf || !node) return;
     const bounds = layer.getBoundingClientRect();
     const target = leaf.getBoundingClientRect();
     if (!bounds.width || !target.width) return;
-    const scale = Math.max(1.24, Math.min(2.25, 52 / Math.max(target.width, target.height)));
+    // Use the final branch position, even during the trunk's sprout animation
+    // at a growth milestone. A dense leaf's hit area can be much smaller than its art.
+    const blade = banyan?.leaves[Number(node.dataset.index)];
+    const matrix = node.ownerSVGElement?.getScreenCTM();
+    let cx=target.left+target.width/2,cy=target.top+target.height/2;
+    let length=Math.max(target.width,target.height);
+    if(blade && matrix){
+      const angle=blade.angle*Math.PI/180;
+      const point=new DOMPoint(blade.x+18*blade.size*Math.cos(angle),blade.y+18*blade.size*Math.sin(angle)).matrixTransform(matrix);
+      cx=point.x;
+      cy=point.y;
+      length=48*blade.size*Math.hypot(matrix.a,matrix.b);
+    }
+    const scale = Math.max(1.46, Math.min(3.25, 78 / length));
     // Limit the pan at the outermost branches so the painting fills the frame.
     const offset = (point:number, size:number) =>
       Math.max(size * (1 - scale), Math.min(0, size / 2 - point * scale));
-    const x = offset(target.left + target.width / 2 - bounds.left, bounds.width);
-    const y = offset(target.top + target.height / 2 - bounds.top, bounds.height);
+    const x = offset(cx-bounds.left, bounds.width);
+    const y = offset(cy-bounds.top, bounds.height);
     const nearby = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
-    const ease = 'cubic-bezier(.34,0,.21,1)';
+    const ease = 'cubic-bezier(.38,0,.24,1)';
     const flight = layer.animate([
       {transform:'none', offset:0, easing:ease},
-      {transform:nearby, offset:.28},
-      {transform:nearby, offset:.63, easing:ease},
+      {transform:nearby, offset:.29},
+      {transform:nearby, offset:.69, easing:ease},
       {transform:'none', offset:1},
-    ], {id:'mt-leaf-arrival', delay:135, duration:1910});
+    ], {id:'mt-leaf-arrival', duration:arrivalMs});
     return () => flight.cancel();
-  }, [growth, paused, zoomed]);
+  }, [growth, paused, zoomed, banyan]);
 
   useEffect(() => {
     if (paused) setGrowth(null);
@@ -254,7 +269,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
         if(!event.defaultPrevented && immersive && event.key==='Escape')setImmersive(false);
       }}>
       <div className="mt-meadow">
-      <div ref={sceneLayer} className="mt-scene-layer">
+      <div ref={sceneLayer} className="mt-scene-layer" style={{'--mt-arrival':arrivalMs+'ms'} as CSSProperties}>
       <div className="mt-valley" aria-hidden="true">
         <i/><i/><i/>
         <MeadowEdge/><MeadowEdge right/>

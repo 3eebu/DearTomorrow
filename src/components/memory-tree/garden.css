@@ -39,8 +39,17 @@
   .mt-workspace:has(dialog[open]) .mt-stage :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway,.mt-valley i,.mt-stems,.mt-drift),
   .mt-stage .mt-specimen[data-moving] :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway) {animation-play-state:paused}
   .mt-stage[data-cherry=true] .mt-ink-leaf-pose[data-growing=true] {
-    animation:mt-open-blade 1.58s .12s cubic-bezier(.26,.62,.34,1) both;
+    animation:mt-open-blade var(--mt-arrival) cubic-bezier(.32,0,.24,1) both;
   }
+  /* At full density a phone can show a bud just six pixels wide. Give
+     only the new shoot a closer view, keeping its stem fixed in place. */
+  .mt-stage[data-dense=true][data-zoomed=false] {--mt-shoot:1.75}
+  @media(max-width:600px){
+    .mt-stage[data-dense=true][data-zoomed=false] {--mt-shoot:2.35}
+  }
+  .mt-leaf-bud {animation:mt-bud var(--mt-arrival) ease-in-out both}
+  .mt-bud-upper {animation:mt-part var(--mt-arrival) ease-in-out both;--mt-part:-36deg}
+  .mt-bud-lower {animation:mt-part var(--mt-arrival) ease-in-out both;--mt-part:43deg}
   .mt-stage[data-motion=true] .mt-painting[data-sprouting=true] :is(.mt-growth-shape,.mt-cherry-art) {
     transform-origin:420px 516px;animation:mt-sprout .72s ease-out backwards;
   }
@@ -68,15 +77,28 @@
   69% {transform:rotate(calc(var(--mt-turn)*.32))}
   78% {transform:rotate(calc(var(--mt-turn)*-.19))}
 }
-/* Extend from the petiole first, then let the two sides open out. */
-@keyframes mt-open-blade {
-  0% {opacity:0;transform:rotate(-28deg) scale(.05,.04)}
-  19% {opacity:1;transform:rotate(-24deg) scale(.55,.13)}
-  42% {transform:rotate(-13deg) scale(.99,.39)}
-  68% {transform:rotate(5deg) scale(1.12,1.09)}
-  84% {transform:rotate(-2deg) scale(1.01,.99)}
-  100% {transform:rotate(0) scale(1)}
+/* The camera holds from 29–69%. The bud parts before the blade spreads. */
+@keyframes mt-bud {
+  0%,15% {opacity:0;transform:rotate(-16deg) scale(.08)}
+  28% {opacity:1;transform:rotate(-5deg) scale(var(--mt-shoot,1))}
+  36% {opacity:1;transform:rotate(0) scale(calc(var(--mt-shoot,1)*1.06))}
+  43% {opacity:1;transform:scale(calc(var(--mt-shoot,1)*.88))}
+  53%,100% {opacity:0;transform:scale(.24)}
 }
+@keyframes mt-part {
+  0%,34% {transform:rotate(0)}
+  49%,100% {transform:rotate(var(--mt-part))}
+}
+@keyframes mt-open-blade {
+  0%,57% {scale:var(--mt-shoot,1);filter:brightness(1.22)}
+  78%,100% {scale:1;filter:none}
+  0%,34% {opacity:0;transform:rotate(-12deg) scale(.31,.06)}
+  41% {opacity:1;transform:rotate(-10deg) scale(.68,.21)}
+  49% {transform:rotate(-6deg) scale(.98,.58)}
+  57% {transform:rotate(4deg) scale(1.08,1.09)}
+  66%,100% {transform:rotate(0) scale(1)}
+}
+.mt-leaf-bud {opacity:0}
 .mt-stage .mt-specimen {position:relative;isolation:isolate;margin:0;max-width:none;background:none;}
 .mt-stage[data-cherry=true] .mt-specimen {height:clamp(390px,66svh,890px);max-height:none}
 .mt-stage[data-cherry=true] .mt-specimen:not([data-zoomed=true]) {align-items:end;padding-bottom:2%;padding-top:12px;}

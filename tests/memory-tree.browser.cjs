@@ -118,7 +118,24 @@ async function run() {
       el.getAnimations().some(a=>a.animationName==='mt-open-blade')));
     const arrival=()=>page.locator('.mt-scene-layer').evaluate(el=>el.getAnimations().some(a=>a.id==='mt-leaf-arrival'));
     assert.ok(await arrival());
+    const stages=await page.locator('.mt-scene-layer').evaluate(scene=>{
+      const bud=scene.querySelector('.mt-leaf-bud');
+      const blade=scene.querySelector('.mt-ink-leaf-pose[data-growing=true]');
+      const camera=scene.getAnimations().find(a=>a.id==='mt-leaf-arrival');
+      const duration=camera.effect.getTiming().duration;
+      return [.32,.60,1].map(progress=>{
+        for(const a of [camera,...bud.getAnimations({subtree:true}),...blade.getAnimations()]){
+          a.pause();
+          a.currentTime=progress*duration;
+        }
+        return [Number(getComputedStyle(bud).opacity),Number(getComputedStyle(blade).opacity),
+          new DOMMatrix(getComputedStyle(scene).transform).a];
+      });
+    });
+    assert.deepEqual(stages.map(stage=>stage.slice(0,2)),[[1,0],[0,1],[0,1]]);
+    assert.ok(stages[0][2]>1 && stages[0][2]===stages[1][2] && stages[2][2]===1);
     await btn(page,'Skip growth').click();
+    assert.equal(await page.locator('.mt-leaf-bud').count(),0);
     assert.equal(await arrival(),false);
     assert.equal(await leaves(page).count(),1);
     await shot(page,'first-leaf','.mt-stage');
@@ -332,7 +349,8 @@ async function run() {
         await target.locator('.mt-leaf-pigment').tap();
         const quickView=device.getByRole('dialog');
         await quickView.getByRole('heading',{name:title,exact:true}).waitFor();
-        assert.equal(await quickView.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+        assert.deepEqual(await quickView.evaluate(el=>el.getAnimations({subtree:true}).map(a=>
+          [a.animationName??a.transitionProperty,a.effect.target.className])),[]);
         await shot(device,'scroll-'+width);
         await swipeAcross(device,quickView.getByRole('article'),-1);
         await quickView.getByRole('heading',{name:'One more day by the sea',exact:true}).waitFor();
@@ -539,6 +557,7 @@ async function run() {
     await btn(journal,'Grow a leaf').tap();
     await journal.waitFor({state:'hidden'});
     assert.equal(await leaves(phone).count(),3);
+    assert.equal(await phone.locator('.mt-leaf-bud').count(),0);
     assert.equal(await phone.locator('.mt-scene-layer').evaluate(el=>el.getAnimations({subtree:true}).length),0);
     console.log('Journal, unsaved changes, failed saves, calendar date and reduced-motion growth verified.');
     await phone.context().close();
