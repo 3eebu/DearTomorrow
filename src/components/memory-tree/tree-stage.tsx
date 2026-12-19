@@ -62,6 +62,7 @@ const tint = (rgb: number[], tone: number, amount: number) =>
 export function TreeStage({ tree, today, selected, focus, matches, planted, onChoose, onRead, onPause, scenery, toggleScenery, preview }: Props) {
   const id = useId();
   const frame = useRef<HTMLDivElement>(null);
+  const sceneLayer = useRef<HTMLDivElement>(null);
   const specimen = useRef<HTMLDivElement>(null);
   const zoomButton = useRef<HTMLButtonElement>(null);
   const fullButton = useRef<HTMLButtonElement>(null);
@@ -171,9 +172,36 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     }
     if (!canGrow()) return;
     setGrowth({ id: focus.id, key: ++serial.current });
-    const timer = window.setTimeout(() => setGrowth(null), 1840);
+    const timer = window.setTimeout(() => setGrowth(null), focus.id === 'seed' ? 1840 : 2130);
     return () => window.clearTimeout(timer);
   }, [focus]);
+
+  // Move the meadow and the tree together. In close-up the existing zoom
+  // controller already centres the saved leaf and preserves the user's scale.
+  useLayoutEffect(() => {
+    const layer = sceneLayer.current;
+    if (!layer || !growth || paused || zoomed || growth.id === 'seed') return;
+    const leaf = leafNodes.current.get(growth.id)?.querySelector('.mt-leaf-pigment');
+    if (!leaf) return;
+    const bounds = layer.getBoundingClientRect();
+    const target = leaf.getBoundingClientRect();
+    if (!bounds.width || !target.width) return;
+    const scale = Math.max(1.24, Math.min(2.25, 52 / Math.max(target.width, target.height)));
+    // Limit the pan at the outermost branches so the painting fills the frame.
+    const offset = (point:number, size:number) =>
+      Math.max(size * (1 - scale), Math.min(0, size / 2 - point * scale));
+    const x = offset(target.left + target.width / 2 - bounds.left, bounds.width);
+    const y = offset(target.top + target.height / 2 - bounds.top, bounds.height);
+    const nearby = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+    const ease = 'cubic-bezier(.34,0,.21,1)';
+    const flight = layer.animate([
+      {transform:'none', offset:0, easing:ease},
+      {transform:nearby, offset:.28},
+      {transform:nearby, offset:.63, easing:ease},
+      {transform:'none', offset:1},
+    ], {id:'mt-leaf-arrival', delay:135, duration:1910});
+    return () => flight.cancel();
+  }, [growth, paused, zoomed]);
 
   useEffect(() => {
     if (paused) setGrowth(null);
@@ -225,6 +253,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
         if(!event.defaultPrevented && immersive && event.key==='Escape')setImmersive(false);
       }}>
       <div className="mt-meadow">
+      <div ref={sceneLayer} className="mt-scene-layer">
       <div className="mt-valley" aria-hidden="true">
         <i/><i/><i/>
       </div>
@@ -383,6 +412,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           </g>}
         </svg>
       </div>
+      </div>
       {zoomed && <div className="mt-zoom-controls" role="group" aria-label="Canopy zoom">
         <button type="button" aria-label="Zoom out" onClick={e=>camera.adjust(1/1.35,e.currentTarget)}>−</button>
         <button type="button" onClick={()=>{camera.rememberView();exitZoom();}}>Fit tree</button>
@@ -405,7 +435,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
       <div className="mt-growth-actions">
           {growth && <button className="mt-link" onClick={() => setGrowth(null)}>Skip growth</button>}
           {count > 0 && <button ref={zoomButton} type="button" aria-pressed={zoomed} aria-label="Zoom canopy" title={zoomed?'Fit tree':'Zoom canopy'}
-            onClick={() => {camera.rememberView();setOpenedInPlace('');setZoomedTree(zoomed ? undefined : tree.id);}}>
+            onClick={() => {camera.rememberView();setGrowth(null);setOpenedInPlace('');setZoomedTree(zoomed ? undefined : tree.id);}}>
             <TreeIcon name="zoom"/><span>Zoom canopy</span>
           </button>}
           {!immersive && <button type="button" onClick={toggleScenery} aria-label={scenery?'Hide background':'Show background'}>
@@ -416,7 +446,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           </button>}
           {(count>0||immersive) && <button type="button" ref={fullButton} aria-label={immersive?'Exit full screen':'Full screen'}
             title={immersive?'Exit full screen':'Full screen'}
-            onClick={()=>setImmersive(!immersive)}>
+            onClick={()=>{setGrowth(null);setImmersive(!immersive);}}>
             <TreeIcon name={immersive?'shrink':'expand'}/><span>{immersive?'Exit full screen':'Full screen'}</span>
           </button>}
         </div>

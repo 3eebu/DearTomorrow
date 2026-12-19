@@ -7,6 +7,7 @@
 .mt-workspace .mt-primary:hover:not(:disabled){background:#713849}
 .mt-workspace #mt-tree-stage {max-width:none;margin-inline:calc(0px - var(--mt-gutter))}
 .mt-meadow {position:relative;isolation:isolate;overflow:hidden;background:url(/desk/grain.webp),var(--mt-cream);}
+.mt-scene-layer {position:relative;isolation:isolate;transform-origin:0 0}
 .mt-valley {position:absolute;inset:0;z-index:-1;background:url('/memory-tree/valley.webp') center/100% 100% no-repeat;overflow:hidden;}
 .mt-stage[data-scenery=false] .mt-valley {opacity:0}
 .mt-valley i {position:absolute;display:block;width:max(30%,210px);aspect-ratio:3;left:1%;top:8%;background:url('/memory-tree/cloud.webp') center/contain no-repeat;opacity:1}

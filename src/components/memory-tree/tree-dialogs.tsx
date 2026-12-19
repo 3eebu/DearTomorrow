@@ -2,8 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { StationeryDialog } from '@/components/stationery-dialog';
-import { seasons, species, MAX_PHOTOS, type Chapter, type MemoryInput, type Photo, type Settings } from '@/lib/memory-tree';
-import { preparePhoto } from '@/lib/memory-tree-storage';
+import { seasons, species, type Chapter, type MemoryInput, type Settings } from '@/lib/memory-tree';
 
 export function GardenDialog({title,children,close,busy=false}:{title:string;children:ReactNode;close:()=>void;busy?:boolean}) {
   return <StationeryDialog className="mt-dialog" title={title} onClose={close} busy={busy}>
@@ -31,49 +30,6 @@ export function SettingsForm({initial,plant,busy,save}:{initial:Settings;plant:b
 }
 
 export const blankMemory=(date:string):MemoryInput=>({title:'',date,time:'',story:'',location:'',chapterId:'',tags:[],favorite:false,milestone:false,annual:false,photos:[]});
-export function MemoryForm({initial,chapters,busy,save,cloud}:{cloud:boolean;initial:MemoryInput;chapters:Chapter[];busy:boolean;save:(m:MemoryInput)=>void}){
-  const [memory,setMemory]=useState(initial),[tags,setTags]=useState(initial.tags.join(', ')),[loading,setLoading]=useState(false),[error,setError]=useState('');
-  function field<K extends keyof MemoryInput>(key:K,value:MemoryInput[K]){setMemory(m=>({...m,[key]:value}));}
-  async function includePhotos(files:File[]){
-    setError('');setLoading(true);
-    try {
-      const room=MAX_PHOTOS-memory.photos.length;
-      if(files.length>room)throw new Error('Each memory can hold up to four photographs.');
-      const photos:Photo[]=[];
-      for(const file of files)photos.push(await preparePhoto(file));
-      setMemory(m=>({...m,photos:[...m.photos,...photos]}));
-    }catch(error){setError(error instanceof Error?error.message:'Unable to open the photograph.');}
-    finally{setLoading(false);}
-  }
-  return <form className="mt-form" onSubmit={e=>{e.preventDefault();
-    if(!memory.title.trim()){setError('Give this memory a title.');return;}
-    save({...memory,title:memory.title.trim(),tags:[...new Set(tags.split(',').map(t=>t.trim().slice(0,36)).filter(Boolean))].slice(0,12)});
-  }}>
-    <label>Title<input autoFocus required maxLength={140} value={memory.title} onChange={e=>field('title',e.target.value)}/></label>
-    <label>Date<input required type="date" min="1900-01-01" max="2199-12-31" value={memory.date} onChange={e=>field('date',e.target.value)}/></label>
-    <label>Story<textarea rows={5} maxLength={16000} value={memory.story} onChange={e=>field('story',e.target.value)}/></label>
-    <label>Chapter<select value={memory.chapterId} onChange={e=>field('chapterId',e.target.value)}><option value="">Unassigned</option>{chapters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-    <small id="tree-photograph-storage">{cloud ? "Photographs save privately in My Space unless you share this tree." : "Photographs save with this tree in this browser."}</small>
-    <label>Photographs<input aria-describedby="tree-photograph-storage" type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={loading||busy||memory.photos.length>=MAX_PHOTOS}
-      onChange={e=>{const files=Array.from(e.currentTarget.files??[]);e.currentTarget.value='';if(files.length)void includePhotos(files);}}/></label>
-    {loading&&<p role="status">Preparing your photographs…</p>}
-    {memory.photos.length>0&&<div className="mt-photos">{memory.photos.map(p=><figure key={p.id}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={p.data} alt={p.name}/><button type="button" disabled={loading||busy} onClick={()=>field('photos',memory.photos.filter(photo=>photo!==p))}>Remove</button>
-    </figure>)}</div>}
-    <details open={initial.favorite||initial.milestone||initial.annual||Boolean(initial.location||initial.time||initial.tags.length)||undefined}>
-      <summary>More details</summary><div className="mt-fields">
-        <label>Time<input type="time" value={memory.time} onChange={e=>field('time',e.target.value)}/></label>
-        <label>Location<input maxLength={140} value={memory.location} onChange={e=>field('location',e.target.value)}/></label>
-        <label>Tags <small>Separated by commas</small><input maxLength={444} value={tags} onChange={e=>setTags(e.target.value)}/></label>
-        {(['favorite','milestone','annual'] as const).map((key,i)=><label key={key} className="mt-check"><input type="checkbox" checked={memory[key]}
-          onChange={e=>field(key,e.target.checked)}/>{['Favorite','Special milestone','Repeat annually'][i]}</label>)}
-      </div>
-    </details>
-    {error&&<p role="alert">{error}</p>}
-    <button className="mt-primary" disabled={busy||loading} type="submit">{busy?'Saving…':'Save memory'}</button>
-  </form>;
-}
 
 export function ChaptersForm({initial,next,busy,save}:{initial:Chapter[];next:number;busy:boolean;save:(chapters:Chapter[],next:number)=>void}){
   const [chapters,setChapters]=useState(initial),[slot,setSlot]=useState(next);

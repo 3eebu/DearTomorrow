@@ -6,7 +6,8 @@ import type {CloudScope} from '@/lib/accounts/documents';
 import { chronological, displayDay, findMemories, localDay, newTree, nextAnniversary, putMemory, removeChapter, stage, validDay,
   type Chapter, type Grove, type Memory, type MemoryInput, type Photo, type Settings, type Tree, type View } from '@/lib/memory-tree';
 import { downloadTree, importTree, loadGarden, saveGarden, type SavedGrove } from '@/lib/memory-tree-storage';
-import { blankMemory, ChaptersForm, GardenDialog, MemoryForm, SettingsForm } from './tree-dialogs';
+import { blankMemory, ChaptersForm, GardenDialog, SettingsForm } from './tree-dialogs';
+import { MemoryComposer } from './memory-composer';
 import { Calendar, MemoryIndex, MemoryRows, Photos, RelationshipNotes, exampleTree, seedling } from './tree-journal';
 import { TreeStage, type Focus, type LeafOrigin } from './tree-stage';
 import { MemoryScroll } from './memory-scroll';
@@ -240,9 +241,10 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
           setLandscape(false);
           setView('tree');
         }
-        setMode(null);
+        return true;
       }
     }catch(failure){onError(errorMessage(failure));}
+    return false;
   }
   async function saveChapters(chapters:Chapter[],nextBranch:number){
     const changed=tree.chapters.reduce((t,c)=>chapters.some(item=>item.id===c.id)?t:removeChapter(t,c.id),tree);
@@ -396,15 +398,17 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
       chapter={tree.chapters.find(c=>c.id===detailedSelection.chapterId)?.name}>
       {photographs}
     </MemoryScroll>}
-    {mode&&<GardenDialog title={mode==='plant'?'Plant your Memory Tree':mode==='appearance'?'Tree appearance':mode==='chapters'?'Relationship chapters':
-      mode==='delete'?'Delete this memory?':editing?.id?'Edit memory':'Add a memory'} close={()=>setMode(null)} busy={busy}>
+    {mode==='memory'&&editing&&<MemoryComposer initial={editing.input} editing={!!editing.id} cloud={cloud}
+      chapters={tree.chapters} busy={busy} paused={screenTree.settings.paused} error={displayError}
+      save={saveMemory} close={()=>setMode(null)}/>}
+    {mode&&mode!=='memory'&&<GardenDialog title={mode==='plant'?'Plant your Memory Tree':mode==='appearance'?'Tree appearance':mode==='chapters'?'Relationship chapters':
+      'Delete this memory?'} close={()=>setMode(null)} busy={busy}>
       {displayError}
       {mode==='plant'&&<SettingsForm initial={tree.settings} plant busy={busy} save={settings=>void onPlant(settings)}/>}
       {mode==='appearance'&&<SettingsForm initial={{...tree.settings,view}} plant={false} busy={busy} save={async settings=>{
         if(await commit({...tree,settings}))setMode(null);
       }}/>}
       {mode==='chapters'&&<ChaptersForm initial={tree.chapters} next={tree.nextBranch} busy={busy} save={(c,n)=>void saveChapters(c,n)}/>}
-      {mode==='memory'&&editing&&<MemoryForm cloud={cloud} initial={editing.input} chapters={tree.chapters} busy={busy} save={m=>void saveMemory(m)}/>}
       {mode==='delete'&&<><p>“{selection?.title}” and its photographs will be removed from this tree.</p>
         <button disabled={busy} className="mt-primary" onClick={()=>void remove()}>Delete memory</button></>}
     </GardenDialog>}

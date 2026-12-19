@@ -7,6 +7,7 @@ type Props = {
   eyebrow?: ReactNode;
   children: ReactNode;
   onClose: () => void;
+  beforeClose?: () => boolean;
   busy?: boolean;
   dismissOnBackdrop?: boolean;
   closeLabel?: string;
@@ -14,7 +15,7 @@ type Props = {
   size?: 'small' | 'standard' | 'wide';
 };
 
-export function StationeryDialog({ title, eyebrow, children, onClose, busy = false,
+export function StationeryDialog({ title, eyebrow, children, onClose, beforeClose, busy = false,
   dismissOnBackdrop = false, closeLabel = 'Close dialog', className, size = 'standard' }: Props) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,6 +53,7 @@ export function StationeryDialog({ title, eyebrow, children, onClose, busy = fal
   function dismiss() {
     const element = dialog.current;
     if (busy || !element || element.dataset.closing) return;
+    if (beforeClose && !beforeClose()) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onClose();
       return;

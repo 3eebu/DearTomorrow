@@ -50,7 +50,8 @@ async function run() {
   const browser=await chromium.launch({ executablePath:process.env.MEMORY_TREE_CHROMIUM, args:['--disable-webgl'] });
   const errors=[];
   async function session(options={}) {
-    const page=await browser.newPage({ viewport:{width:1440,height:1030}, ...options });
+    const context=await browser.newContext({viewport:{width:1440,height:1030}, ...options});
+    const page=await context.newPage();
     page.setDefaultTimeout(9000);
     page.on('pageerror',error=>errors.push(error.message));
     assert.equal((await page.goto(base+'/memory-tree')).status(),200);
@@ -86,22 +87,28 @@ async function run() {
       await dialogue.getByLabel('Title',{exact:true}).fill(title);
       await dialogue.getByLabel('Date',{exact:true}).fill(date);
       await dialogue.getByLabel('Story',{exact:true}).fill('A small moment worth keeping.');
+      await btn(dialogue,'More details').click();
       await dialogue.getByLabel(/^Chapter/).selectOption('branch-0');
       if(photo){
-        await dialogue.locator('summary').click();
+        await dialogue.getByLabel('Location',{exact:true}).fill('Our garden');
+        await dialogue.getByLabel('Tags',{exact:true}).fill('tea, sunny, tea');
         await dialogue.getByLabel('Special milestone').check();
         await dialogue.getByLabel('Repeat annually').check();
         await dialogue.getByLabel('Photographs').setInputFiles(path.join(__dirname,'fixtures','book-photo.png'));
         await dialogue.locator('img').waitFor();
       }
-      await btn(dialogue,'Save memory').click();
+      await btn(dialogue,'Grow a leaf').click();
+      await dialogue.waitFor({state:'hidden'});
       await detail(page).filter({hasText:title}).waitFor();
     }
     await add('Leap day picnic','2020-02-29',true);
     await leafAt(page,0).locator('[data-growing=true]').waitFor();
     assert.ok(await leafAt(page,0).locator('[data-growing=true]').evaluate(el=>
       el.getAnimations().some(a=>a.animationName==='mt-open-blade')));
+    const arrival=()=>page.locator('.mt-scene-layer').evaluate(el=>el.getAnimations().some(a=>a.id==='mt-leaf-arrival'));
+    assert.ok(await arrival());
     await btn(page,'Skip growth').click();
+    assert.equal(await arrival(),false);
     assert.equal(await leaves(page).count(),1);
     await shot(page,'first-leaf','.mt-stage');
     await add('Another cup of tea','2020-02-29');
@@ -154,10 +161,13 @@ async function run() {
 
     await btn(page,'Edit').click();
     await dialogue.getByLabel('Title',{exact:true}).fill('Renamed picnic');
-    await btn(dialogue,'Save memory').click();
+    await btn(dialogue,'Save changes').click();
+    await dialogue.waitFor({state:'hidden'});
+    assert.equal(await arrival(),false);
     await detail(page).filter({hasText:'Renamed picnic'}).waitFor();
     await btn(page,'Duplicate').click();
-    await btn(dialogue,'Save memory').click();
+    await btn(dialogue,'Grow a leaf').click();
+    await dialogue.waitFor({state:'hidden'});
     await detail(page).filter({hasText:'Renamed picnic (copy)'}).waitFor();
     await btn(page,'Skip growth').click();
     await btn(page,'Delete').click();
@@ -191,6 +201,7 @@ async function run() {
     const backup=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
     assert.equal(backup.memories.length,2);
     assert.equal(backup.memories.find(m=>m.title==='Renamed picnic').photos.length,1);
+    assert.deepEqual(backup.memories.find(m=>m.title==='Renamed picnic').tags,['tea','sunny']);
     assert.equal(backup.settings.species,'cherry');
     assert.equal(backup.settings.season,'winter');
     assert.equal(backup.settings.paused,true);
@@ -308,7 +319,7 @@ async function run() {
       assert.ok(await leafAt(device,3).evaluate(el=>el===document.activeElement));
       await btn(device,'Calendar').click();
       assert.equal(await device.evaluate(()=>document.documentElement.scrollWidth),width);
-      await device.close();
+      await device.context().close();
     }
     console.log('Tablet, 390 and 320 px phone layouts, touch selection, and reduced motion verified without WebGL.');
 
@@ -317,7 +328,7 @@ async function run() {
     for(const count of [1,4,5,14,15,20,29,32,100,120,121,500,1000,1501,2400]) {
       // Importing creates a new tree, and each guest garden holds eight.
       if(count===100) {
-        await profile.close();
+        await profile.context().close();
         profile=await freshGarden();
       }
       const start=performance.now();
@@ -399,11 +410,33 @@ async function run() {
         await pane.press('Escape');
         assert.equal(await zoom.getAttribute('aria-pressed'),'false');
         assert.equal(await zoom.evaluate(el=>document.activeElement===el),true);
+        // Failed saves must preserve the entry and must not play a growth cue.
+        await btn(profile,'Add a memory').click();
+        const fullJournal=profile.locator('dialog.mt-composer');
+        await fullJournal.getByLabel('Title',{exact:true}).fill('One more');
+        await fullJournal.getByLabel('Story',{exact:true}).fill('Keep my words.');
+        await btn(fullJournal,'Grow a leaf').click();
+        await fullJournal.getByRole('alert').filter({hasText:'memory limit'}).waitFor();
+        assert.equal(await fullJournal.getByLabel('Story',{exact:true}).inputValue(),'Keep my words.');
+        assert.equal(await leaves(profile).count(),2400);
+        await btn(fullJournal,'Close dialog').click();
+        await btn(profile,'Discard changes').click();
       }
     }
-    await profile.close();
+    await profile.context().close();
     const phone=await session({viewport:{width:320,height:760},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
     await importBackup(phone,backup);
+    await btn(phone,'Add a memory').tap();
+    const journal=phone.locator('dialog.mt-composer');
+    await journal.getByLabel('Title',{exact:true}).fill('A day out');
+    await journal.getByLabel('Story',{exact:true}).fill('The sun came out.');
+    await phone.keyboard.press('Escape');
+    await btn(phone,'Keep writing').tap();
+    assert.equal(await journal.getByLabel('Story',{exact:true}).inputValue(),'The sun came out.');
+    await btn(journal,'Close dialog').tap();
+    await btn(phone,'Discard changes').tap();
+    await journal.waitFor({state:'hidden'});
+    assert.equal(await leaves(phone).count(),2);
     const nav=phone.getByRole('navigation',{name:'Memory Tree views'});
     const tops=await nav.getByRole('button').evaluateAll(buttons=>buttons.map(el=>el.getBoundingClientRect().top));
     assert.equal(new Set(tops).size,1);
@@ -416,7 +449,21 @@ async function run() {
     await btn(mobileReader,'Duplicate').waitFor();
     await btn(mobileReader,'Edit memory').tap();
     assert.equal(await phone.getByRole('dialog').getByLabel('Title',{exact:true}).inputValue(),'Renamed picnic');
-    await phone.close();
+    await btn(journal,'More details').tap();
+    assert.equal(await journal.getByLabel('Location',{exact:true}).inputValue(),'Our garden');
+    await btn(journal,'Remove photograph 1').tap();
+    await btn(journal,'Close dialog').tap();
+    await btn(phone,'Discard changes').tap();
+    await btn(phone,'Calendar').tap();
+    await btn(phone,'Add on this date').tap();
+    assert.equal(await journal.getByLabel('Date',{exact:true}).inputValue(),'2020-02-29');
+    await journal.getByLabel('Title',{exact:true}).fill('An afternoon in the sun');
+    await btn(journal,'Grow a leaf').tap();
+    await journal.waitFor({state:'hidden'});
+    assert.equal(await leaves(phone).count(),3);
+    assert.equal(await phone.locator('.mt-scene-layer').evaluate(el=>el.getAnimations({subtree:true}).length),0);
+    console.log('Journal, unsaved changes, failed saves, calendar date and reduced-motion growth verified.');
+    await phone.context().close();
     const long=await freshGarden();
     const entry=sample(1);
     Object.assign(entry.memories[0],{story:'We watched the swallows. '.repeat(600)+'The end.',time:'13:54',location:'Our garden',tags:['home']});
@@ -429,7 +476,23 @@ async function run() {
     assert.ok(await story.evaluate(el=>el.scrollHeight>el.clientHeight));
     await long.mouse.click(15,250);
     await story.waitFor({state:'hidden'});
-    await long.close();
+    // A change from a second tab must leave this draft open and recoverable.
+    const other=await long.context().newPage();
+    await other.goto(base+'/memory-tree');
+    await btn(other,'Add a memory').click();
+    const unfinished=other.locator('dialog.mt-composer');
+    await unfinished.getByLabel('Title',{exact:true}).fill('An unfinished entry');
+    await unfinished.getByLabel('Story',{exact:true}).fill('The last train home.');
+    await btn(long,'Timeline').click();
+    await long.locator('.mt-toolbar .mt-primary:enabled').waitFor();
+    await btn(unfinished,'Grow a leaf').click();
+    await unfinished.getByRole('alert').filter({hasText:'Another tab saved'}).waitFor();
+    assert.equal(await unfinished.getByLabel('Story',{exact:true}).inputValue(),'The last train home.');
+    const exportDraft=other.waitForEvent('download');
+    await btn(unfinished,'Export draft').click();
+    const recovered=JSON.parse(await fs.readFile(await (await exportDraft).path(),'utf8'));
+    assert.equal(recovered.memories.at(-1).story,'The last train home.');
+    await long.context().close();
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();
