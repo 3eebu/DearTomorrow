@@ -271,11 +271,39 @@ html:has(.mt-stage[data-immersive=true]),html:has(.mt-photo[open]) {overflow:hid
 .mt-workspace .mt-timeline-memory .mt-link:hover {text-decoration:underline}
 .mt-workspace .mt-timeline-memory :is(time,small) {line-height:1.6}
 .mt-timeline-entry .mt-story {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:1.03rem/1.48 var(--mt-reading);margin-top:.5rem}
-.mt-workspace .mt-calendar-nav {gap:.4rem}
-.mt-workspace .mt-calendar-nav label {font-size:.8rem}
-.mt-workspace .mt-calendar-nav button,.mt-workspace .mt-calendar-nav select {border-radius:22px;padding:.45rem;font-size:.86rem}
-.mt-workspace .mt-days button {border:0;border-radius:8px;background:transparent}
-.mt-workspace .mt-days button:is([aria-pressed=true],:hover) {background:var(--mt-tint)}
+.mt-workspace .mt-journal[data-view=calendar] {grid-template-columns:minmax(0,1fr);max-width:44rem}
+.mt-calendar {background:#fffcf3;border:1px solid var(--mt-rule);padding:clamp(.25rem,2vw,1.5rem);box-shadow:0 4px 12px #5736120b}
+.mt-workspace .mt-calendar-nav {justify-content:center;gap:.25rem;flex-wrap:nowrap;position:relative;padding-block:.6rem}
+.mt-twig {position:absolute;width:17%;left:0;pointer-events:none}
+.mt-twig:last-child {left:auto;right:0;transform:scaleX(-1) rotate(-6deg)}
+.mt-workspace .mt-calendar-nav button,.mt-workspace .mt-calendar-nav select {
+  width:auto;border:0;background:none;color:var(--mt-plum);padding:.15rem;cursor:pointer;
+}
+.mt-workspace .mt-calendar-nav select {font:clamp(1rem,4vw,1.55rem) 'Segoe Print','Bradley Hand',cursive;text-align:center}
+.mt-workspace .mt-calendar-nav option {font:1rem var(--mt-reading)}
+.mt-calendar .mt-days {touch-action:pan-y pinch-zoom;gap:0;border-block:1px solid var(--mt-rule);padding-block:.5rem}
+.mt-calendar .mt-days>span {font:italic 1rem var(--mt-reading);color:var(--mt-plum);padding:.4rem 0}
+.mt-workspace .mt-days button {
+  border:0;border-radius:4px;background:transparent;box-shadow:none;text-decoration:none;
+  font:1.12rem var(--mt-reading);min-height:clamp(49px,10vw,62px);padding:0;
+}
+.mt-workspace .mt-days button[aria-pressed=true] {background:var(--mt-tint);color:var(--mt-plum);font-weight:bold}
+.mt-days button[aria-current=date]>span:first-child {position:relative}
+.mt-days button[aria-current=date]>span:first-child::after {
+  content:'';position:absolute;width:1.7rem;height:1.38rem;border:1.5px solid #9e4f49;
+  border-radius:54% 45% 51% 42%;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);
+}
+.mt-calendar .mt-day-marks {height:17px;display:flex;align-items:center;letter-spacing:0;font:12px var(--mt-reading)}
+.mt-day-marks svg {flex-shrink:1;min-width:0}
+.mt-calendar-key,.mt-calendar-key span {display:flex;align-items:center;gap:.3rem}
+.mt-calendar-key {gap:1rem;padding:0 .35rem;color:var(--mt-muted);font-size:.82rem;margin-top:.4rem}
+.mt-workspace .mt-calendar-key button {margin-left:auto;font-size:inherit;padding:.2rem}
+@media(max-width:640px){
+  .mt-calendar-nav .mt-twig {display:none}
+  .mt-calendar-key {font-size:.76rem;gap:.55rem}
+  .mt-workspace .mt-calendar-nav select {font-size:clamp(.9rem,4vw,1.3rem)}
+  .mt-workspace .mt-calendar-nav button {min-width:38px}
+}
 .mt-workspace .mt-section-title h2 {font:1.3rem var(--mt-reading)}
 .mt-workspace .mt-notes {max-width:72rem;border-color:var(--mt-rule)}
 .mt-workspace .mt-notes dl {font-size:.9rem;line-height:1.6;overflow-wrap:anywhere}
@@ -301,10 +329,7 @@ html:has(.mt-stage[data-immersive=true]),html:has(.mt-photo[open]) {overflow:hid
   .mt-workspace .mt-index-title h2 {font-size:1.5rem}
   .mt-workspace .mt-index-title .mt-link {font-size:.72rem}
   .mt-workspace .mt-index-title .mt-link svg {display:none}
-  .mt-workspace .mt-calendar-nav label {font-size:0;gap:0}
-  .mt-workspace .mt-calendar-nav {justify-content:space-between;gap:.2rem}
   .mt-workspace .mt-filters button svg {display:none}
-  .mt-workspace .mt-calendar-nav button:last-child {display:block;margin:auto}
 }
 @media(max-height:510px) and (min-width:851px){
   .mt-workspace .mt-keepsake {top:5rem;max-height:calc(100svh - 6rem)}

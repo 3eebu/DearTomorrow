@@ -174,7 +174,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   }
   function readResult(memory:Memory,opener:HTMLButtonElement){
     choose(memory,false,view==='calendar'?day:memory.date);
-    if(view==='timeline'||matchMedia('(max-width:850px)').matches){
+    if(view!=='tree'||matchMedia('(max-width:850px)').matches){
       read(memory,{opener});
     }else{
       const page=detail.current;
@@ -211,9 +211,9 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     setView(v);
     if(editable&&planted&&!busy)void commit({...tree,settings:{...tree.settings,view:v}});
   }
-  function open(m?:Memory,duplicate=false){
+  function open(m?:Memory,duplicate=false,date=day){
     if(!planted){setMode('plant');return;}
-    setEditing({id:duplicate?undefined:m?.id,input:m?{...m,title:duplicate?(m.title+' (copy)').slice(0,140):m.title}:blankMemory(view==='calendar'&&validDay(day)?day:today)});
+    setEditing({id:duplicate?undefined:m?.id,input:m?{...m,title:duplicate?(m.title+' (copy)').slice(0,140):m.title}:blankMemory(view==='calendar'&&validDay(date)?date:today)});
     setMode('memory');onError('');
   }
   async function saveMemory(input:MemoryInput){
@@ -249,6 +249,17 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   }
   const screenTree=demo||!editable||!planted?{...tree,settings:{...tree.settings,paused:demoPaused}}:tree;
   const calendarMemories=view==='calendar'?inDay(day):[];
+  const dailyList=useRef<HTMLDivElement>(null);
+  function visitDate(date:string,opener:HTMLButtonElement){
+    selectDate(date);
+    const memories=inDay(date);
+    if(memories.length===1)read(memories[0],{opener});
+    else if(!memories.length&&editable&&planted&&!busy)open(undefined,false,date);
+    else if(memories.length)requestAnimationFrame(()=>{
+      dailyList.current?.focus({preventScroll:true});
+      dailyList.current?.scrollIntoView({block:'nearest'});
+    });
+  }
   function findLeaf(memory:Memory){
     setReader(null);
     if(leafMatches&&!leafMatches.has(memory.id))resetSearch();
@@ -324,10 +335,9 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     <div className="mt-journal" data-view={view} hidden={landscape||(view==='tree'&&!ordered.length)}>
       <section className="mt-index" aria-label={view==='calendar'?'Calendar and day memories':'Browse memories'}>
         {view==='calendar'?<>
-          <h2>Calendar</h2>
-          <Calendar tree={tree} today={today} day={day} month={month} selectDay={selectDate} selectMonth={m=>selectDate(m+'-01')}/>
-          <div className="mt-section-title"><h2>{displayDay(day)}</h2>
-            {editable&&planted&&<button className="mt-link" onClick={()=>open()}>Add on this date</button>}</div>
+          <Calendar tree={tree} today={today} day={day} month={month} visitDate={visitDate} selectDay={selectDate} selectMonth={m=>selectDate(m+'-01')}/>
+          <div className="mt-section-title" ref={dailyList} tabIndex={-1}><h2>{displayDay(day)}</h2>
+            {editable&&planted&&<button disabled={busy} className="mt-link" onClick={()=>open()}>Add on this date</button>}</div>
           {calendarMemories.length?<MemoryRows memories={calendarMemories} selected={activeId} choose={readResult}/>:<p>No memories on this date.</p>}
         </>:<>
           <div className="mt-index-title"><h2>{view==='timeline'?'Your timeline':'Find a memory'}</h2>
@@ -350,7 +360,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
             selected={activeId} view={view} choose={readResult} selectPage={m=>choose(m)} jump={m=>choose(m,true)}/></>:<p>Saved memories will appear here.</p>}
         </>}
       </section>
-      {view!=='timeline'&&selection&&<article className="mt-keepsake" ref={detail} aria-labelledby="mt-selected-title">
+      {view==='tree'&&selection&&<article className="mt-keepsake" ref={detail} aria-labelledby="mt-selected-title">
         <div className="mt-keepsake-meta">
           <time dateTime={selection.date+(selection.time?'T'+selection.time:'')}>{displayDay(selection.date)}</time>
           {selection.favorite&&<span aria-label="Favorite"><TreeIcon name="heart" size={16}/></span>}{selection.milestone&&<span>✦ Milestone</span>}

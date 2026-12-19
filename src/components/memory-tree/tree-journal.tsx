@@ -72,7 +72,38 @@ export function MemoryRows({memories,selected,choose}:{memories:Memory[];selecte
   </button></li>)}</ul>;
 }
 
-export function Calendar({tree,today,month,day,selectMonth,selectDay}:{tree:Tree;today:string;month:string;day:string;selectMonth:(s:string)=>void;selectDay:(s:string)=>void}){
+function CalendarMark({flower=false}:{flower?:boolean}){
+  return <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17">
+    {flower?<g fill="#ab5460">
+      {[0,72,144,216,288].map(angle=><ellipse key={angle} cx="10" cy="5" rx="3.3" ry="4.5" transform={`rotate(${angle} 10 10)`}/>)}
+      <circle cx="10" cy="10" r="2.7" fill="#eac079"/>
+    </g>:<>
+      <path fill="#6b773e" d="M4 16Q1 5 18 2Q18 17 4 16"/>
+      <path stroke="#f3db9e" fill="none" d="M4 16L15 5M9 11L9 7M10 10L14 10"/>
+    </>}
+  </svg>;
+}
+
+function CalendarTwig({month}:{month:number}){
+  const season=Math.floor(month%12/3);
+  const palette=[['#566956','#859380'],['#89924c','#acb669'],['#576b36','#899944'],['#b3592f','#d69239']][season];
+  return <svg aria-hidden="true" className="mt-twig" viewBox="0 0 122 78" fill="none">
+    <path d="M4 70Q23 34 105 19M29 46Q42 32 41 15M65 30L79 37" stroke="#865f44" strokeWidth="1.6"/>
+    {[[13,57,-74],[22,49,14],[37,35,-112],[42,23,-54],[52,34,30],[63,30,-69],[75,35,10],[88,23,16],[96,21,-26]].map(([x,y,a],i)=>
+      <g key={i} transform={`translate(${x} ${y}) rotate(${a})`}>
+        <path d="M0 0Q6 -10 23 0Q9 10 0 0" fill={palette[i%2]}/>
+        <path d="M0 0L17 0" stroke="#f1daa7" strokeWidth=".8"/>
+      </g>)}
+    {season===1?<g transform="translate(31 3) scale(1.2)"><CalendarMark flower/></g>:
+      <g fill={['#97393f','','#b28033','#843948'][season]}><circle cx="41" cy="15" r="4"/><circle cx="32" cy="19" r="3"/></g>}
+  </svg>;
+}
+
+export function Calendar({tree,today,month,day,selectMonth,selectDay,visitDate}:{
+  tree:Tree;today:string;month:string;day:string;selectMonth:(s:string)=>void;selectDay:(s:string)=>void;
+  visitDate:(date:string,opener:HTMLButtonElement)=>void;
+}){
+  const touch=useRef<{x:number;y:number}|null>(null);
   const [year,number]=month.split('-').map(Number);
   const count=daysInMonth(year,number),start=new Date(year,number-1,1,12).getDay();
   const entries=useMemo(()=>{
@@ -87,31 +118,48 @@ export function Calendar({tree,today,month,day,selectMonth,selectDay}:{tree:Tree
     }
     return days;
   },[tree.memories,year,month]);
-  const colors=new Map(tree.chapters.map(c=>[c.id,c.color]));
-  function shift(delta:number){selectMonth(localDay(new Date(year,number-1+delta,1,12)).slice(0,7));}
+  function shift(delta:number){
+    const next=localDay(new Date(year,number-1+delta,1,12)).slice(0,7);
+    if(next>='1900-01'&&next<='2199-12')selectMonth(next);
+  }
   return <section className="mt-calendar" aria-label="Memory calendar">
     <div className="mt-calendar-nav">
-      <button aria-label="Previous month" onClick={()=>shift(-1)} disabled={month==='1900-01'}>←</button>
-      <label>Month <select value={number} onChange={e=>selectMonth(year+'-'+e.target.value.padStart(2,'0'))}>
+      <CalendarTwig month={number}/>
+      <button aria-label="Previous month" onClick={()=>shift(-1)} disabled={month==='1900-01'}><TreeIcon name="previous"/></button>
+      <select aria-label="Month" value={number} onChange={e=>selectMonth(year+'-'+e.target.value.padStart(2,'0'))}>
         {Array.from({length:12},(_,i)=><option value={i+1} key={i}>{new Date(2020,i,10,12).toLocaleDateString('en-US',{month:'long'})}</option>)}
-      </select></label>
-      <label>Year <select value={year} onChange={e=>selectMonth(e.target.value+month.slice(4))}>
+      </select>
+      <select aria-label="Year" value={year} onChange={e=>selectMonth(e.target.value+month.slice(4))}>
         {Array.from({length:300},(_,i)=><option key={i}>{1900+i}</option>)}
-      </select></label>
-      <button aria-label="Next month" onClick={()=>shift(1)} disabled={month==='2199-12'}>→</button>
-      <button onClick={()=>selectDay(today)}>Today</button>
+      </select>
+      <button aria-label="Next month" onClick={()=>shift(1)} disabled={month==='2199-12'}><TreeIcon name="next"/></button>
+      <CalendarTwig month={number}/>
     </div>
-    <div className="mt-days">
+    <div className="mt-days" onTouchStart={e=>{
+      const point=e.touches[0];
+      touch.current=e.touches.length===1?{x:point.clientX,y:point.clientY}:null;
+    }} onTouchCancel={()=>{touch.current=null;}} onTouchEnd={e=>{
+      const from=touch.current;
+      touch.current=null;
+      if(!from)return;
+      const point=e.changedTouches[0],dx=point.clientX-from.x;
+      if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(point.clientY-from.y)*1.6)shift(dx<0?1:-1);
+    }}>
       {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(name=><span key={name}>{name}</span>)}
       {Array.from({length:start},(_,i)=><div key={'pad'+i}/>)}
       {Array.from({length:count},(_,i)=>{
         const date=month+'-'+String(i+1).padStart(2,'0'),memories=entries.get(date)??[];
         return <button key={date} type="button" aria-pressed={date===day} aria-current={date===today?'date':undefined}
           aria-label={displayDay(date)+(memories.length?', '+memories.length+' '+(memories.length===1?'memory':'memories'):'')}
-          onClick={()=>selectDay(date)}><span>{i+1}</span><span className="mt-day-marks" aria-hidden="true">
-          {memories.slice(0,3).map(m=><i key={m.id} style={{color:colors.get(m.chapterId)??'#76565f'}}>{m.milestone?'✦':'●'}</i>)}
+          onClick={e=>visitDate(date,e.currentTarget)}><span>{i+1}</span><span className="mt-day-marks" aria-hidden="true">
+          {!!memories.length&&<CalendarMark flower={memories.some(m=>m.milestone)}/>}
+          {memories.length>1&&<small>{memories.length}</small>}
         </span></button>;
       })}
+    </div>
+    <div className="mt-calendar-key">
+      <span><CalendarMark/>Memory</span><span><CalendarMark flower/>Milestone</span>
+      <button className="mt-link" onClick={()=>selectDay(today)}>Today</button>
     </div>
   </section>;
 }

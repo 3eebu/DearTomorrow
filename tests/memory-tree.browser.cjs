@@ -165,8 +165,7 @@ async function run() {
     await btn(page,'Calendar').click();
     assert.equal(await btn(page,'February 29, 2020, 2 memories').getAttribute('aria-pressed'),'true');
     await page.getByRole('region',{name:'Calendar and day memories'}).getByRole('button',{name:/Another cup of tea/}).click();
-    const keepsake=page.locator('.mt-keepsake');
-    await btn(keepsake,'Find this leaf ↗').click();
+    await btn(dialogue,'Find this leaf ↗').click();
     await painting(page).waitFor();
     assert.equal(await leafAt(page,1).getAttribute('aria-pressed'),'true');
     assert.equal(await leafAt(page,1).evaluate(el=>el===document.activeElement),true);
@@ -180,7 +179,17 @@ async function run() {
     await btn(page,'Calendar').click();
     await page.locator('.mt-calendar').getByLabel('Year').selectOption('2026');
     await btn(page,'February 28, 2026, 1 memory').click();
-    assert.equal(await detail(page).textContent(),'Leap day picnic');
+    assert.equal(await dialogue.locator('h2').textContent(),'Leap day picnic');
+    await page.keyboard.press('Escape');
+    await dialogue.waitFor({state:'hidden'});
+    await btn(page,'February 27, 2026').press('Enter');
+    assert.equal(await dialogue.getByLabel('Date',{exact:true}).inputValue(),'2026-02-27');
+    await page.keyboard.press('Escape');
+    await dialogue.waitFor({state:'hidden'});
+    await btn(page,'February 28, 2026, 1 memory').click();
+    await dialogue.waitFor();
+    await page.keyboard.press('Escape');
+    await dialogue.waitFor({state:'hidden'});
     await btn(page,'Timeline').click();
     const timelineEntry=page.locator('.mt-timeline-entry').first();
     await timelineEntry.click();
