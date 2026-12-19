@@ -6,6 +6,7 @@ import { activeSeason, displayDay, stage, type Tree } from '@/lib/memory-tree';
 import { cherryModel } from './cherry';
 import { Canopy, Crown } from './canopy';
 import { useCanopyZoom } from './use-canopy-zoom';
+import { TreeIcon } from './tree-icons';
 
 export type LeafOrigin = { x:number; y:number; size:number; angle:number; palette:number; opener:SVGElement };
 export type Focus = { id: string; grow?: boolean; reveal?: boolean };
@@ -41,7 +42,7 @@ type Props = {
   matches: ReadonlySet<string> | null;
   planted: boolean;
   onChoose: (id: string, origin:LeafOrigin) => void;
-  onRead: () => void;
+  onRead: (button:HTMLButtonElement) => void;
   onPause: () => void;
 };
 
@@ -63,6 +64,9 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   const frame = useRef<HTMLDivElement>(null);
   const specimen = useRef<HTMLDivElement>(null);
   const zoomButton = useRef<HTMLButtonElement>(null);
+  const fullButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const [immersive,setImmersive] = useState(false);
   const [openedInPlace,setOpenedInPlace] = useState('');
   const leafNodes = useRef(new Map<string, SVGElement>());
   const [visible, setVisible] = useState(false);
@@ -104,6 +108,35 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   const woodTransform = 'translate(' + gardenMiddle + ' ' + gardenBaseline + ') scale(' + model.size +
     ') translate(' + -gardenMiddle + ' ' + -gardenBaseline + ')';
   const wash = (suffix: string) => 'url(#' + id + suffix + ')';
+
+  // Keep the original tree mounted, including its zoom, pan and leaf focus.
+  // Native memory dialogs can still open above the expanded scene.
+  useLayoutEffect(()=>{
+    const scene=frame.current;
+    if(!immersive){
+      if(restoreFocus.current)fullButton.current?.focus({preventScroll:true});
+      restoreFocus.current=false;
+      return;
+    }
+    if(!scene)return;
+    restoreFocus.current=true;
+    const restore:HTMLElement[]=[];
+    let child:HTMLElement=scene;
+    while(child.parentElement){
+      for(const sibling of child.parentElement.children){
+        if(sibling!==child && sibling instanceof HTMLElement && !sibling.inert && !sibling.matches('dialog,script,style,link')){
+          sibling.inert=true;
+          restore.push(sibling);
+        }
+      }
+      child=child.parentElement;
+      if(child===document.body)break;
+    }
+    fullButton.current?.focus({preventScroll:true});
+    return ()=>{
+      for(const sibling of restore)sibling.inert=false;
+    };
+  },[immersive]);
 
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)');
@@ -184,7 +217,13 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   }
 
   return (
-    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)} onKeyDown={camera.onKeyDown}>
+    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)}
+      data-immersive={immersive} data-reveal={focus?.reveal} role={immersive?'dialog':undefined} aria-modal={immersive||undefined}
+      aria-label={immersive?'Full screen Memory Tree':undefined}
+      onKeyDown={event=>{
+        camera.onKeyDown(event);
+        if(!event.defaultPrevented && immersive && event.key==='Escape')setImmersive(false);
+      }}>
       <div className="mt-meadow">
       <div className="mt-valley" aria-hidden="true">
         <i/><i/><i/>
@@ -354,25 +393,34 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
         <p>Add your first memory to grow a leaf.</p>
       </div>}
       </div>
-      {count > 0 && (
+      <div className="mt-scene-bar">
+      {count > 0 && !immersive && (
         <div className="mt-stage-caption">
           <p>{cherry ? banyanStage(count) : stage(count)} <span aria-hidden="true">·</span> {speciesNames[species]}</p>
-          {selectedMemory && <button className="mt-selected-leaf" onClick={onRead}>
-            <span>{selectedMemory.title}</span><span aria-hidden="true">↗</span>
-          </button>}
+          {selectedMemory && focus ? <button className="mt-selected-leaf" onClick={event=>onRead(event.currentTarget)}>
+            <span>{selectedMemory.title}</span><TreeIcon name="expand" size={15}/>
+          </button> : <span>{zoomed?'Drag to explore. Choose a leaf to read.':'Choose a leaf to read a memory.'}</span>}
         </div>
       )}
       <div className="mt-growth-actions">
-          <button type="button" className="mt-link" onClick={toggleScenery}>
-            {scenery ? 'Hide background' : 'Show background'}
-          </button>
-          {count > 0 && <button ref={zoomButton} type="button" className="mt-link" aria-pressed={zoomed}
-            onClick={() => {camera.rememberView();setOpenedInPlace('');setZoomedTree(zoomed ? undefined : tree.id);}}>Zoom canopy</button>}
           {growth && <button className="mt-link" onClick={() => setGrowth(null)}>Skip growth</button>}
-          {!reduced && <button className="mt-link" onClick={onPause}>
-            {settings.paused ? 'Resume motion' : 'Pause motion'}
+          {count > 0 && <button ref={zoomButton} type="button" aria-pressed={zoomed} aria-label="Zoom canopy" title={zoomed?'Fit tree':'Zoom canopy'}
+            onClick={() => {camera.rememberView();setOpenedInPlace('');setZoomedTree(zoomed ? undefined : tree.id);}}>
+            <TreeIcon name="zoom"/><span>Zoom canopy</span>
+          </button>}
+          {!immersive && <button type="button" onClick={toggleScenery} aria-label={scenery?'Hide background':'Show background'}>
+            <TreeIcon name="landscape"/><span>{scenery ? 'Hide background' : 'Show background'}</span>
+          </button>}
+          {!immersive && !reduced && <button onClick={onPause} aria-label={settings.paused?'Resume motion':'Pause motion'}>
+            <TreeIcon name={settings.paused?'play':'pause'}/><span>{settings.paused ? 'Resume motion' : 'Pause motion'}</span>
+          </button>}
+          {(count>0||immersive) && <button type="button" ref={fullButton} aria-label={immersive?'Exit full screen':'Full screen'}
+            title={immersive?'Exit full screen':'Full screen'}
+            onClick={()=>setImmersive(!immersive)}>
+            <TreeIcon name={immersive?'shrink':'expand'}/><span>{immersive?'Exit full screen':'Full screen'}</span>
           </button>}
         </div>
+      </div>
     </div>
   );
 }

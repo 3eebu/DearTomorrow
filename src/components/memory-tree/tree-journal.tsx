@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { TreeIcon } from './tree-icons';
 import { MAX_MEMORIES, dayNumber, daysInMonth, displayDay, initialSettings, localDay, newTree, nextAnniversary,
   type Chapter, type Memory, type Tree } from '@/lib/memory-tree';
 
@@ -54,10 +55,20 @@ export function exampleTree(count:number):Tree {
   return {...sampleTree,nextLeaf:size,memories};
 }
 
-export function MemoryRows({memories,selected,choose}:{memories:Memory[];selected:string;choose:(m:Memory)=>void}){
-  return <ul className="mt-rows">{memories.map(m=><li key={m.id}><button onClick={()=>choose(m)}
+type ReadResult=(memory:Memory,button:HTMLButtonElement)=>void;
+const monthName=new Intl.DateTimeFormat('en-US',{month:'short'});
+
+export function MemoryRows({memories,selected,choose}:{memories:Memory[];selected:string;choose:ReadResult}){
+  return <ul className="mt-rows">{memories.map(m=><li key={m.id}><button onClick={e=>choose(m,e.currentTarget)}
     aria-current={m.id===selected?'true':undefined}>
-    <time dateTime={m.date}>{displayDay(m.date)}</time><span>{m.title}{m.milestone&&<small aria-label="Milestone"> ✦</small>}</span><span aria-hidden="true">↗</span>
+    <time dateTime={m.date} aria-label={displayDay(m.date)}>{monthName.format(new Date(m.date+'T12:00:00'))} {Number(m.date.slice(-2))}
+      <small>{m.date.slice(0,4)}</small></time>
+    <span>{m.title}</span>
+    <span className="mt-marks">
+      {m.favorite&&<span aria-label="Favorite"><TreeIcon name="heart" size={14}/></span>}
+      {m.milestone&&<span aria-label="Milestone"><TreeIcon name="star" size={14}/></span>}
+    </span>
+    <TreeIcon name="next" size={14}/>
   </button></li>)}</ul>;
 }
 
@@ -105,40 +116,90 @@ export function Calendar({tree,today,month,day,selectMonth,selectDay}:{tree:Tree
   </section>;
 }
 
-const batch=18;
-export function MemoryIndex({items,chapters,selected,view,choose,jump}:{items:Memory[];chapters:Chapter[];selected:string;view:'tree'|'timeline';choose:(m:Memory)=>void;jump:(m:Memory)=>void}){
-  const [page,setPage]=useState(0);
-  const last=Math.max(0,Math.ceil(items.length/batch)-1),index=Math.min(page,last);
+const batch=8;
+export function MemoryIndex({items,chapters,selected,view,choose,selectPage,jump}:{
+  items:Memory[];chapters:Chapter[];selected:string;view:'tree'|'timeline';
+  choose:ReadResult;selectPage:(m:Memory)=>void;jump:(m:Memory)=>void;
+}){
+  const list=useRef<HTMLDivElement>(null);
+  function goTo(next:number){
+    selectPage(items[next*batch]);
+    list.current?.scrollIntoView({block:'start'});
+    list.current?.focus({preventScroll:true});
+  }
+  // A leaf, a search result and the previous/next controls all point to the same page.
+  const last=Math.ceil(items.length/batch)-1;
+  const index=Math.max(0,Math.floor(items.findIndex(item=>item.id===selected)/batch));
   const visible=items.slice(index*batch,(index+1)*batch),groups=new Map<string,Memory[]>();
   for(const m of visible){const month=m.date.slice(0,7);const group=groups.get(month)??[];group.push(m);groups.set(month,group);}
-  return <>
-    {!visible.length&&<p>No memories found.</p>}
+  return <div className="mt-results" tabIndex={-1} ref={list}>
+    {!visible.length&&<p>No memories found. Try another word or clear the filters.</p>}
     {view==='tree'?<MemoryRows memories={visible} selected={selected} choose={choose}/>:
     Array.from(groups,([month,memories])=><details className="mt-period" key={month} open>
       <summary>{new Date(month+'-01T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</summary>
       {memories.map(m=><article key={m.id} className="mt-timeline-memory">
-        <button className="mt-link" onClick={()=>choose(m)} aria-current={selected===m.id?'true':undefined}>{m.title} {m.milestone?'✦':''}</button>
-        <time dateTime={m.date}>{displayDay(m.date)}</time>
-        {m.chapterId&&<small>{chapters.find(c=>c.id===m.chapterId)?.name}</small>}
-        {m.story&&<p>{m.story}</p>}
+        <button className="mt-timeline-entry" onClick={event=>choose(m,event.currentTarget)}
+          aria-label={m.title} aria-current={selected===m.id?'true':undefined}>
+          <span>{m.title} {m.milestone?'✦':''}</span>
+          <time dateTime={m.date}>{displayDay(m.date)}</time>
+          {m.chapterId&&<small>{chapters.find(c=>c.id===m.chapterId)?.name}</small>}
+          {m.story&&<span className="mt-story">{m.story}</span>}
+        </button>
         {!!m.photos.length&&<Photos memory={m}/>}
         <button className="mt-link" onClick={()=>jump(m)}>Find this leaf ↗</button>
       </article>)}
     </details>)}
-    {last>0&&<div className="mt-pager"><button disabled={index===0} onClick={()=>setPage(index-1)}>Previous</button>
-      <span>{index+1} of {last+1}</span><button disabled={index===last} onClick={()=>setPage(index+1)}>Next</button></div>}
-  </>;
+    {last>0&&<div className="mt-pager"><button disabled={index===0} onClick={()=>goTo(index-1)}><TreeIcon name="previous" size={14}/>Previous</button>
+      <select aria-label="Results page" value={index} onChange={event=>goTo(Number(event.target.value))}>
+        {Array.from({length:last+1},(_,i)=><option key={i} value={i}>{i+1} of {last+1}</option>)}
+      </select>
+      <button disabled={index===last} onClick={()=>goTo(index+1)}>Next<TreeIcon name="next" size={14}/></button></div>}
+  </div>;
 }
 export function Photos({memory}:{memory:Memory}){
-  return <div className="mt-photos">{memory.photos.map(photo=><figure key={photo.id}>
+  const [index,setIndex]=useState<number|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const opener=useRef<HTMLButtonElement>(null);
+  const photo=index===null?null:memory.photos[index];
+  const opened=!!photo;
+  useLayoutEffect(()=>{
+    const node=dialog.current;
+    if(!node||!opened)return;
+    node.showModal();
+    return ()=>{
+      node.close();
+      opener.current?.focus({preventScroll:true});
+    };
+  },[opened]);
+  return <div className="mt-photos">{memory.photos.map((photo,i)=><figure key={photo.id}>
+    <button type="button" aria-label={'Enlarge photograph '+(i+1)} onClick={event=>{opener.current=event.currentTarget;setIndex(i);}}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={photo.data} alt={photo.name} loading="lazy" decoding="async"/>
-  </figure>)}</div>;
+    </button>
+  </figure>)}
+    {photo&&index!==null&&<dialog ref={dialog} className="mt-photo" aria-label="Photograph"
+      onCancel={event=>{event.preventDefault();event.stopPropagation();setIndex(null);}}
+      onClick={event=>{if(event.target===event.currentTarget)setIndex(null);}}
+      onKeyDown={event=>{
+        if(event.key==='ArrowLeft')setIndex(Math.max(0,index-1));
+        if(event.key==='ArrowRight')setIndex(Math.min(memory.photos.length-1,index+1));
+      }}>
+      <button type="button" aria-label="Close photograph" onClick={()=>setIndex(null)}><TreeIcon name="close"/></button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo.data} alt={photo.name}/>
+      {memory.photos.length>1&&<div>
+        <button disabled={!index} aria-label="Previous photograph" onClick={()=>setIndex(index-1)}><TreeIcon name="previous"/></button>
+        <span aria-live="polite">{index+1} of {memory.photos.length}</span>
+        <button disabled={index===memory.photos.length-1} aria-label="Next photograph" onClick={()=>setIndex(index+1)}><TreeIcon name="next"/></button>
+      </div>}
+    </dialog>}
+  </div>;
 }
 export function RelationshipNotes({tree,today,ordered}:{tree:Tree;today:string;ordered:Memory[]}){
   const dates=ordered.filter(m=>m.annual).map(m=>({m,date:m.date>=today?m.date:nextAnniversary(m.date,today)})).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
   return <details className="mt-notes"><summary>Your story in dates</summary><dl>
-    {tree.settings.start&&<><dt>Days since it began</dt><dd>{Math.max(0,dayNumber(today)-dayNumber(tree.settings.start)).toLocaleString()}</dd></>}
+    {tree.settings.start&&<><dt>Our story began</dt><dd>{displayDay(tree.settings.start)}</dd>
+      <dt>Days since it began</dt><dd>{Math.max(0,dayNumber(today)-dayNumber(tree.settings.start)).toLocaleString()}</dd></>}
     <dt>Memories</dt><dd>{ordered.length}</dd><dt>Chapters</dt><dd>{tree.chapters.length}</dd>
     <dt>Milestones</dt><dd>{ordered.filter(m=>m.milestone).length}</dd>
     {!!ordered.length&&<><dt>First memory</dt><dd>{displayDay(ordered[0].date)}</dd><dt>Latest memory</dt><dd>{displayDay(ordered[ordered.length-1].date)}</dd></>}

@@ -11,8 +11,10 @@ import { Calendar, MemoryIndex, MemoryRows, Photos, RelationshipNotes, exampleTr
 import { TreeStage, type Focus, type LeafOrigin } from './tree-stage';
 import { MemoryScroll } from './memory-scroll';
 import { Landscape } from './landscape';
+import { Sprig, TreeIcon } from './tree-icons';
 import './memory-tree.css';
 import './garden.css';
+import './journal.css';
 
 const errorMessage=(error:unknown)=>error instanceof Error?error.message:'The change could not be saved.';
 type DialogMode='plant'|'appearance'|'chapters'|'memory'|'delete';
@@ -69,19 +71,14 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false,examp
     };
   },[cloudStore,saved,active,demo]);
   return <section id="memory-tree" className="mt-workspace" data-welcome={welcome} aria-labelledby="mt-tree-title">
-    {!welcome&&<div className="mt-origin">
-      {tree.settings.name&&<p className="mt-kicker">Memory Tree</p>}
-      <h1 id="mt-tree-title">{tree.settings.name||'Our Memory Tree'}</h1>
-      <p>{tree.settings.start?<><time dateTime={tree.settings.start}>{displayDay(tree.settings.start)}</time><span aria-hidden="true"> · </span></>:null}
-        {demo?'A fictional example · '+tree.memories.length+(tree.memories.length===1?' memory':' memories'):active?tree.memories.length+' '+(tree.memories.length===1?'memory':'memories'):'A place for the moments you keep.'}</p>
-    </div>}
     {busy&&scope&&<p className="mt-status" role="status">Syncing your tree…</p>}
     {!demo&&saved&&<input ref={fileInput} hidden type="file" accept=".json,application/json" aria-label="Import Memory Tree backup"
       onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void restore(file);}}/>}
     {loading?<p className="mt-status" role="status">Opening your Memory Tree…</p>:
       <TreeExperience key={tree.id} tree={tree} demo={demo} planted={!!active&&!demo} editable={!demo&&!!saved} busy={busy} environmentStudio={environmentStudio} cloud={!!scope}
         error={error} draft={draft} commit={commit} initialFocus={startupFocus} onError={setError} photoSource={photoSource}
-        exampleAction={<button className="mt-example-link" onClick={()=>{setDemo(!demo);setStartupFocus(null);}}>{demo?'Back to my tree':'Explore the example'}</button>}
+        exampleAction={<button className="mt-example-link" onClick={()=>{setDemo(!demo);setStartupFocus(null);}}>
+          {demo?<><TreeIcon name="back" size={16}/>Back to my tree</>:'Explore the example'}</button>}
         treeActions={!demo&&saved&&<>
           <button disabled={busy} onClick={()=>fileInput.current?.click()}>Import backup</button>
           {saved.grove.trees.length>1&&<label>Saved tree<select aria-label="Choose a saved tree" disabled={busy} value={saved.grove.activeId}
@@ -132,14 +129,22 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const [mode,setMode]=useState<DialogMode|null>(null),[editing,setEditing]=useState<{id?:string;input:MemoryInput}|null>(null);
   const [query,setQuery]=useState(''),[chapter,setChapter]=useState(''),[favorites,setFavorites]=useState(false),[milestones,setMilestones]=useState(false);
   const [demoPaused,setDemoPaused]=useState(false);
-  const [detailRequest,requestDetail]=useState(0);
-  const [leafOrigin,setLeafOrigin]=useState<LeafOrigin|null>(null);
-  const detail=useRef<HTMLHeadingElement>(null);
+  const [leafOrigin,setLeafOrigin]=useState<LeafOrigin|{opener:HTMLElement}|null>(null);
+  const search=useRef<HTMLInputElement>(null);
+  const menu=useRef<HTMLDetailsElement>(null);
+  const detail=useRef<HTMLElement>(null);
+  const searching=Boolean(query.trim()||chapter||favorites||milestones);
+  function resetSearch(){setQuery('');setChapter('');setFavorites(false);setMilestones(false);}
   const match=useMemo(()=>findMemories(tree,query,chapter,favorites,milestones),[tree,query,chapter,favorites,milestones]);
   const leafMatches=useMemo(()=>query.trim()||chapter||favorites||milestones?
     new Set(match.map(memory=>memory.id)):null,[query,chapter,favorites,milestones,match]);
-  const selection=ordered.find(m=>m.id===selected);
+  const inSearch=searching && view!=='calendar';
+  const selection=view==='calendar'?ordered.find(m=>m.id===selected):match.find(m=>m.id===selected)??match[0];
+  const activeId=selection?.id??'';
+  useEffect(()=>{if(detail.current)detail.current.scrollTop=0;},[activeId]);
   const selectionIndex=selection?ordered.indexOf(selection):-1;
+  const neighbors=inSearch?match:ordered;
+  const position=inSearch&&selection?match.indexOf(selection):selectionIndex;
   const [photoResult,setPhotoResult]=useState<{source:PhotoSource;id:string;photos?:Photo[];error?:string}>();
   const [photoAttempt,retryPhotos]=useState(0);
   const photoId=!landscape&&selection&&!selection.photos.length&&photoSource?.has(selection.id)?selection.id:undefined;
@@ -179,11 +184,38 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
       else {scrollToStage.current=true;changeView('tree');}
     }
   }
+  function readResult(memory:Memory,opener:HTMLButtonElement){
+    choose(memory,false,view==='calendar'?day:memory.date);
+    if(matchMedia('(max-width:850px)').matches){
+      setLeafOrigin({opener});
+    }else{
+      const page=detail.current;
+      if(page){
+        page.scrollTop=0;
+        const rect=page.getBoundingClientRect();
+        if(rect.top<72||rect.top>window.innerHeight*.48)page.scrollIntoView({block:'start'});
+      }
+    }
+  }
+  function findMemory(){
+    function focusSearch(){
+      search.current?.focus({preventScroll:true});
+      search.current?.closest('.mt-index')?.scrollIntoView({block:'start'});
+    }
+    if(screenView==='tree'||screenView==='timeline')focusSearch();
+    else {changeView('timeline');requestAnimationFrame(focusSearch);}
+  }
   useEffect(()=>{
-    if(!detailRequest)return;
-    detail.current?.focus({preventScroll:true});
-    detail.current?.scrollIntoView({block:'center'});
-  },[detailRequest]);
+    const outside=(event:Event)=>{
+      if(menu.current?.open && !menu.current.contains(event.target as Node))menu.current.open=false;
+    };
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('focusin',outside);
+    return ()=>{
+      document.removeEventListener('pointerdown',outside);
+      document.removeEventListener('focusin',outside);
+    };
+  },[]);
   function changeView(v:View|'landscape'){
     setLandscape(v==='landscape');
     if(v==='landscape')return;
@@ -193,7 +225,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   }
   function open(m?:Memory,duplicate=false){
     if(!planted){setMode('plant');return;}
-    setEditing({id:duplicate?undefined:m?.id,input:m?{...m,title:duplicate?(m.title+' (copy)').slice(0,140):m.title}:blankMemory(validDay(day)?day:today)});
+    setEditing({id:duplicate?undefined:m?.id,input:m?{...m,title:duplicate?(m.title+' (copy)').slice(0,140):m.title}:blankMemory(view==='calendar'&&validDay(day)?day:today)});
     setMode('memory');onError('');
   }
   async function saveMemory(input:MemoryInput){
@@ -203,6 +235,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
       if(await commit(next)){
         choose(saved);
         if(!editing?.id){
+          resetSearch();
           setFocus({id:saved.id,grow:true});
           setLandscape(false);
           setView('tree');
@@ -225,6 +258,19 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   }
   const screenTree=demo||!editable||!planted?{...tree,settings:{...tree.settings,paused:demoPaused}}:tree;
   const calendarMemories=view==='calendar'?inDay(day):[];
+  const waitingForPhotos=!!photoId&&!displayedPhotos?.photos;
+  function findLeaf(){
+    if(!selection)return;
+    setLeafOrigin(null);
+    if(leafMatches&&!leafMatches.has(selection.id))resetSearch();
+    choose(selection,true);
+  }
+  const manage=editable&&planted&&detailedSelection&&<>
+    <button disabled={busy||waitingForPhotos} onClick={()=>{setLeafOrigin(null);open(detailedSelection,true);}}>Duplicate</button>
+    <button disabled={waitingForPhotos}
+      onClick={()=>downloadTree({version:1,memory:detailedSelection},detailedSelection.title)}>Export memory</button>
+    <button disabled={busy} onClick={()=>{setLeafOrigin(null);setMode('delete');}}>Delete</button>
+  </>;
   const displayError=error&&<div role="alert" className="mt-error">{error}
     {draft&&<button type="button" onClick={()=>void exportTree(draft,(draft.settings.name||'Memory Tree')+' draft')}>Export draft</button>}</div>;
   return <>
@@ -236,33 +282,47 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         {exampleAction}
       </div>
       <div className="mt-import">{treeActions}</div>
-    </div>:<div className="mt-toolbar">
-      <div className="mt-toolbar-aside">{exampleAction}</div>
+    </div>:<div className="mt-toolbar" data-demo={demo}>
+      <div className="mt-origin">
+        <Sprig/>
+        <div>
+          <h1 id="mt-tree-title" title={tree.settings.name}>{tree.settings.name||'Our Memory Tree'}</h1>
+          <p>{demo?'Example tree · ':null}{ordered.length.toLocaleString('en-US')} {ordered.length===1?'memory':'memories'}
+            {!demo&&tree.settings.start&&<> · Since <time dateTime={tree.settings.start}>{displayDay(tree.settings.start)}</time></>}
+          </p>
+        </div>
+      </div>
       <nav aria-label="Memory Tree views">{(environmentStudio||landscape?['landscape','tree','timeline','calendar'] as const:['tree','timeline','calendar'] as const).map(v=><button aria-pressed={screenView===v} key={v}
-        disabled={busy} onClick={()=>changeView(v)}>{v[0].toUpperCase()+v.slice(1)}</button>)}</nav>
+        disabled={busy} onClick={()=>changeView(v)}><TreeIcon name={v}/>{v[0].toUpperCase()+v.slice(1)}</button>)}</nav>
       <div className="mt-toolbar-actions">
-        <details className="mt-menu mt-tree-menu">
-          <summary>Tree options</summary>
+        {ordered.length>0&&<button type="button" className="mt-find" onClick={findMemory} disabled={busy}
+          title="Find a memory" aria-label="Find a memory"><TreeIcon name="search" size={20}/><span>Find a memory</span></button>}
+        {demo&&exampleAction}
+        {editable&&<button className="mt-primary" disabled={busy} onClick={()=>open()}><TreeIcon name="plus"/>{planted?'Add a memory':'Plant a tree'}</button>}
+        {(editable||(!environmentStudio&&!landscape))&&<details className="mt-menu mt-tree-menu" ref={menu} onKeyDown={event=>{
+          if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}
+        }}>
+          <summary title="Tree options"><TreeIcon name="more" size={20}/><span className="mt-visually-hidden">Tree options</span></summary>
           <div className="mt-menu-actions">
             {editable&&planted&&<><button disabled={busy} onClick={e=>{e.currentTarget.closest('details')!.open=false;setMode('appearance');}}>Appearance</button>
               <button disabled={busy} onClick={e=>{e.currentTarget.closest('details')!.open=false;setMode('chapters');}}>Chapters</button>
               <button onClick={()=>void exportTree(tree,tree.settings.name||'Memory Tree')}>Export tree</button></>}
             {!environmentStudio&&!landscape&&<button onClick={e=>{e.currentTarget.closest('details')!.open=false;changeView('landscape');}}>Landscape</button>}
             {treeActions}
+            {!demo&&exampleAction}
           </div>
-        </details>
-        {editable&&<button className="mt-primary" disabled={busy} onClick={()=>open()}>{planted?'Add a memory':'Plant a tree'}</button>}
+        </details>}
       </div>
     </div>}
     {!mode&&displayError}
     {landscape&&<Landscape studio={environmentStudio} growthStage={stage(ordered.length)}/>}
     <div id="mt-tree-stage" ref={stageAnchor} hidden={screenView!=='tree'}>
-      <TreeStage tree={screenTree} today={today} focus={focus} selected={selected} planted={planted}
+      <TreeStage tree={screenTree} today={today} focus={focus} selected={activeId} planted={planted}
         preview={welcome} scenery={scenery} toggleScenery={toggleScenery}
-        matches={leafMatches} onRead={()=>requestDetail(n=>n+1)}
+        matches={leafMatches} onRead={opener=>setLeafOrigin({opener})}
         onChoose={(id,origin)=>{
           const memory=ordered.find(item=>item.id===id);
-          if(memory){choose(memory);setLeafOrigin(origin);}
+          if(memory){if(leafMatches&&!leafMatches.has(id))resetSearch();choose(memory);setLeafOrigin(origin);}
         }}
         onPause={()=>{if(demo||!editable||!planted)setDemoPaused(!demoPaused);
           else if(!busy)void commit({...tree,settings:{...tree.settings,paused:!tree.settings.paused}});}}/>
@@ -273,47 +333,66 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     <div className="mt-journal" data-view={view} hidden={landscape||(view==='tree'&&!ordered.length)}>
       <section className="mt-index" aria-label={view==='calendar'?'Calendar and day memories':'Browse memories'}>
         {view==='calendar'?<>
+          <h2>Calendar</h2>
           <Calendar tree={tree} today={today} day={day} month={month} selectDay={selectDate} selectMonth={m=>selectDate(m+'-01')}/>
           <div className="mt-section-title"><h2>{displayDay(day)}</h2>
-            {planted&&<button className="mt-link" onClick={()=>open()}>Add on this date</button>}</div>
-          {calendarMemories.length?<MemoryRows memories={calendarMemories} selected={selected} choose={m=>choose(m,false,day)}/>:<p>No memories on this date.</p>}
+            {editable&&planted&&<button className="mt-link" onClick={()=>open()}>Add on this date</button>}</div>
+          {calendarMemories.length?<MemoryRows memories={calendarMemories} selected={activeId} choose={readResult}/>:<p>No memories on this date.</p>}
         </>:<>
-          <h2>{view==='timeline'?'Your timeline':'Find a memory'}</h2>
+          <div className="mt-index-title"><h2>{view==='timeline'?'Your timeline':'Find a memory'}</h2>
+            {view==='tree'&&<button className="mt-link" onClick={()=>stageAnchor.current?.scrollIntoView({block:'start'})}>
+              <TreeIcon name="tree" size={16}/>Back to tree</button>}
+          </div>
           {tree.memories.length>0?<><div className="mt-filters">
-            <label>Search<input type="search" value={query} placeholder="Title, story or tag" onChange={e=>setQuery(e.target.value)}/></label>
-            <label>Chapter<select value={chapter} onChange={e=>setChapter(e.target.value)}><option value="">All chapters</option>
+            <label className="mt-search"><TreeIcon name="search" size={20}/>
+              <input type="search" aria-label="Search memories" ref={search} value={query} placeholder="Stories, places, dates or tags…" onChange={e=>setQuery(e.target.value)}/></label>
+            <label><select aria-label="Chapter" value={chapter} onChange={e=>setChapter(e.target.value)}><option value="">All chapters</option>
               {tree.chapters.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}<option value="unassigned">Unassigned</option></select></label>
-            <label className="mt-check"><input type="checkbox" checked={favorites} onChange={e=>setFavorites(e.target.checked)}/>Favorites</label>
-            <label className="mt-check"><input type="checkbox" checked={milestones} onChange={e=>setMilestones(e.target.checked)}/>Milestones</label>
-          </div><MemoryIndex key={[view,query,chapter,favorites,milestones].join('|')} items={match} chapters={tree.chapters}
-            selected={selected} view={view} choose={m=>choose(m)} jump={m=>choose(m,true)}/></>:<p>Saved memories will appear here.</p>}
+            <button aria-pressed={favorites} onClick={()=>setFavorites(!favorites)}><TreeIcon name="heart" size={15}/>Favorites</button>
+            <button aria-pressed={milestones} onClick={()=>setMilestones(!milestones)}><TreeIcon name="star" size={15}/>Milestones</button>
+          </div>
+          <div className="mt-result-count">
+            <span role="status">{match.length.toLocaleString('en-US')} {match.length===1?'memory':'memories'}</span>
+            {searching&&<button className="mt-link" onClick={()=>{resetSearch();search.current?.focus();}}>Clear filters</button>}
+          </div>
+          <MemoryIndex key={[view,query,chapter,favorites,milestones].join('|')} items={match} chapters={tree.chapters}
+            selected={activeId} view={view} choose={readResult} selectPage={m=>choose(m)} jump={m=>choose(m,true)}/></>:<p>Saved memories will appear here.</p>}
         </>}
       </section>
-      {selection&&<article className="mt-keepsake" aria-labelledby="mt-selected-title">
-        <div className="mt-keepsake-meta"><time dateTime={selection.date+(selection.time?'T'+selection.time:'')}>{displayDay(selection.date)}</time>
-          {selection.favorite&&<span aria-label="Favorite">♥</span>}{selection.milestone&&<span>✦ Milestone</span>}</div>
-        <h2 id="mt-selected-title" ref={detail} tabIndex={-1}>{selection.title}</h2>
-        <p className="mt-chapter-name">{[tree.chapters.find(c=>c.id===selection.chapterId)?.name,selection.time,selection.location].filter(Boolean).join(' · ')}</p>
-        {selection.story&&<p className="mt-story">{selection.story}</p>}
-        {photographs}
-        {!!selection.tags.length&&<p className="mt-tags">{selection.tags.join(' · ')}</p>}
-        <div className="mt-detail-actions">
-          <button disabled={selectionIndex<=0} onClick={()=>choose(ordered[selectionIndex-1])}>← Earlier</button>
-          <button disabled={selectionIndex===ordered.length-1} onClick={()=>choose(ordered[selectionIndex+1])}>Later →</button>
-          <button className="mt-link" onClick={()=>choose(selection,true)}>Find this leaf ↗</button>
+      {selection&&<article className="mt-keepsake" ref={detail} aria-labelledby="mt-selected-title">
+        <div className="mt-keepsake-meta">
+          <time dateTime={selection.date+(selection.time?'T'+selection.time:'')}>{displayDay(selection.date)}</time>
+          {selection.favorite&&<span aria-label="Favorite"><TreeIcon name="heart" size={16}/></span>}{selection.milestone&&<span>✦ Milestone</span>}
+          <button type="button" title="Read full memory" aria-label="Read full memory" onClick={e=>setLeafOrigin({opener:e.currentTarget})}><TreeIcon name="expand"/></button>
         </div>
-        {planted&&<div className="mt-detail-actions">
-          <button disabled={busy||!!photoId&&!displayedPhotos?.photos} onClick={()=>open(detailedSelection)}>Edit</button>
-          <button disabled={busy||!!photoId&&!displayedPhotos?.photos} onClick={()=>open(detailedSelection,true)}>Duplicate</button>
-          <button disabled={!!photoId&&!displayedPhotos?.photos}
-            onClick={()=>downloadTree({version:1,memory:detailedSelection},selection.title)}>Export memory</button>
-          <button disabled={busy} onClick={()=>setMode('delete')}>Delete</button>
+        <h2 id="mt-selected-title" aria-live="polite">{selection.title}</h2>
+        <p className="mt-chapter-name">{[tree.chapters.find(c=>c.id===selection.chapterId)?.name,selection.time,selection.location].filter(Boolean).join(' · ')}</p>
+        {photographs}
+        {selection.story&&<p className="mt-story">{selection.story}</p>}
+        {!!selection.tags.length&&<p className="mt-tags">{selection.tags.join(' · ')}</p>}
+        <Sprig/>
+        <div className="mt-detail-actions">
+          <button disabled={position<=0} onClick={()=>choose(neighbors[position-1])}>← Earlier</button>
+          <button className="mt-link" onClick={findLeaf}>Find this leaf ↗</button>
+          <button disabled={position===neighbors.length-1} onClick={()=>choose(neighbors[position+1])}>Later →</button>
+        </div>
+        {manage&&<div className="mt-detail-actions mt-manage">
+          <button disabled={busy||waitingForPhotos} onClick={()=>open(detailedSelection)}>Edit</button>
+          {manage}
         </div>}
       </article>}
     </div>
     {(demo||planted)&&<RelationshipNotes tree={tree} today={today} ordered={ordered}/>}
     {leafOrigin&&detailedSelection&&<MemoryScroll memory={detailedSelection} origin={leafOrigin}
       paused={screenTree.settings.paused} close={()=>setLeafOrigin(null)}
+      actions={<>
+        {!('x' in leafOrigin)&&<button className="mt-link" onClick={findLeaf}>Find this leaf ↗</button>}
+        {manage&&<>
+          <button className="mt-link" disabled={busy||waitingForPhotos}
+            onClick={()=>{setLeafOrigin(null);open(detailedSelection);}}>Edit memory</button>
+          <details><summary>More options</summary>{manage}</details>
+        </>}
+      </>}
       chapter={tree.chapters.find(c=>c.id===detailedSelection.chapterId)?.name}>
       {photographs}
     </MemoryScroll>}

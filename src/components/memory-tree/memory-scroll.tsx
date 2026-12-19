@@ -7,15 +7,16 @@ import type { LeafOrigin } from './tree-stage';
 type Props = {
   memory: Memory;
   chapter?: string;
-  origin: LeafOrigin;
+  origin: LeafOrigin | {opener:HTMLElement};
   paused: boolean;
   close: () => void;
   children: ReactNode;
+  actions?: ReactNode;
 };
 
 const weekday = new Intl.DateTimeFormat('en-US', { weekday:'long' });
 
-export function MemoryScroll({memory,chapter,origin,paused,close,children}:Props) {
+export function MemoryScroll({memory,chapter,origin,paused,close,children,actions}:Props) {
   const dialog=useRef<HTMLDialogElement>(null);
   const heading=useId();
   const timer=useRef<number>(undefined);
@@ -29,11 +30,13 @@ export function MemoryScroll({memory,chapter,origin,paused,close,children}:Props
     node.showModal();
     // A modal occupies the top layer, so the leaf and the paper share
     // viewport coordinates even inside a panned or zoomed canopy.
-    const rect=node.getBoundingClientRect();
-    node.style.setProperty('--leaf-x',origin.x-rect.left-rect.width/2+'px');
-    node.style.setProperty('--leaf-y',origin.y-rect.top-rect.height/2+'px');
-    node.style.setProperty('--leaf-angle',origin.angle+'deg');
-    node.style.setProperty('--leaf-size',String(origin.size/80));
+    if('x' in origin){
+      const rect=node.getBoundingClientRect();
+      node.style.setProperty('--leaf-x',origin.x-rect.left-rect.width/2+'px');
+      node.style.setProperty('--leaf-y',origin.y-rect.top-rect.height/2+'px');
+      node.style.setProperty('--leaf-angle',origin.angle+'deg');
+      node.style.setProperty('--leaf-size',String(origin.size/80));
+    }
     return ()=>{
       window.clearTimeout(timer.current);
       node.close();
@@ -56,7 +59,7 @@ export function MemoryScroll({memory,chapter,origin,paused,close,children}:Props
       if(pressed.current && event.target===event.currentTarget)dismiss();
       pressed.current=false;
     }}>
-    <span aria-hidden="true" className="mt-scroll-leaf" style={{backgroundImage:'url(/memory-tree/blade-'+origin.palette+'.webp)'}}/>
+    {'palette' in origin && <span aria-hidden="true" className="mt-scroll-leaf" style={{backgroundImage:'url(/memory-tree/blade-'+origin.palette+'.webp)'}}/>}
     <div className="mt-scroll-paper">
       <button className="mt-scroll-close" aria-label="Close memory" type="button" onClick={dismiss}>
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 3L17 17M17 3L3 17" fill="none" stroke="currentColor" strokeWidth="1.6"/></svg>
@@ -74,6 +77,7 @@ export function MemoryScroll({memory,chapter,origin,paused,close,children}:Props
         {children}
         {memory.story&&<p className="mt-story">{memory.story}</p>}
         {details&&<p className="mt-scroll-details">{details}</p>}
+        {actions&&<div className="mt-reader-actions">{actions}</div>}
       </article>
     </div>
   </dialog>;
