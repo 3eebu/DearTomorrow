@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type RefObject } from 'react';
+import { memo, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { displayDay, type Memory } from '@/lib/memory-tree';
 import type { cherryModel } from './cherry';
 
@@ -7,6 +7,17 @@ type Props = {
   id:string;
   preview:boolean;
 };
+
+type Bough = Props['model']['branches'][number];
+
+// The same pivot and timing on either side of the wood layer let a whole
+// spray flex together without running an animator for every memory.
+function Spray({branch,children}:{branch:Bough;children:ReactNode}) {
+  const {x,y,delay,turn}=branch;
+  return <g className="mt-spray" style={{
+    transformOrigin:x+'px '+y+'px','--mt-gust':delay+'s','--mt-turn':turn+'deg',
+  } as CSSProperties}>{children}</g>;
+}
 
 // Shade is painted behind the wood. Only the memory leaves in front of
 // the branches have hit targets. A bare patch of sky never opens a memory.
@@ -34,15 +45,21 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
     </g>}
     <image href={'/memory-tree/'+art.name+'.webp'} preserveAspectRatio="none"
       x={art.x} y={art.y} width={art.width} height={art.height}/>
-    {art.limbs.length>0 && <g transform={wood} strokeLinejoin="round">
-      {branches.map((d,i)=>d&&<g key={i}>
-        <path d={d} fill="#724124" stroke="#57301c" strokeWidth={[.8,1.25,1.7][i]}/>
-        <path d={d} fill="#c08755" opacity=".8" transform={'translate(0 '+(-.35-i*.3)+')'}/>
-      </g>)}
-    </g>}
-    {preview && leaves.map(({x,y,angle,size,palette,wash},i)=>
-      <use key={i} href={'#'+id+'blade'+palette}
-        transform={'translate('+x+' '+y+') rotate('+angle+') scale('+size+' '+size*(.74+.34*wash)+')'}/>)}
+    {branches.map((branch,index)=><Spray key={index} branch={branch}>
+      <g transform={wood} strokeLinejoin="round">
+        {branch.paths.map((d,i)=>d&&<g key={i}>
+          <path d={d} fill="#724124" stroke="#57301c" strokeWidth={[.8,1.25,1.7][i]}/>
+          <path d={d} fill="#c08755" opacity=".8" transform={'translate(0 '+(-.35-i*.3)+')'}/>
+        </g>)}
+      </g>
+    </Spray>)}
+    {preview && branches.map((branch,index)=><Spray key={index} branch={branch}>
+      {branch.indices.map(i=>{
+        const {x,y,angle,size,palette,wash}=leaves[i];
+        return <use key={i} href={'#'+id+'blade'+palette}
+          transform={'translate('+x+' '+y+') rotate('+angle+') scale('+size+' '+size*(.74+.34*wash)+')'}/>;
+      })}
+    </Spray>)}
   </g>;
 });
 
@@ -56,13 +73,12 @@ type LeafProps = {
   tabbable:boolean;
   muted:boolean;
   growing?:number;
-  sways:boolean;
   smallTree:boolean;
 };
 
 // Keep unchanged leaves mounted when the reader opens or another leaf is
 // selected. Hit areas stay still while the painted blade turns in the wind.
-export const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,selected,tabbable,muted,growing,sways,smallTree}:LeafProps){
+const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,selected,tabbable,muted,growing,smallTree}:LeafProps){
   const depth = (.74+.34*leaf.wash)*(Math.cos(leaf.angle*Math.PI/180)<0 ? -1 : 1);
   const blade=<use className="mt-botanical" href={'#'+id+'blade'+leaf.palette} pointerEvents="none"/>;
   return <g className="mt-ink-leaf" role="button" data-memory-id={leaf.id} data-slot={leaf.slot}
@@ -73,13 +89,40 @@ export const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,s
     transform={'translate('+leaf.x+' '+leaf.y+') rotate('+leaf.angle+') scale('+leaf.size+')'}>
     <title>{memory.title}</title>
     <g transform={'scale(1 '+depth+')'}>
-      {growing||sways ? <g className="mt-ink-leaf-pose" key={growing??'leaf'} data-growing={!!growing}>
-        <g className={sways?'mt-ink-sway':undefined}
-          style={sways?{'--mt-drift':(leaf.wash*-8)+'s'} as CSSProperties:undefined}>{blade}</g>
+      {growing||smallTree ? <g className="mt-ink-leaf-pose" key={growing??'leaf'} data-growing={!!growing}>
+        <g className={smallTree?'mt-sapling-tip':undefined}
+          style={smallTree?{'--mt-gust':(-10+leaf.x/160+leaf.wash*.28)+'s','--mt-turn':(2+leaf.wash*4)+'deg'} as CSSProperties:undefined}>{blade}</g>
       </g> : blade}
     </g>
     <path className="mt-leaf-pigment" d="M1 0 C10 -21 32 -23 49 -3 C34 16 12 17 1 0Z"
       transform={'translate(25.44 0) scale('+leaf.radius/24+') translate(-25.44 0)'}
       strokeWidth={smallTree?9:1} fill="transparent" stroke="transparent"/>
   </g>;
+});
+
+type CrownProps = Pick<LeafProps,'id'|'nodes'> & {
+  model:Props['model'];
+  memories:ReadonlyMap<string,Memory>;
+  selected:string;
+  matches:ReadonlySet<string>|null;
+  growth:{id:string;key:number}|null;
+};
+
+export const Crown = memo(function Crown({model,memories,selected,matches,growth,id,nodes}:CrownProps){
+  const {branches,leaves}=model;
+  const active=leaves.findIndex(leaf=>leaf.id===selected);
+  function draw(index:number) {
+    const leaf=leaves[index];
+    return <BanyanLeaf key={leaf.id} id={id} leaf={leaf} index={index} nodes={nodes}
+      memory={memories.get(leaf.id)!} selected={index===active} tabbable={index===Math.max(0,active)}
+      muted={Boolean(matches&&!matches.has(leaf.id))} growing={growth?.id===leaf.id?growth.key:undefined}
+      smallTree={!branches.length}/>;
+  }
+  // Raise the selected blade within its own spray, keeping the fork mounted.
+  function blades(indices:number[]) {
+    if(!indices.includes(active))return indices.map(draw);
+    return [...indices.filter(i=>i!==active),active].map(draw);
+  }
+  if(!branches.length)return blades(leaves.map((_,i)=>i));
+  return branches.map((branch,index)=><Spray key={index} branch={branch}>{blades(branch.indices)}</Spray>);
 });

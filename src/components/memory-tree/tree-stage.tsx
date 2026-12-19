@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { buildPaintedTree, gardenBaseline, gardenMiddle, leafCenter, leafPalette } from '@/lib/memory-tree-illustration';
 import { activeSeason, displayDay, stage, type Tree } from '@/lib/memory-tree';
 import { cherryModel } from './cherry';
-import { BanyanLeaf, Canopy } from './canopy';
+import { Canopy, Crown } from './canopy';
+import { useCanopyZoom } from './use-canopy-zoom';
 
 export type LeafOrigin = { x:number; y:number; size:number; angle:number; palette:number; opener:SVGElement };
 export type Focus = { id: string; grow?: boolean; reveal?: boolean };
@@ -61,7 +62,8 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   const id = useId();
   const frame = useRef<HTMLDivElement>(null);
   const specimen = useRef<HTMLDivElement>(null);
-  const openedInPlace = useRef('');
+  const zoomButton = useRef<HTMLButtonElement>(null);
+  const [openedInPlace,setOpenedInPlace] = useState('');
   const leafNodes = useRef(new Map<string, SVGElement>());
   const [visible, setVisible] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -80,12 +82,19 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   const tones = useMemo(() => leafPalette({ species, season, south }, today), [species, season, south, today]);
   const memoryById = useMemo(() => new Map(memories.map(memory => [memory.id, memory])), [memories]);
   const paintOrder = useMemo(() => {
+    if (banyan) return [];
     const order = model.leaves.map((leaf, index) => ({ leaf, index }));
     const chosen = model.leaves.findIndex(leaf => leaf.id === selected);
     if (chosen >= 0) order.push(order.splice(chosen, 1)[0]);
     return order;
-  }, [model, selected]);
+  }, [model, selected, banyan]);
   const selectedMemory = memoryById.get(selected);
+  function exitZoom(){
+    setZoomedTree(undefined);
+    zoomButton.current?.focus({preventScroll:true});
+  }
+  const camera=useCanopyZoom(specimen,zoomed,paused,selected,
+    focus?.reveal || focus?.grow ? focus : openedInPlace===selected ? null : selectedMemory??null,exitZoom);
   const cherry = species === 'cherry';
   const art = banyan?.art;
   const height = cherry ? 560 : 155 + 428 * model.size;
@@ -118,34 +127,28 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     return () => { observer?.disconnect(); document.removeEventListener('visibilitychange', sync); };
   }, []);
 
-  useEffect(() => {
+  const canGrow = useEffectEvent(() => !paused && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useLayoutEffect(() => {
     setGrowth(null);
-    if (!focus?.grow || paused) return;
+    if (!focus?.grow) return;
+    const pane = specimen.current;
+    if (pane) {
+      const box = pane.getBoundingClientRect();
+      if (box.top < 64 || box.bottom > window.innerHeight) pane.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    if (!canGrow()) return;
     setGrowth({ id: focus.id, key: ++serial.current });
-    const timer = window.setTimeout(() => setGrowth(null), 1680);
+    const timer = window.setTimeout(() => setGrowth(null), 1840);
     return () => window.clearTimeout(timer);
-  }, [focus, paused]);
+  }, [focus]);
+
+  useEffect(() => {
+    if (paused) setGrowth(null);
+  }, [paused]);
 
   useEffect(() => {
     if (focus?.reveal) leafNodes.current.get(focus.id)?.focus({ preventScroll: true });
   }, [focus]);
-
-  useEffect(() => {
-    const scroller = specimen.current;
-    const painting = scroller?.querySelector('svg');
-    if (!zoomed || !scroller || !painting || !selected) return;
-    if (openedInPlace.current === selected && !focus?.reveal && !focus?.grow) return;
-    const observer = new ResizeObserver(() => {
-      const leaf = scroller.querySelector('.mt-ink-leaf[aria-pressed=true]');
-      if (!leaf || !scroller.clientWidth) return;
-      const pane = scroller.getBoundingClientRect(), target = leaf.getBoundingClientRect();
-      scroller.scrollLeft += target.left - pane.left + (target.width - pane.width) / 2;
-      scroller.scrollTop += target.top - pane.top + (target.height - pane.height) / 2;
-    });
-    observer.observe(painting);
-    observer.observe(scroller);
-    return () => observer.disconnect();
-  }, [zoomed, selected, focus]);
 
   function openLeaf(index:number) {
     const leaf=model.leaves[index];
@@ -153,7 +156,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     if (!opener) return;
     const rect=opener.getBoundingClientRect();
     opener.focus({preventScroll:true});
-    if (zoomed) openedInPlace.current=leaf.id;
+    if (zoomed) setOpenedInPlace(leaf.id);
     onChoose(leaf.id,{opener,x:rect.left+rect.width/2,y:rect.top+rect.height/2,
       size:Math.max(rect.width,rect.height),angle:leaf.angle,palette:leaf.palette%8});
   }
@@ -181,13 +184,14 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   }
 
   return (
-    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)}>
+    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)} onKeyDown={camera.onKeyDown}>
       <div className="mt-meadow">
       <div className="mt-valley" aria-hidden="true">
         <i/><i/><i/>
       </div>
       <div className="mt-specimen" ref={specimen} data-zoomed={zoomed} tabIndex={zoomed ? 0 : undefined}
-        role={zoomed ? 'region' : undefined} aria-label={zoomed ? 'Zoomed tree. Scroll to explore the canopy.' : undefined}>
+        role={zoomed ? 'region' : undefined} aria-label={zoomed ? 'Zoomed tree. Scroll to explore the canopy.' : undefined}
+        aria-description={zoomed?'Drag to pan. Use the wheel, pinch, or plus and minus to zoom. Escape shows the whole tree.':undefined}>
         <svg className="mt-painting" preserveAspectRatio="xMidYMax meet" viewBox={(840 - width) / 2 + ' ' + top + ' ' + width + ' ' + height}
           data-sprouting={cherry && !!growth && [1,5,15,121].includes(count)}
           width={width} height={height} role="group" aria-label={preview ? 'A spreading banyan with a full green canopy' : count ? 'Illustrated Memory Tree' : 'A seed resting in the earth'}>
@@ -283,15 +287,12 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
                 <path d={model.leaves.map(leaf=>leaf.stem).join('')} strokeWidth={count > 150 ? '.42' : '1.05'} opacity={count > 150 ? '.58' : '1'}/>
               </g>
             </g>}
-            {paintOrder.map(({ leaf,index }) => {
+            {banyan ? <Crown id={id} model={banyan} nodes={leafNodes} memories={memoryById}
+              selected={selected} matches={matches} growth={growth}/> : paintOrder.map(({ leaf,index }) => {
               const memory = memoryById.get(leaf.id)!;
               const isSelected = selected === leaf.id;
               const activeGrowth = growth?.id === leaf.id;
               const sways = count >= 5 && leaf.slot % Math.max(6,Math.ceil(count / 8)) === 0;
-              if (banyan) return <BanyanLeaf key={leaf.id} id={id} leaf={banyan.leaves[index]} index={index}
-                nodes={leafNodes} memory={memory} selected={isSelected} tabbable={isSelected||(!selectedMemory&&index===0)}
-                muted={Boolean(matches&&!matches.has(leaf.id))} growing={activeGrowth?growth.key:undefined}
-                sways={sways} smallTree={count<15}/>;
               const detailed = count <= 360 || isSelected || (zoomed && leaf.flower);
               const blade = blades[species];
               const exposure = Math.sin(leaf.x*.036+leaf.y*.018)*.51 + Math.cos(leaf.y*.053)*.31 + (220-leaf.y)/370;
@@ -343,6 +344,11 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           </g>}
         </svg>
       </div>
+      {zoomed && <div className="mt-zoom-controls" role="group" aria-label="Canopy zoom">
+        <button type="button" aria-label="Zoom out" onClick={e=>camera.adjust(1/1.35,e.currentTarget)}>−</button>
+        <button type="button" onClick={()=>{camera.rememberView();exitZoom();}}>Fit tree</button>
+        <button type="button" aria-label="Zoom in" onClick={e=>camera.adjust(1.35,e.currentTarget)}>+</button>
+      </div>}
       {planted && !count && <div className="mt-first-leaf">
         <h2>A seed is waiting.</h2>
         <p>Add your first memory to grow a leaf.</p>
@@ -360,8 +366,8 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
           <button type="button" className="mt-link" onClick={toggleScenery}>
             {scenery ? 'Hide background' : 'Show background'}
           </button>
-          {count > 0 && <button type="button" className="mt-link" aria-pressed={zoomed}
-            onClick={() => {openedInPlace.current='';setZoomedTree(zoomed ? undefined : tree.id);}}>Zoom canopy</button>}
+          {count > 0 && <button ref={zoomButton} type="button" className="mt-link" aria-pressed={zoomed}
+            onClick={() => {camera.rememberView();setOpenedInPlace('');setZoomedTree(zoomed ? undefined : tree.id);}}>Zoom canopy</button>}
           {growth && <button className="mt-link" onClick={() => setGrowth(null)}>Skip growth</button>}
           {!reduced && <button className="mt-link" onClick={onPause}>
             {settings.paused ? 'Resume motion' : 'Pause motion'}

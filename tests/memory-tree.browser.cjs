@@ -99,7 +99,8 @@ async function run() {
     }
     await add('Leap day picnic','2020-02-29',true);
     await leafAt(page,0).locator('[data-growing=true]').waitFor();
-    assert.ok(await leafAt(page,0).locator('[data-growing=true]').evaluate(el=>el.getAnimations().length>0));
+    assert.ok(await leafAt(page,0).locator('[data-growing=true]').evaluate(el=>
+      el.getAnimations().some(a=>a.animationName==='mt-open-blade')));
     await btn(page,'Skip growth').click();
     assert.equal(await leaves(page).count(),1);
     await shot(page,'first-leaf','.mt-stage');
@@ -197,6 +198,17 @@ async function run() {
     await btn(page,'Explore the example').click();
     await page.getByRole('heading',{name:'The Orchard Years'}).waitFor();
     assert.equal(await leaves(page).count(),32);
+    const sprays=page.locator('.mt-growth-shape .mt-spray');
+    await page.locator('.mt-stage[data-motion=true]').waitFor();
+    const wind=await sprays.evaluateAll(groups=>groups.map(group=>{
+      const animation=group.getAnimations()[0];
+      return [animation?.animationName,animation?.playState,animation?.effect.getTiming().delay];
+    }));
+    assert.ok(new Set(wind.map(item=>item[2])).size>2,'Gusts should reach different branches at different times');
+    assert.ok(wind.every(([name,state])=>name==='mt-ripple' && state==='running'));
+    await btn(page,'Pause motion').click();
+    assert.ok(await sprays.evaluateAll(groups=>groups.every(group=>group.getAnimations()[0].playState==='paused')));
+    await btn(page,'Resume motion').click();
     const search=page.locator('.mt-filters input[type=search]');
     await search.fill('The long way home');
     assert.equal(await page.locator('.mt-ink-leaf[data-muted=true]').count(),31);
@@ -225,6 +237,27 @@ async function run() {
         await shot(device,'scroll-'+width);
         await btn(quickView,'Close memory').click();
         await detail(device).filter({hasText:title}).waitFor();
+        await btn(device,'Zoom canopy').tap();
+        const pane=device.locator('.mt-specimen');
+        const box=await pane.boundingBox();
+        const session=await device.context().newCDPSession(device);
+        const touch=(type,points)=>session.send('Input.dispatchTouchEvent',{type,
+          touchPoints:points.map(([dx,dy],id)=>({id,x:box.x+box.width/2+dx,y:box.y+box.height/2+dy}))});
+        const widthBefore=await painting(device).evaluate(el=>el.clientWidth);
+        await touch('touchStart',[[-80,0],[80,0]]);
+        await touch('touchMove',[[-55,0],[55,0]]);
+        await touch('touchEnd',[]);
+        assert.ok(await painting(device).evaluate(el=>el.clientWidth)<widthBefore*.8);
+        const beforeDrag=await pane.evaluate(el=>el.scrollTop);
+        await touch('touchStart',[[0,0]]);
+        await touch('touchMove',[[0,-50]]);
+        await touch('touchEnd',[]);
+        assert.ok(await pane.evaluate(el=>el.scrollTop)>beforeDrag+40);
+        assert.equal(await quickView.count(),0);
+        assert.equal(await painting(device).evaluate(el=>el.getAnimations({subtree:true}).length),0);
+        await btn(device,'Fit tree').tap();
+        assert.equal(await btn(device,'Zoom canopy').getAttribute('aria-pressed'),'false');
+        await session.detach();
       }
       await btn(device,'Calendar').click();
       assert.equal(await device.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -273,6 +306,25 @@ async function run() {
         };
         await profile.waitForFunction(selectedInPane);
         const scrollPosition=()=>pane.evaluate(el=>[el.scrollLeft,el.scrollTop]);
+        const view=await pane.boundingBox();
+        const px=view.x+view.width*.47,py=view.y+view.height*.48;
+        const width=await painting(profile).evaluate(el=>el.clientWidth);
+        const [startX,startY]=await scrollPosition();
+        await profile.mouse.move(px,py);
+        await profile.mouse.wheel(0,-110);
+        await profile.waitForFunction(w=>document.querySelector('.mt-painting').clientWidth>w,width);
+        const ratio=await painting(profile).evaluate(el=>el.clientWidth)/width;
+        const [endX,endY]=await scrollPosition();
+        assert.ok(Math.abs(endX+px-view.x-(startX+px-view.x)*ratio)<2);
+        assert.ok(Math.abs(endY+py-view.y-(startY+py-view.y)*ratio)<2);
+        await profile.mouse.down();
+        await profile.mouse.move(px-80,py-60,{steps:5});
+        await profile.mouse.up();
+        const [dragX,dragY]=await scrollPosition();
+        assert.ok(dragX>endX+70 && dragY>endY+50);
+        assert.equal(await profile.getByRole('dialog').count(),0);
+        await pane.press('-');
+        await profile.waitForFunction(w=>document.querySelector('.mt-painting').clientWidth<w,width);
         // Pan to a different branch before opening it. Record the actual
         // on-screen position after the zoom and scroll have both completed.
         const target=leafAt(profile,3).locator('.mt-leaf-pigment');
@@ -297,8 +349,9 @@ async function run() {
         assert.equal(await leafAt(profile,2399).getAttribute('aria-pressed'),'true');
         assert.equal(await leafAt(profile,2399).evaluate(el=>el===document.activeElement),true);
         await profile.waitForFunction(selectedInPane);
-        await zoom.click();
+        await pane.press('Escape');
         assert.equal(await zoom.getAttribute('aria-pressed'),'false');
+        assert.equal(await zoom.evaluate(el=>document.activeElement===el),true);
       }
     }
     await profile.close();

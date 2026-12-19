@@ -66,7 +66,7 @@ export function cherryArt(count:number) {
 }
 
 type Point = {x:number;y:number;attachment?:Point};
-type Site = Point & { angle:number; shade:number; parent:Point; clearance:number };
+type Site = Point & { angle:number; shade:number; parent:Point; clearance:number; limb:number };
 const distance = (a:Point,b:Point) => (a.x-b.x)**2+(a.y-b.y)**2;
 
 // Grow one shoot at a time. Only consider limbs that have already grown.
@@ -74,8 +74,8 @@ const distance = (a:Point,b:Point) => (a.x-b.x)**2+(a.y-b.y)**2;
 // canopy fills. The little uneven scallops interrupt the edges of each spray.
 function branchSites(count:number, limbs:Limb[]) {
   const sites:Site[]=[];
-  const groups=limbs.filter(limb=>limb[6]<=count).map(([x,y,cx,cy,w,h,start])=>
-    ({x,y,cx,cy,w,h,start, tips:[] as Site[]}));
+  const groups=limbs.filter(limb=>limb[6]<=count).map(([x,y,cx,cy,w,h,start],limb)=>
+    ({x,y,cx,cy,w,h,start,limb,tips:[] as Site[]}));
   for(let i=0;i<count;i++){
     let group=groups[0], best=Infinity;
     for(const g of groups){
@@ -100,14 +100,17 @@ function branchSites(count:number, limbs:Limb[]) {
     }
     const angle=Math.atan2(target.y-parent.y,target.x-parent.x)/radians+(fract((i+1)*.618034)-.5)*97;
     const shade=(target.y-cy)/h + .28*Math.sin(target.x*.04+target.y*.016);
-    const site={...target,angle,shade,parent,clearance};
+    const site={...target,angle,shade,parent,clearance,limb:group.limb};
     tips.push(site);
     sites.push(site);
   }
   // Keep a clear target in the middle of each painted leaf, even in overlaps.
   for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++){
-    const gap=distance(sites[i],sites[j]);
+    // Different sprays can swing towards each other. Reserve a little
+    // more clearance only at those seams (distances are squared).
+    const gap=distance(sites[i],sites[j])*(sites[i].limb===sites[j].limb?1:.78);
     if(gap<sites[i].clearance)sites[i].clearance=gap;
+    if(gap<sites[j].clearance)sites[j].clearance=gap;
   }
   return sites;
 }
@@ -128,7 +131,18 @@ export function cherryModel(memories: Tree['memories'], today: string, preview=f
   const sites=art.limbs.length ? branchSites(count,art.limbs) : [];
   const now=dayNumber(today);
   const origin={x:art.x-art.left*art.scale,y:art.y-art.top*art.scale};
-  const twigs=['','','']; // fine shoots, side shoots, branch extensions
+  // Match each spray to its painted fork. A gust reaches the left side first,
+  // with a little shelter lower in the crown. Keep the wood and blades in sync.
+  const branches=art.limbs.filter(limb=>limb[6]<=count).map(([x,y,cx,cy,w,h])=>{
+    const reach=Math.hypot(cx-x,cy-y)+Math.max(w,h);
+    const turn=Math.min(2.4,180/Math.PI*1.75/(art.scale*reach));
+    return {
+      x:origin.x+x*art.scale,y:origin.y+y*art.scale,
+      delay:-10+(origin.x+cx*art.scale)/160+(origin.y+cy*art.scale)/490,
+      turn:turn*(Math.abs(cy-y)>Math.abs(cx-x)?Math.sign(y-cy):Math.sign(cx-x)),
+      paths:['','',''],indices:[] as number[],
+    };
+  });
   const ordered=[...memories].sort((a,b)=>a.slot-b.slot);
   const leaves=Array.from({length:count},(_,index)=>{
     const memory=ordered[index], slot=memory?.slot??index;
@@ -144,7 +158,9 @@ export function cherryModel(memories: Tree['memories'], today: string, preview=f
       const parent=site.parent.attachment ?? site.parent;
       const span=distance(parent,base);
       const rank=span>7000?2:span>1200?1:0;
-      twigs[rank]+=stem(parent,base,(wash-.5)*.49,[.85,1.7,2.9][rank]);
+      const branch=branches[site.limb];
+      branch.paths[rank]+=stem(parent,base,(wash-.5)*.49,[.85,1.7,2.9][rank]);
+      branch.indices.push(index);
     }
     const [x,y,angle]=shoot;
     const older=!memory || now-dayNumber(memory.date)>120;
@@ -156,5 +172,5 @@ export function cherryModel(memories: Tree['memories'], today: string, preview=f
       radius:site?Math.min(24,Math.sqrt(site.clearance)*38/length):24,
     };
   });
-  return {art,size:1,leaves,trunk:[],bark:[],boughs:[],twigs:[],sprays:[],branches:twigs};
+  return {art,size:1,leaves,trunk:[],bark:[],boughs:[],twigs:[],sprays:[],branches};
 }
