@@ -27,6 +27,17 @@ async function openOptions(page) {
   if (!await summary.evaluate(el=>el.parentElement.open)) await summary.click();
 }
 
+async function swipeAcross(page,element,direction) {
+  const touch=await page.context().newCDPSession(page);
+  const box=await element.boundingBox();
+  const point=offset=>({x:box.x+box.width/2+direction*offset,y:box.y+box.height/2});
+  try {
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(-59)]});
+    for(const offset of [-20,10,59])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(offset)]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  } finally {await touch.detach();}
+}
+
 async function importBackup(page,tree) {
   await page.getByLabel('Import Memory Tree backup').setInputFiles({
     name:'orchard.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(tree)),
@@ -130,6 +141,22 @@ async function run() {
     await page.keyboard.press('Escape');
     await photo.waitFor({state:'hidden'});
     assert.ok(await btn(dialogue,'Enlarge photograph 1').evaluate(el=>el===document.activeElement));
+    assert.ok(await btn(dialogue,'Earlier memory').isDisabled());
+    await page.keyboard.press('ArrowRight');
+    await dialogue.getByRole('heading',{name:'Another cup of tea'}).waitFor();
+    assert.ok(await btn(dialogue,'Later memory').isDisabled());
+    assert.equal(await dialogue.locator('.mt-photos').count(),0);
+    await btn(dialogue,'Favorite').click();
+    await dialogue.getByRole('button',{name:'Favorite',pressed:true}).waitFor();
+    await btn(dialogue,'Earlier memory').click();
+    await dialogue.getByRole('heading',{name:'Leap day picnic'}).waitFor();
+    assert.equal(await btn(dialogue,'Favorite').getAttribute('aria-pressed'),'false');
+    await btn(dialogue,'Later memory').click();
+    await dialogue.locator('summary').click();
+    await btn(dialogue,'Edit memory').waitFor();
+    await page.keyboard.press('Escape');
+    await dialogue.locator('details:not([open])').waitFor({state:'attached'});
+    assert.equal(await detail(page).textContent(),'Leap day picnic');
     await page.keyboard.press('Escape');
     await dialogue.waitFor({state:'hidden'});
     assert.equal(await leafAt(page,0).evaluate(el=>el===document.activeElement),true);
@@ -200,6 +227,7 @@ async function run() {
     await btn(page,'Export tree').click();
     const backup=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
     assert.equal(backup.memories.length,2);
+    assert.equal(backup.memories.find(m=>m.title==='Another cup of tea').favorite,true);
     assert.equal(backup.memories.find(m=>m.title==='Renamed picnic').photos.length,1);
     assert.deepEqual(backup.memories.find(m=>m.title==='Renamed picnic').tags,['tea','sunny']);
     assert.equal(backup.settings.species,'cherry');
@@ -245,6 +273,8 @@ async function run() {
     await btn(page,'Read full memory').click();
     await dialogue.getByRole('heading',{name:'The long way home'}).waitFor();
     assert.equal(await btn(dialogue,'Edit memory').count(),0);
+    assert.equal(await btn(dialogue,'Favorite').count(),0);
+    assert.ok(await btn(dialogue,'Later memory').isDisabled()&&await btn(dialogue,'Earlier memory').isDisabled());
     await btn(dialogue,'Close memory').click();
     await dialogue.waitFor({state:'hidden'});
     await btn(page,'Favorites').click();
@@ -281,6 +311,11 @@ async function run() {
         await quickView.getByRole('heading',{name:title,exact:true}).waitFor();
         assert.equal(await quickView.evaluate(el=>el.getAnimations({subtree:true}).length),0);
         await shot(device,'scroll-'+width);
+        await swipeAcross(device,quickView.getByRole('article'),-1);
+        await quickView.getByRole('heading',{name:'One more day by the sea',exact:true}).waitFor();
+        assert.equal(await quickView.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+        await swipeAcross(device,quickView.getByRole('article'),1);
+        await quickView.getByRole('heading',{name:title,exact:true}).waitFor();
         await btn(quickView,'Close memory').click();
         await device.locator('.mt-selected-leaf').filter({hasText:title}).waitFor();
         assert.equal(await target.getAttribute('aria-pressed'),'true');
@@ -398,9 +433,13 @@ async function run() {
         await profile.mouse.click(box.x+box.width/2,box.y+box.height/2);
         const opened=profile.getByRole('dialog');
         await opened.getByRole('heading',{name:'Synthetic memory 3',exact:true}).waitFor();
+        await btn(opened,'Later memory').click();
+        await opened.getByRole('heading',{name:'Synthetic memory 4',exact:true}).waitFor();
+        assert.match(await opened.locator('.mt-reader-nav').textContent(),/5 of 2,400/);
         await btn(opened,'Close memory').click();
         await opened.waitFor({state:'hidden'});
         assert.deepEqual(await scrollPosition(),before);
+        assert.equal(await leafAt(profile,3).evaluate(el=>el===document.activeElement),true);
         await profile.locator('.mt-filters input[type=search]').fill('Synthetic memory 2399');
         await profile.locator('.mt-rows').getByRole('button',{name:/Synthetic memory 2399/}).click();
         await btn(profile.locator('.mt-keepsake'),'Find this leaf ↗').click();
@@ -425,7 +464,10 @@ async function run() {
     }
     await profile.context().close();
     const phone=await session({viewport:{width:320,height:760},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
-    await importBackup(phone,backup);
+    const mobileBackup=structuredClone(backup);
+    const prints=mobileBackup.memories.find(m=>m.title==='Renamed picnic').photos;
+    prints.push({...prints[0],id:'another-print',name:'Another print'});
+    await importBackup(phone,mobileBackup);
     await btn(phone,'Add a memory').tap();
     const journal=phone.locator('dialog.mt-composer');
     await journal.getByLabel('Title',{exact:true}).fill('A day out');
@@ -444,7 +486,20 @@ async function run() {
     await phone.locator('.mt-rows button').filter({hasText:'Renamed picnic'}).tap();
     const mobileReader=phone.locator('dialog.mt-scroll');
     await btn(mobileReader,'Enlarge photograph 1').tap();
+    const enlarged=phone.locator('.mt-photo[open]');
+    await swipeAcross(phone,enlarged,-1);
+    await enlarged.getByText('2 of 2').waitFor();
+    await phone.keyboard.press('ArrowLeft');
+    await enlarged.getByText('1 of 2').waitFor();
+    assert.equal(await mobileReader.locator('h2').textContent(),'Renamed picnic');
     await btn(phone,'Close photograph').tap();
+    await swipeAcross(phone,mobileReader.getByRole('article'),-1);
+    await mobileReader.getByRole('heading',{name:'Another cup of tea'}).waitFor();
+    await mobileReader.locator('summary').tap();
+    await btn(mobileReader,'Delete').tap();
+    await phone.getByText(/“Another cup of tea” and its photographs/).waitFor();
+    await phone.keyboard.press('Escape');
+    await phone.locator('.mt-rows button').filter({hasText:'Renamed picnic'}).tap();
     await mobileReader.locator('summary').tap();
     await btn(mobileReader,'Duplicate').waitFor();
     await btn(mobileReader,'Edit memory').tap();
@@ -465,7 +520,7 @@ async function run() {
     console.log('Journal, unsaved changes, failed saves, calendar date and reduced-motion growth verified.');
     await phone.context().close();
     const long=await freshGarden();
-    const entry=sample(1);
+    const entry=sample(2);
     Object.assign(entry.memories[0],{story:'We watched the swallows. '.repeat(600)+'The end.',time:'13:54',location:'Our garden',tags:['home']});
     await importBackup(long,entry);
     await leafAt(long,0).locator('.mt-leaf-pigment').click();
@@ -474,6 +529,13 @@ async function run() {
     assert.match(await story.textContent(),/13:54 · Our garden/);
     assert.match(await story.textContent(),/The end\./);
     assert.ok(await story.evaluate(el=>el.scrollHeight>el.clientHeight));
+    await story.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    await long.keyboard.press('ArrowRight');
+    await story.getByRole('heading',{name:'Synthetic memory 1'}).waitFor();
+    await long.keyboard.press('ArrowLeft');
+    await story.getByRole('heading',{name:'Synthetic memory 0'}).waitFor();
+    assert.equal(await story.evaluate(el=>el.scrollTop),0);
+    console.log('Reader page turns, photo gestures, filters, favorites, focus, action targets and long stories verified.');
     await long.mouse.click(15,250);
     await story.waitFor({state:'hidden'});
     // A change from a second tab must leave this draft open and recoverable.

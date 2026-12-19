@@ -1,9 +1,9 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { TreeIcon } from './tree-icons';
 import { MAX_MEMORIES, dayNumber, daysInMonth, displayDay, initialSettings, localDay, newTree, nextAnniversary,
-  type Chapter, type Memory, type Tree } from '@/lib/memory-tree';
+  type Chapter, type Memory, type Photo, type Tree } from '@/lib/memory-tree';
 
 const sampleTitles=[
   'A hello in the rain','The long way home','Two cups, one umbrella','Grilled peaches','The first photograph',
@@ -156,12 +156,79 @@ export function MemoryIndex({items,chapters,selected,view,choose,selectPage,jump
       <button disabled={index===last} onClick={()=>goTo(index+1)}>Next<TreeIcon name="next" size={14}/></button></div>}
   </div>;
 }
+export type PhotoSource={has:(memory:string)=>boolean;load:(memory:string)=>Promise<Photo[]>;prepareTree:(tree:Tree)=>Promise<Tree>};
+
+// Each surface keeps its own request, so a late photo never replaces a newer page.
+export function useMemoryPhotos(entry?:Memory,source?:PhotoSource){
+  const [result,setResult]=useState<{source:PhotoSource;id:string;photos?:Photo[];error?:string}>();
+  const [attempt,retry]=useState(0);
+  const id=entry&&!entry.photos.length&&source?.has(entry.id)?entry.id:undefined;
+  const current=result&&result.source===source&&result.id===id?result:undefined;
+  useEffect(()=>{
+    if(!source||!id)return;
+    let active=true;
+    source.load(id).then(photos=>{
+      if(active)setResult({source,id,photos});
+    },failure=>{
+      if(active)setResult({source,id,error:failure instanceof Error?failure.message:'The photographs could not be opened.'});
+    });
+    return()=>{active=false;};
+  },[id,source,attempt]);
+  const memory=entry&&current?.photos?{...entry,photos:current.photos}:entry;
+  const photographs=<>
+    {memory&&!!memory.photos.length&&<Photos key={memory.id} memory={memory}/>}
+    {id&&!current&&<p role="status">Opening photographs…</p>}
+    {current?.error&&<p role="alert">{current.error}{' '}
+      <button onClick={()=>{setResult(undefined);retry(count=>count+1);}}>Retry photographs</button></p>}
+  </>;
+  return {memory,photographs,waiting:!!id&&!current?.photos};
+}
+
+// Vertical reading and pinch zoom belong to the browser. A nested photo
+// dialog handles its own gestures without moving the journal behind it.
+export function usePageSwipe(ref:RefObject<HTMLElement|null>,enabled:boolean,turn:(delta:number)=>void){
+  const onTurn=useEffectEvent(turn);
+  useEffect(()=>{
+    const surface=ref.current;
+    if(!surface||!enabled)return;
+    let start:Touch|undefined;
+    const begin=(event:TouchEvent)=>{
+      start=event.touches.length===1&&(event.target as Element).closest('dialog')===surface.closest('dialog')
+        ?event.touches[0]:undefined;
+    };
+    const cancel=()=>{start=undefined;};
+    const move=(event:TouchEvent)=>{
+      if(!start)return;
+      const point=event.changedTouches[0];
+      const dx=point.clientX-start.clientX,dy=point.clientY-start.clientY;
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){cancel();return;}
+      // A native fling can consume the next tap even after a horizontal turn.
+      if(Math.abs(dx)>Math.max(8,Math.abs(dy)*1.6)&&event.cancelable)event.preventDefault();
+      if(event.type==='touchend'){
+        cancel();
+        if(Math.abs(dx)>Math.max(48,Math.abs(dy)*1.6))onTurn(dx<0?1:-1);
+      }
+    };
+    surface.addEventListener('touchstart',begin,{passive:true});
+    surface.addEventListener('touchmove',move,{passive:false});
+    surface.addEventListener('touchend',move);
+    surface.addEventListener('touchcancel',cancel);
+    return ()=>{
+      surface.removeEventListener('touchstart',begin);
+      surface.removeEventListener('touchmove',move);
+      surface.removeEventListener('touchend',move);
+      surface.removeEventListener('touchcancel',cancel);
+    };
+  },[ref,enabled]);
+}
+
 export function Photos({memory}:{memory:Memory}){
   const [index,setIndex]=useState<number|null>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const opener=useRef<HTMLButtonElement>(null);
   const photo=index===null?null:memory.photos[index];
   const opened=!!photo;
+  usePageSwipe(dialog,opened,delta=>setIndex(i=>i===null?i:Math.max(0,Math.min(memory.photos.length-1,i+delta))));
   useLayoutEffect(()=>{
     const node=dialog.current;
     if(!node||!opened)return;

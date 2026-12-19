@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {cloudTrees} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
 import { chronological, displayDay, findMemories, localDay, newTree, nextAnniversary, putMemory, removeChapter, stage, validDay,
-  type Chapter, type Grove, type Memory, type MemoryInput, type Photo, type Settings, type Tree, type View } from '@/lib/memory-tree';
+  type Chapter, type Grove, type Memory, type MemoryInput, type Settings, type Tree, type View } from '@/lib/memory-tree';
 import { downloadTree, importTree, loadGarden, saveGarden, type SavedGrove } from '@/lib/memory-tree-storage';
 import { blankMemory, ChaptersForm, GardenDialog, SettingsForm } from './tree-dialogs';
 import { MemoryComposer } from './memory-composer';
-import { Calendar, MemoryIndex, MemoryRows, Photos, RelationshipNotes, exampleTree, seedling } from './tree-journal';
+import { Calendar, MemoryIndex, MemoryRows, RelationshipNotes, exampleTree, seedling, useMemoryPhotos, type PhotoSource } from './tree-journal';
 import { TreeStage, type Focus, type LeafOrigin } from './tree-stage';
 import { MemoryScroll } from './memory-scroll';
 import { Landscape } from './landscape';
@@ -98,7 +98,6 @@ export function SharedTree({tree}:{tree:Tree}) {
   </section>;
 }
 
-type PhotoSource={has:(memory:string)=>boolean;load:(memory:string)=>Promise<Photo[]>;prepareTree:(tree:Tree)=>Promise<Tree>};
 function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,initialFocus,onError,onPlant,exampleAction,treeActions,environmentStudio=false,cloud=false,photoSource}:{
   tree:Tree;demo:boolean;planted:boolean;editable:boolean;busy:boolean;error:string;draft:Tree|null;commit:Commit;
   initialFocus:Focus|null;onError:(s:string)=>void;onPlant:(s:Settings)=>Promise<boolean>;
@@ -130,7 +129,9 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const [mode,setMode]=useState<DialogMode|null>(null),[editing,setEditing]=useState<{id?:string;input:MemoryInput}|null>(null);
   const [query,setQuery]=useState(''),[chapter,setChapter]=useState(''),[favorites,setFavorites]=useState(false),[milestones,setMilestones]=useState(false);
   const [demoPaused,setDemoPaused]=useState(false);
-  const [leafOrigin,setLeafOrigin]=useState<LeafOrigin|{opener:HTMLElement}|null>(null);
+  type Origin=LeafOrigin|{opener:HTMLElement};
+  const [reader,setReader]=useState<{origin:Origin;ids:string[];start:number}|null>(null);
+  const [deleting,setDeleting]=useState<Pick<Memory,'id'|'title'>>();
   const search=useRef<HTMLInputElement>(null);
   const menu=useRef<HTMLDetailsElement>(null);
   const detail=useRef<HTMLElement>(null);
@@ -146,27 +147,13 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const selectionIndex=selection?ordered.indexOf(selection):-1;
   const neighbors=inSearch?match:ordered;
   const position=inSearch&&selection?match.indexOf(selection):selectionIndex;
-  const [photoResult,setPhotoResult]=useState<{source:PhotoSource;id:string;photos?:Photo[];error?:string}>();
-  const [photoAttempt,retryPhotos]=useState(0);
-  const photoId=!landscape&&selection&&!selection.photos.length&&photoSource?.has(selection.id)?selection.id:undefined;
-  const displayedPhotos=photoResult&&photoResult.source===photoSource&&photoResult.id===photoId?photoResult:undefined;
-  useEffect(()=>{
-    if(!photoSource||!photoId)return;
-    let current=true;
-    photoSource.load(photoId).then(photos=>{
-      if(current)setPhotoResult({source:photoSource,id:photoId,photos});
-    },failure=>{
-      if(current)setPhotoResult({source:photoSource,id:photoId,error:errorMessage(failure)});
-    });
-    return()=>{current=false;};
-  },[photoId,photoSource,photoAttempt]);
-  const detailedSelection=selection&&displayedPhotos?.photos?{...selection,photos:displayedPhotos.photos}:selection;
-  const photographs=<>
-    {detailedSelection&&!!detailedSelection.photos.length&&<Photos memory={detailedSelection}/>}
-    {photoId&&!displayedPhotos&&<p role="status">Opening photographs…</p>}
-    {displayedPhotos?.error&&<p role="alert">{displayedPhotos.error}{' '}
-      <button onClick={()=>{setPhotoResult(undefined);retryPhotos(count=>count+1);}}>Retry photographs</button></p>}
-  </>;
+  const currentPage=useMemoryPhotos(selection,landscape?undefined:photoSource);
+  const {memory:detailedSelection,photographs,waiting:waitingForPhotos}=currentPage;
+  function read(memory:Memory,origin:Origin){
+    // Preserve the result order, even if a favorite changes while reading.
+    const pages=neighbors.includes(memory)?neighbors:ordered;
+    setReader({origin,ids:pages.map(m=>m.id),start:pages.indexOf(memory)});
+  }
   async function exportTree(backup:Tree,name:string){
     try {downloadTree(photoSource?await photoSource.prepareTree(backup):backup,name);}
     catch(failure){onError(errorMessage(failure));}
@@ -188,7 +175,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   function readResult(memory:Memory,opener:HTMLButtonElement){
     choose(memory,false,view==='calendar'?day:memory.date);
     if(matchMedia('(max-width:850px)').matches){
-      setLeafOrigin({opener});
+      read(memory,{opener});
     }else{
       const page=detail.current;
       if(page){
@@ -251,28 +238,30 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     if(await commit({...changed,chapters,nextBranch})){if(chapter&&!chapters.some(c=>c.id===chapter))setChapter('');setMode(null);}
   }
   async function remove(){
-    if(!selection)return;
-    if(await commit({...tree,memories:tree.memories.filter(m=>m.id!==selection.id)})){
-      const next=ordered[selectionIndex+1]??ordered[selectionIndex-1];
-      if(next)choose(next);else {setSelected('');setFocus({id:'seed'});}
+    if(!deleting)return;
+    if(await commit({...tree,memories:tree.memories.filter(m=>m.id!==deleting.id)})){
+      if(deleting.id===activeId){
+        const next=ordered[selectionIndex+1]??ordered[selectionIndex-1];
+        if(next)choose(next);else {setSelected('');setFocus({id:'seed'});}
+      }
       setMode(null);
     }
   }
   const screenTree=demo||!editable||!planted?{...tree,settings:{...tree.settings,paused:demoPaused}}:tree;
   const calendarMemories=view==='calendar'?inDay(day):[];
-  const waitingForPhotos=!!photoId&&!displayedPhotos?.photos;
-  function findLeaf(){
-    if(!selection)return;
-    setLeafOrigin(null);
-    if(leafMatches&&!leafMatches.has(selection.id))resetSearch();
-    choose(selection,true);
+  function findLeaf(memory:Memory){
+    setReader(null);
+    if(leafMatches&&!leafMatches.has(memory.id))resetSearch();
+    choose(memory,true);
   }
-  const manage=editable&&planted&&detailedSelection&&<>
-    <button disabled={busy||waitingForPhotos} onClick={()=>{setLeafOrigin(null);open(detailedSelection,true);}}>Duplicate</button>
-    <button disabled={waitingForPhotos}
-      onClick={()=>downloadTree({version:1,memory:detailedSelection},detailedSelection.title)}>Export memory</button>
-    <button disabled={busy} onClick={()=>{setLeafOrigin(null);setMode('delete');}}>Delete</button>
-  </>;
+  function manage(memory:Memory,waiting:boolean){
+    return <>
+      <button disabled={busy||waiting} onClick={()=>{setReader(null);open(memory,true);}}>Duplicate</button>
+      <button disabled={waiting}
+        onClick={()=>downloadTree({version:1,memory},memory.title)}>Export memory</button>
+      <button disabled={busy} onClick={()=>{setReader(null);setDeleting({id:memory.id,title:memory.title});setMode('delete');}}>Delete</button>
+    </>;
+  }
   const displayError=error&&<div role="alert" className="mt-error">{error}
     {draft&&<button type="button" onClick={()=>void exportTree(draft,(draft.settings.name||'Memory Tree')+' draft')}>Export draft</button>}</div>;
   return <>
@@ -321,10 +310,10 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     <div id="mt-tree-stage" ref={stageAnchor} hidden={screenView!=='tree'}>
       <TreeStage tree={screenTree} today={today} focus={focus} selected={activeId} planted={planted}
         preview={welcome} scenery={scenery} toggleScenery={toggleScenery}
-        matches={leafMatches} onRead={opener=>setLeafOrigin({opener})}
+        matches={leafMatches} onRead={opener=>{if(selection)read(selection,{opener});}}
         onChoose={(id,origin)=>{
           const memory=ordered.find(item=>item.id===id);
-          if(memory){if(leafMatches&&!leafMatches.has(id))resetSearch();choose(memory);setLeafOrigin(origin);}
+          if(memory){if(leafMatches&&!leafMatches.has(id))resetSearch();choose(memory);read(memory,origin);}
         }}
         onPause={()=>{if(demo||!editable||!planted)setDemoPaused(!demoPaused);
           else if(!busy)void commit({...tree,settings:{...tree.settings,paused:!tree.settings.paused}});}}/>
@@ -365,7 +354,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         <div className="mt-keepsake-meta">
           <time dateTime={selection.date+(selection.time?'T'+selection.time:'')}>{displayDay(selection.date)}</time>
           {selection.favorite&&<span aria-label="Favorite"><TreeIcon name="heart" size={16}/></span>}{selection.milestone&&<span>✦ Milestone</span>}
-          <button type="button" title="Read full memory" aria-label="Read full memory" onClick={e=>setLeafOrigin({opener:e.currentTarget})}><TreeIcon name="expand"/></button>
+          <button type="button" title="Read full memory" aria-label="Read full memory" onClick={e=>read(selection,{opener:e.currentTarget})}><TreeIcon name="expand"/></button>
         </div>
         <h2 id="mt-selected-title" aria-live="polite">{selection.title}</h2>
         <p className="mt-chapter-name">{[tree.chapters.find(c=>c.id===selection.chapterId)?.name,selection.time,selection.location].filter(Boolean).join(' · ')}</p>
@@ -375,29 +364,25 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         <Sprig/>
         <div className="mt-detail-actions">
           <button disabled={position<=0} onClick={()=>choose(neighbors[position-1])}>← Earlier</button>
-          <button className="mt-link" onClick={findLeaf}>Find this leaf ↗</button>
+          <button className="mt-link" onClick={()=>findLeaf(selection)}>Find this leaf ↗</button>
           <button disabled={position===neighbors.length-1} onClick={()=>choose(neighbors[position+1])}>Later →</button>
         </div>
-        {manage&&<div className="mt-detail-actions mt-manage">
+        {editable&&planted&&detailedSelection&&<div className="mt-detail-actions mt-manage">
           <button disabled={busy||waitingForPhotos} onClick={()=>open(detailedSelection)}>Edit</button>
-          {manage}
+          {manage(detailedSelection,waitingForPhotos)}
         </div>}
       </article>}
     </div>
     {(demo||planted)&&<RelationshipNotes tree={tree} today={today} ordered={ordered}/>}
-    {leafOrigin&&detailedSelection&&<MemoryScroll memory={detailedSelection} origin={leafOrigin}
-      paused={screenTree.settings.paused} close={()=>setLeafOrigin(null)}
-      actions={<>
-        {!('x' in leafOrigin)&&<button className="mt-link" onClick={findLeaf}>Find this leaf ↗</button>}
-        {manage&&<>
-          <button className="mt-link" disabled={busy||waitingForPhotos}
-            onClick={()=>{setLeafOrigin(null);open(detailedSelection);}}>Edit memory</button>
-          <details><summary>More options</summary>{manage}</details>
-        </>}
-      </>}
-      chapter={tree.chapters.find(c=>c.id===detailedSelection.chapterId)?.name}>
-      {photographs}
-    </MemoryScroll>}
+    {reader&&<MemoryScroll {...reader} tree={tree} currentPage={currentPage} photoSource={photoSource}
+      paused={screenTree.settings.paused} close={()=>setReader(null)} findLeaf={findLeaf}
+      busy={busy} error={displayError} controls={editable&&planted?{
+        favorite:memory=>void commit({...tree,memories:tree.memories.map(m=>m.id===memory.id?{...m,favorite:!m.favorite}:m)}),
+        actions:(memory,waiting)=><>
+          <button disabled={busy||waiting} onClick={()=>{setReader(null);open(memory);}}>Edit memory</button>
+          {manage(memory,waiting)}
+        </>,
+      }:undefined}/>}
     {mode==='memory'&&editing&&<MemoryComposer initial={editing.input} editing={!!editing.id} cloud={cloud}
       chapters={tree.chapters} busy={busy} paused={screenTree.settings.paused} error={displayError}
       save={saveMemory} close={()=>setMode(null)}/>}
@@ -409,7 +394,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         if(await commit({...tree,settings}))setMode(null);
       }}/>}
       {mode==='chapters'&&<ChaptersForm initial={tree.chapters} next={tree.nextBranch} busy={busy} save={(c,n)=>void saveChapters(c,n)}/>}
-      {mode==='delete'&&<><p>“{selection?.title}” and its photographs will be removed from this tree.</p>
+      {mode==='delete'&&<><p>“{deleting?.title}” and its photographs will be removed from this tree.</p>
         <button disabled={busy} className="mt-primary" onClick={()=>void remove()}>Delete memory</button></>}
     </GardenDialog>}
   </>;
