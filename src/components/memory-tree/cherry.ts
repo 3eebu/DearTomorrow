@@ -1,5 +1,4 @@
-import { dayNumber, type Tree } from '@/lib/memory-tree';
-import type { PaintedLeaf } from '@/lib/memory-tree-illustration';
+import { MAX_MEMORIES, dayNumber, type Tree } from '@/lib/memory-tree';
 
 // "cherry" is the original species key in version 1 backups. The four drawings
 // use native artwork coordinates. Each tuple marks a petiole, not a leaf centre.
@@ -10,81 +9,152 @@ const junior: Shoot[] = [
   [546,277,-129],[651,455,-79],[454,332,-102],[657,302,34],[439,463,223],
   [670,482,65],[583,358,-79],[493,369,155],[568,527,41],
 ];
-const grove: Shoot[] = [
-  [925,316,196],[1294,264,-55],[1158,106,-61],[1367,421,14],[1009,182,-120],
-  [914,450,152],[1388,366,-27],[1068,245,201],[1328,197,-15],[1127,136,-112],
-  [891,405,197],[1255,416,-91],[1294,294,19],[1029,328,-65],[930,218,174],
-  [1417,473,21],[1126,407,-110],[1232,142,-70],[956,430,95],[1401,266,-9],
-  [1077,250,-65],[1360,411,90],[963,343,138],[1175,346,-42],[1190,174,11],
-  [871,464,197],[1034,412,147],[1132,276,39],[1304,248,239],
-];
-const crown: Shoot[] = [
-  [319,295,205],[1055,189,-41],[724,55,-81],[1263,378,15],[446,207,-117],
-  [1393,503,19],[568,288,134],[871,246,-15],[168,510,175],[954,78,-69],
-  [541,162,188],[1242,252,-24],[370,432,145],[814,194,-95],[1053,343,41],
-  [332,170,201],[648,87,-131],[1324,326,-34],[149,294,205],[501,273,228],
-  [206,535,41],[75,371,151],[606,238,-116],[1439,397,23],[1158,167,15],
-  [832,54,-32],[1150,445,-25],[530,76,207],[295,480,85],[1008,311,-40],
-  [739,213,161],[1320,529,123],
+
+// A fork on the painted branch, the centre and extent of its new growth,
+// and the memory at which this limb starts to grow. Units are wood pixels.
+type Limb = [forkX:number, forkY:number, centreX:number, centreY:number, radiusX:number, radiusY:number, start:number];
+const young: Limb[] = [
+  [361,57,353,-6,116,76,15], [116,257,74,223,102,74,15],
+  [570,220,618,160,101,69,15], [113,394,47,391,125,64,15],
+  [569,364,628,346,105,76,15], [204,140,154,92,116,68,15],
+  [433,85,480,45,81,60,15], [221,291,222,238,73,66,15],
+  [489,233,506,179,69,51,15], [596,406,684,450,87,60,15],
+  [133,176,48,132,80,47,32], [277,206,286,169,75,53,43],
+  [502,135,562,60,80,61,55], [65,412,-5,491,96,60,70],
+  [491,363,466,319,68,55,84], [325,89,252,-74,107,61,98],
 ];
 
-// Interior sprays live within the canopy, leaving the trunk and gaps exposed.
-// Select the most spacious of twelve candidates for each successive memory.
-// The prefix stays fixed as entries are added, including after a reload.
-const sprays = [
-  [759,81,336,105],[396,215,214,89],[1132,205,223,96],
-  [201,355,221,89],[710,241,279,94],[1323,359,211,90],
-  [238,509,224,81],[1214,513,246,90],[434,331,122,85],[1036,345,126,89],
+// Leave open sky through the forks. The tall leader leans left and the long
+// right arm grows sideways in several steps, with a much lower second shelf.
+const old: Limb[] = [
+  [688,55,640,-58,217,103,121], [384,191,326,128,176,90,121],
+  [1014,98,1071,17,163,96,121], [203,315,112,266,182,93,121],
+  [1300,258,1382,200,188,80,121], [111,511,54,484,179,90,121],
+  [1322,490,1407,457,190,87,121], [903,129,844,87,124,84,121],
+  [592,193,538,160,147,80,121], [1260,165,1242,97,130,63,121],
+  [375,295,311,312,146,69,121], [1150,314,1133,275,165,82,121],
+  [822,199,756,217,128,61,121], [362,455,345,471,111,73,121],
+  [1190,520,1195,546,157,69,121], [564,71,425,-12,124,79,121],
+  [178,271,146,169,99,74,148], [1392,402,1532,334,152,84,171],
+  [218,568,145,591,117,90,206], [915,97,880,-61,128,65,258],
+  [337,212,237,21,136,69,317], [1362,252,1509,109,131,60,361],
+  [698,68,568,-179,183,85,402], [57,416,-80,385,135,71,468],
+  [1095,205,984,181,91,61,536], [1343,527,1485,575,160,70,602],
+  [106,265,-48,189,126,61,703], [1419,237,1627,203,128,74,801],
+  [442,186,361,-103,140,76,915], [1186,164,1278,-35,125,62,1010],
+  [153,602,-6,658,100,59,1138], [775,102,780,-186,116,73,1294],
+  [1440,508,1662,473,142,79,1501], [311,155,111,50,119,56,1700],
+  [1459,371,1698,323,104,57,1910], [656,40,511,-245,113,46,2120],
 ];
-const centers = crown.map(([x,y,a]) => [x+34*Math.cos(a*Math.PI/180),y+34*Math.sin(a*Math.PI/180)]);
-function nextCenter() {
-  let winner = [0,0], clearance = -1;
-  for (let n=0;n<12;n++) {
-    const t=12*centers.length+n;
-    const [cx,cy,w,h]=sprays[t%sprays.length];
-    const a=t*2.3999632297, r=Math.sqrt(((t+1)*.754877666)%1);
-    const x=cx+w*r*Math.cos(a), y=cy+h*r*Math.sin(a);
-    let gap=Infinity;
-    for (let i=0;i<centers.length && gap>clearance;i++) {
-      gap=Math.min(gap,(centers[i][0]-x)**2+(centers[i][1]-y)**2);
+
+const radians = Math.PI / 180;
+const fract = (n:number) => n - Math.floor(n);
+const mix = (a:number,b:number,t:number) => a + t*(b-a);
+
+export function cherryArt(count:number) {
+  const early = count <= 14;
+  const mature = count > 120;
+  const progress = mature ? Math.sqrt((count-121)/(MAX_MEMORIES-121)) : (count-15)/105;
+  const [name,w,h,left,top,scale,length] = count<=4
+    ? ['bud',690,740,-163,239,(275+18*count)/740,179-(count-1)*10] as const
+    : early ? ['junior',818,1010,160,-30,(360+(count-5)*3)/1010,128-(count-5)*1.8] as const
+    : mature ? ['old-wood',1536,1024,0,0,mix(.328,.379,progress),Math.min(97,1740/Math.sqrt(count+110))] as const
+    : ['young-wood',712,935,0,0,mix(.347,.359,progress),Math.min(105,810/Math.sqrt(count+26))] as const;
+  const width=w*scale, height=h*scale;
+  return {name,width,height,x:420-width/2,y:530-height,left,top,scale,length,
+    points:count<=4 ? bud : junior,limbs:early ? [] : mature ? old : young};
+}
+
+type Point = {x:number;y:number;attachment?:Point};
+type Site = Point & { angle:number; shade:number; parent:Point; clearance:number };
+const distance = (a:Point,b:Point) => (a.x-b.x)**2+(a.y-b.y)**2;
+
+// Grow one shoot at a time. Only consider limbs that have already grown.
+// A deterministic sequence lets each saved memory keep its place as the
+// canopy fills. The little uneven scallops interrupt the edges of each spray.
+function branchSites(count:number, limbs:Limb[]) {
+  const sites:Site[]=[];
+  const groups=limbs.filter(limb=>limb[6]<=count).map(([x,y,cx,cy,w,h,start])=>
+    ({x,y,cx,cy,w,h,start, tips:[] as Site[]}));
+  for(let i=0;i<count;i++){
+    let group=groups[0], best=Infinity;
+    for(const g of groups){
+      if(g.start>i+1 && g.start>limbs[0][6]) break;
+      const load=(g.tips.length+.25)/(g.w*g.h);
+      if(load<best){best=load;group=g;}
     }
-    if (gap>clearance) { winner=[x,y]; clearance=gap; }
+    const {cx,cy,w,h,tips}=group;
+    let target={x:cx,y:cy}, clearance=0;
+    for(let n=0;n<14;n++){
+      const t=i*14+n+1, a=t*2.39996323;
+      const r=tips.length ? Math.sqrt(fract(t*.754877666)) *
+        (1+.116*Math.cos(3*a+cx)+.08*Math.sin(5*a+cy)) : .08;
+      const candidate={x:cx+w*r*Math.cos(a),y:cy+h*r*Math.sin(a)};
+      let gap=Infinity;
+      for(let k=0;k<sites.length && gap>clearance;k++) gap=Math.min(gap,distance(sites[k],candidate));
+      if(gap>clearance){clearance=gap;target=candidate;}
+    }
+    let parent:Point=group;
+    for(const tip of tips){
+      if(distance(tip,target)<distance(parent,target)) parent=tip;
+    }
+    const angle=Math.atan2(target.y-parent.y,target.x-parent.x)/radians+(fract((i+1)*.618034)-.5)*97;
+    const shade=(target.y-cy)/h + .28*Math.sin(target.x*.04+target.y*.016);
+    const site={...target,angle,shade,parent,clearance};
+    tips.push(site);
+    sites.push(site);
   }
-  return winner;
+  // Keep a clear target in the middle of each painted leaf, even in overlaps.
+  for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++){
+    const gap=distance(sites[i],sites[j]);
+    if(gap<sites[i].clearance)sites[i].clearance=gap;
+  }
+  return sites;
 }
 
-export function cherryArt(count: number) {
-  const [name,w,h,left,top,height,points,length] = count<=4
-    ? ['bud',690,740,-163,239,300+20*count,bud,179-(count-1)*10] as const
-    : count<=14 ? ['junior',818,1010,160,-30,410+(count-5)*5,junior,128-(count-5)*1.8] as const
-    : count<=29 ? ['grove',1140,1180,580,-180,469+(count-15)*3,grove,109-(count-15)*1.2] as const
-    : ['crown',1980,1290,-222,-250,516+26*(1-Math.exp(-(count-30)/84)),crown,Math.min(65,619/Math.sqrt(count))] as const;
-  const scale=height/h;
-  const width=w*scale;
-  return {name,width,height,x:420-width/2,y:530-height,left,top,scale,points,length};
+function stem(a:Point,b:Point,bend:number,width:number){
+  const x=mix(a.x,b.x,.5)+(a.y-b.y)*bend;
+  const y=mix(a.y,b.y,.5)+(b.x-a.x)*bend;
+  const length=Math.hypot(b.x-a.x,b.y-a.y)||1;
+  const dx=width*(a.y-b.y)/length, dy=width*(b.x-a.x)/length;
+  const at=(x:number,y:number)=>x.toFixed(1)+' '+y.toFixed(1);
+  return 'M'+at(a.x-dx,a.y-dy)+'Q'+at(x-dx*.55,y-dy*.55)+' '+at(b.x,b.y)+
+    'Q'+at(x+dx*.55,y+dy*.55)+' '+at(a.x+dx,a.y+dy)+'Z';
 }
 
-export function cherryModel(memories: Tree['memories'], today: string) {
-  const art=cherryArt(memories.length);
+export function cherryModel(memories: Tree['memories'], today: string, preview=false) {
+  const count=preview?1300:memories.length;
+  const art=cherryArt(count);
+  const sites=art.limbs.length ? branchSites(count,art.limbs) : [];
   const now=dayNumber(today);
-  const leaves: PaintedLeaf[]=[...memories].sort((a,b)=>a.slot-b.slot).map((memory,index)=>{
-    const wash=((memory.slot+1)*.61803399)%1;
-    const length=art.length*(.86+.23*wash);
-    let shoot: Shoot=art.points[index];
-    if (!shoot) {
-      if (index>=centers.length) centers.push(nextCenter());
-      const [x,y]=centers[index];
-      const angle=(x<768?180:0)+(wash-.5)*210;
-      shoot=[x-.57*length*Math.cos(angle*Math.PI/180),y-.57*length*Math.sin(angle*Math.PI/180),angle];
+  const origin={x:art.x-art.left*art.scale,y:art.y-art.top*art.scale};
+  const twigs=['','','']; // fine shoots, side shoots, branch extensions
+  const ordered=[...memories].sort((a,b)=>a.slot-b.slot);
+  const leaves=Array.from({length:count},(_,index)=>{
+    const memory=ordered[index], slot=memory?.slot??index;
+    const wash=fract((slot+1)*.61803399);
+    const site=sites[index];
+    const length=art.length*(.82+.32*wash);
+    let shoot:Shoot=art.points[index];
+    if(site){
+      const reach=length*.53;
+      const base={x:site.x-reach*Math.cos(site.angle*radians),y:site.y-reach*Math.sin(site.angle*radians)};
+      shoot=[base.x,base.y,site.angle];
+      site.attachment=base;
+      const parent=site.parent.attachment ?? site.parent;
+      const span=distance(parent,base);
+      const rank=span>7000?2:span>1200?1:0;
+      twigs[rank]+=stem(parent,base,(wash-.5)*.49,[.85,1.7,2.9][rank]);
     }
     const [x,y,angle]=shoot;
-    const days=now-dayNumber(memory.date);
-    const shade=days>120 && (wash<.45 || (y>330 && art.name==='crown') || (memories.length>250 && wash<.86));
+    const older=!memory || now-dayNumber(memory.date)>120;
+    const shade=site ? site.shade+(wash-.5)*1.18>(older?-.05:.48) : older && wash<.45;
     return {
-      id:memory.id,slot:memory.slot,flower:memory.milestone,stem:'',wash,angle,
-      palette:(shade?4:0)+memory.slot%4,size:length*art.scale/48,
-      x:art.x+(x-art.left)*art.scale,y:art.y+(y-art.top)*art.scale,
+      id:memory?.id??String(index),slot,flower:memory?.milestone??false,stem:'',wash,angle,
+      palette:(shade?4:0)+slot%4,size:length*art.scale/48,
+      x:origin.x+x*art.scale,y:origin.y+y*art.scale,
+      radius:site?Math.min(24,Math.sqrt(site.clearance)*38/length):24,
     };
   });
-  return {size:1,leaves,trunk:[],bark:[],boughs:[],twigs:[],sprays:[]};
+  return {art,size:1,leaves,trunk:[],bark:[],boughs:[],twigs:[],sprays:[],branches:twigs};
 }

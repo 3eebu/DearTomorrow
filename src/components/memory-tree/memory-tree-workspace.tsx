@@ -7,8 +7,9 @@ import { chronological, displayDay, findMemories, localDay, newTree, nextAnniver
   type Chapter, type Grove, type Memory, type MemoryInput, type Photo, type Settings, type Tree, type View } from '@/lib/memory-tree';
 import { downloadTree, importTree, loadGarden, saveGarden, type SavedGrove } from '@/lib/memory-tree-storage';
 import { blankMemory, ChaptersForm, GardenDialog, MemoryForm, SettingsForm } from './tree-dialogs';
-import { Calendar, MemoryIndex, MemoryRows, Photos, RelationshipNotes, sampleTree, seedling } from './tree-journal';
-import { TreeStage, type Focus } from './tree-stage';
+import { Calendar, MemoryIndex, MemoryRows, Photos, RelationshipNotes, exampleTree, seedling } from './tree-journal';
+import { TreeStage, type Focus, type LeafOrigin } from './tree-stage';
+import { MemoryScroll } from './memory-scroll';
 import { Landscape } from './landscape';
 import './memory-tree.css';
 import './garden.css';
@@ -19,8 +20,7 @@ type Commit=(tree:Tree)=>Promise<boolean>;
 export default function MemoryTreeWorkspace({scope,environmentStudio=false,exampleCount=0}:{scope?:CloudScope;environmentStudio?:boolean;exampleCount?:number}={}){
   const cloudStore=useMemo(()=>scope?cloudTrees(scope):null,[scope]);
   const store=cloudStore??{loadGarden,saveGarden};
-  const example=useMemo(()=>Number.isInteger(exampleCount)&&exampleCount>0
-    ? {...sampleTree,memories:sampleTree.memories.slice(0,exampleCount)} : sampleTree,[exampleCount]);
+  const example=useMemo(()=>exampleTree(exampleCount),[exampleCount]);
   const [saved,setSaved]=useState<SavedGrove|null>(null),[demo,setDemo]=useState(exampleCount>0),[loading,setLoading]=useState(true);
   const [error,setError]=useState(''),[draft,setDraft]=useState<Tree|null>(null),[busy,setBusy]=useState(false);
   const [startupFocus,setStartupFocus]=useState<Focus|null>(null);
@@ -73,12 +73,12 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false,examp
       {tree.settings.name&&<p className="mt-kicker">Memory Tree</p>}
       <h1 id="mt-tree-title">{tree.settings.name||'Our Memory Tree'}</h1>
       <p>{tree.settings.start?<><time dateTime={tree.settings.start}>{displayDay(tree.settings.start)}</time><span aria-hidden="true"> · </span></>:null}
-        {demo?'A fictional example':active?tree.memories.length+' '+(tree.memories.length===1?'memory':'memories'):'A place for the moments you keep.'}</p>
+        {demo?'A fictional example · '+tree.memories.length+(tree.memories.length===1?' memory':' memories'):active?tree.memories.length+' '+(tree.memories.length===1?'memory':'memories'):'A place for the moments you keep.'}</p>
     </div>}
     {busy&&scope&&<p className="mt-status" role="status">Syncing your tree…</p>}
     {!demo&&saved&&<input ref={fileInput} hidden type="file" accept=".json,application/json" aria-label="Import Memory Tree backup"
       onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void restore(file);}}/>}
-    {loading&&!demo?<p className="mt-status" role="status">Opening your Memory Tree…</p>:
+    {loading?<p className="mt-status" role="status">Opening your Memory Tree…</p>:
       <TreeExperience key={tree.id} tree={tree} demo={demo} planted={!!active&&!demo} editable={!demo&&!!saved} busy={busy} environmentStudio={environmentStudio} cloud={!!scope}
         error={error} draft={draft} commit={commit} initialFocus={startupFocus} onError={setError} photoSource={photoSource}
         exampleAction={<button className="mt-example-link" onClick={()=>{setDemo(!demo);setStartupFocus(null);}}>{demo?'Back to my tree':'Explore the example'}</button>}
@@ -133,6 +133,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const [query,setQuery]=useState(''),[chapter,setChapter]=useState(''),[favorites,setFavorites]=useState(false),[milestones,setMilestones]=useState(false);
   const [demoPaused,setDemoPaused]=useState(false);
   const [detailRequest,requestDetail]=useState(0);
+  const [leafOrigin,setLeafOrigin]=useState<LeafOrigin|null>(null);
   const detail=useRef<HTMLHeadingElement>(null);
   const match=useMemo(()=>findMemories(tree,query,chapter,favorites,milestones),[tree,query,chapter,favorites,milestones]);
   const leafMatches=useMemo(()=>query.trim()||chapter||favorites||milestones?
@@ -154,6 +155,12 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     return()=>{current=false;};
   },[photoId,photoSource,photoAttempt]);
   const detailedSelection=selection&&displayedPhotos?.photos?{...selection,photos:displayedPhotos.photos}:selection;
+  const photographs=<>
+    {detailedSelection&&!!detailedSelection.photos.length&&<Photos memory={detailedSelection}/>}
+    {photoId&&!displayedPhotos&&<p role="status">Opening photographs…</p>}
+    {displayedPhotos?.error&&<p role="alert">{displayedPhotos.error}{' '}
+      <button onClick={()=>{setPhotoResult(undefined);retryPhotos(count=>count+1);}}>Retry photographs</button></p>}
+  </>;
   async function exportTree(backup:Tree,name:string){
     try {downloadTree(photoSource?await photoSource.prepareTree(backup):backup,name);}
     catch(failure){onError(errorMessage(failure));}
@@ -253,9 +260,9 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
       <TreeStage tree={screenTree} today={today} focus={focus} selected={selected} planted={planted}
         preview={welcome} scenery={scenery} toggleScenery={toggleScenery}
         matches={leafMatches} onRead={()=>requestDetail(n=>n+1)}
-        onChoose={id=>{
+        onChoose={(id,origin)=>{
           const memory=ordered.find(item=>item.id===id);
-          if(memory){choose(memory);requestDetail(n=>n+1);}
+          if(memory){choose(memory);setLeafOrigin(origin);}
         }}
         onPause={()=>{if(demo||!editable||!planted)setDemoPaused(!demoPaused);
           else if(!busy)void commit({...tree,settings:{...tree.settings,paused:!tree.settings.paused}});}}/>
@@ -288,10 +295,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         <h2 id="mt-selected-title" ref={detail} tabIndex={-1}>{selection.title}</h2>
         <p className="mt-chapter-name">{[tree.chapters.find(c=>c.id===selection.chapterId)?.name,selection.time,selection.location].filter(Boolean).join(' · ')}</p>
         {selection.story&&<p className="mt-story">{selection.story}</p>}
-        {detailedSelection&&!!detailedSelection.photos.length&&<Photos memory={detailedSelection}/>}
-        {photoId&&!displayedPhotos&&<p role="status">Opening photographs…</p>}
-        {displayedPhotos?.error&&<p role="alert">{displayedPhotos.error}{' '}
-          <button onClick={()=>{setPhotoResult(undefined);retryPhotos(count=>count+1);}}>Retry photographs</button></p>}
+        {photographs}
         {!!selection.tags.length&&<p className="mt-tags">{selection.tags.join(' · ')}</p>}
         <div className="mt-detail-actions">
           <button disabled={selectionIndex<=0} onClick={()=>choose(ordered[selectionIndex-1])}>← Earlier</button>
@@ -308,6 +312,11 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
       </article>}
     </div>
     {(demo||planted)&&<RelationshipNotes tree={tree} today={today} ordered={ordered}/>}
+    {leafOrigin&&detailedSelection&&<MemoryScroll memory={detailedSelection} origin={leafOrigin}
+      paused={screenTree.settings.paused} close={()=>setLeafOrigin(null)}
+      chapter={tree.chapters.find(c=>c.id===detailedSelection.chapterId)?.name}>
+      {photographs}
+    </MemoryScroll>}
     {mode&&<GardenDialog title={mode==='plant'?'Plant your Memory Tree':mode==='appearance'?'Tree appearance':mode==='chapters'?'Relationship chapters':
       mode==='delete'?'Delete this memory?':editing?.id?'Edit memory':'Add a memory'} close={()=>setMode(null)} busy={busy}>
       {displayError}

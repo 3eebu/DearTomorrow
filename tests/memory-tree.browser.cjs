@@ -109,7 +109,16 @@ async function run() {
     await leafAt(page,0).locator('.mt-leaf-pigment').click();
     assert.equal(await leafAt(page,0).getAttribute('aria-pressed'),'true');
     assert.equal(await detail(page).textContent(),'Leap day picnic');
-    await page.waitForFunction(()=>document.activeElement?.id==='mt-selected-title');
+    await dialogue.getByRole('heading',{name:'Leap day picnic'}).waitFor();
+    await dialogue.locator('img').waitFor();
+    assert.match(await dialogue.locator('time').textContent(),/Saturday · February 29, 2020/);
+    assert.match(await dialogue.textContent(),/A small moment worth keeping/);
+    await page.waitForTimeout(470);
+    await shot(page,'memory-scroll');
+    assert.ok(await dialogue.locator('img').evaluate(el=>el.complete && el.naturalWidth>0));
+    await page.keyboard.press('Escape');
+    await dialogue.waitFor({state:'hidden'});
+    assert.equal(await leafAt(page,0).evaluate(el=>el===document.activeElement),true);
     await page.locator('.mt-keepsake img').waitFor();
 
     await btn(page,'Calendar').click();
@@ -123,6 +132,8 @@ async function run() {
     await leafAt(page,1).press('ArrowLeft');
     assert.equal(await leafAt(page,0).evaluate(el=>el===document.activeElement),true);
     await leafAt(page,0).press('Enter');
+    await btn(dialogue,'Close memory').click();
+    await dialogue.waitFor({state:'hidden'});
     assert.equal(await detail(page).textContent(),'Leap day picnic');
 
     await btn(page,'Calendar').click();
@@ -208,6 +219,11 @@ async function run() {
         const target=leafAt(device,29);
         const title=await target.locator('title').textContent();
         await target.locator('.mt-leaf-pigment').tap();
+        const quickView=device.getByRole('dialog');
+        await quickView.getByRole('heading',{name:title,exact:true}).waitFor();
+        assert.equal(await quickView.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+        await shot(device,'scroll-'+width);
+        await btn(quickView,'Close memory').click();
         await detail(device).filter({hasText:title}).waitFor();
       }
       await btn(device,'Calendar').click();
@@ -218,7 +234,7 @@ async function run() {
 
     const freshGarden=()=>session({viewport:{width:1440,height:1030},reducedMotion:'reduce'});
     let profile=await freshGarden();
-    for(const count of [1,4,5,14,18,20,29,32,100,500,1000,2400]) {
+    for(const count of [1,4,5,14,15,20,29,32,100,120,121,500,1000,1501,2400]) {
       // Importing creates a new tree, and each guest garden holds eight.
       if(count===100) {
         await profile.close();
@@ -227,12 +243,13 @@ async function run() {
       const start=performance.now();
       await importBackup(profile,sample(count));
       await profile.waitForFunction(total=>document.querySelectorAll('.mt-ink-leaf').length===total,count);
-      const plate = count<=4?'bud':count<=14?'junior':count<=29?'grove':'crown';
+      const plate = count<=4?'bud':count<=14?'junior':count<=120?'young-wood':'old-wood';
       assert.equal(await profile.locator('.mt-cherry-art image').getAttribute('href'), '/memory-tree/'+plate+'.webp');
       assert.equal(await profile.locator('.mt-ink-leaf .mt-botanical').count(),count);
       assert.equal(await profile.locator('.mt-ink-leaf .mt-leaf-halo').count(),0);
       await profile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      if(count<=32) {
+      {
+        await profile.locator('.mt-meadow').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
         const covered=await leaves(profile).evaluateAll(items=>items.filter(item=>{
           const box=item.querySelector('.mt-leaf-pigment').getBoundingClientRect();
           return !item.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
@@ -241,13 +258,13 @@ async function run() {
       }
       const time=Math.round(performance.now()-start);
       console.log(count+' memories: '+time+' ms from backup selection to SVG paint.');
-      if([1,4,5,14,18,20,29,32,100,1000].includes(count)) await shot(profile,'stage-'+count,'.mt-stage');
+      if([1,4,5,14,15,32,120,121,500,1000,1501,2400].includes(count)) await shot(profile,'stage-'+count,'.mt-stage');
       if(count===2400) {
         const zoom=btn(profile,'Zoom canopy');
         await zoom.click();
         const pane=profile.getByRole('region',{name:'Zoomed tree. Scroll to explore the canopy.'});
         await pane.waitFor();
-        assert.equal(await pane.locator('.mt-cherry-art image').getAttribute('href'),'/memory-tree/crown-detail.webp');
+        assert.equal(await pane.locator('.mt-cherry-art image').getAttribute('href'),'/memory-tree/old-wood.webp');
         assert.ok(await pane.evaluate(el=>el.scrollWidth>=el.querySelector('svg').getBoundingClientRect().width&&el.scrollHeight>el.clientHeight));
         const selectedInPane=()=>{
           const pane=document.querySelector('.mt-specimen').getBoundingClientRect();
@@ -255,6 +272,25 @@ async function run() {
           return leaf.left>=pane.left && leaf.top>=pane.top && leaf.right<=pane.right && leaf.bottom<=pane.bottom;
         };
         await profile.waitForFunction(selectedInPane);
+        const scrollPosition=()=>pane.evaluate(el=>[el.scrollLeft,el.scrollTop]);
+        // Pan to a different branch before opening it. Record the actual
+        // on-screen position after the zoom and scroll have both completed.
+        const target=leafAt(profile,3).locator('.mt-leaf-pigment');
+        await profile.waitForFunction(()=>document.querySelector('.mt-specimen').scrollLeft>0);
+        await target.evaluate(el=>{
+          const scroller=el.closest('.mt-specimen');
+          const viewport=scroller.getBoundingClientRect(), rect=el.getBoundingClientRect();
+          scroller.scrollBy({left:rect.x-viewport.x-viewport.width*.4,top:rect.y-viewport.y-viewport.height*.4,behavior:'instant'});
+        });
+        await profile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const before=await scrollPosition();
+        const box=await target.boundingBox();
+        await profile.mouse.click(box.x+box.width/2,box.y+box.height/2);
+        const opened=profile.getByRole('dialog');
+        await opened.getByRole('heading',{name:'Synthetic memory 3',exact:true}).waitFor();
+        await btn(opened,'Close memory').click();
+        await opened.waitFor({state:'hidden'});
+        assert.deepEqual(await scrollPosition(),before);
         await profile.locator('.mt-filters input[type=search]').fill('Synthetic memory 2399');
         await profile.locator('.mt-rows').getByRole('button',{name:/Synthetic memory 2399/}).click();
         await btn(profile.locator('.mt-keepsake'),'Find this leaf ↗').click();
@@ -265,6 +301,20 @@ async function run() {
         assert.equal(await zoom.getAttribute('aria-pressed'),'false');
       }
     }
+    await profile.close();
+    const long=await freshGarden();
+    const entry=sample(1);
+    Object.assign(entry.memories[0],{story:'We watched the swallows. '.repeat(600)+'The end.',time:'13:54',location:'Our garden',tags:['home']});
+    await importBackup(long,entry);
+    await leafAt(long,0).locator('.mt-leaf-pigment').click();
+    const story=long.getByRole('dialog').getByRole('article');
+    await story.waitFor();
+    assert.match(await story.textContent(),/13:54 · Our garden/);
+    assert.match(await story.textContent(),/The end\./);
+    assert.ok(await story.evaluate(el=>el.scrollHeight>el.clientHeight));
+    await long.mouse.click(15,250);
+    await story.waitFor({state:'hidden'});
+    await long.close();
     assert.deepEqual(errors,[]);
   } finally {
     await browser.close();

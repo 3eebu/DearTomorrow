@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { dayNumber, daysInMonth, displayDay, initialSettings, localDay, newTree, nextAnniversary,
+import { MAX_MEMORIES, dayNumber, daysInMonth, displayDay, initialSettings, localDay, newTree, nextAnniversary,
   type Chapter, type Memory, type Tree } from '@/lib/memory-tree';
 
 const sampleTitles=[
@@ -38,6 +38,21 @@ export const sampleTree:Tree={
     tags:i%7===0?['together']:[],photos:[],favorite:i%5===0,milestone:i%7===0,annual:i===0})),
 };
 sampleTree.memories[1].date=sampleTree.memories[0].date;
+
+// The example URL is read-only. Exercise every growth stage without writing
+// a test tree to a visitor's local storage or synced account.
+export function exampleTree(count:number):Tree {
+  if(!Number.isInteger(count)||count<1)return sampleTree;
+  const size=Math.min(count,MAX_MEMORIES);
+  const memories=Array.from({length:size},(_,slot)=>{
+    const entry=sampleTree.memories[slot%sampleTree.memories.length];
+    if(slot<sampleTree.memories.length)return entry;
+    const date=new Date(2019,0,slot+1,12);
+    return {...entry,id:'sample-'+slot,slot,date:localDay(date),
+      title:entry.title+' · '+(slot+1),chapterId:'branch-'+slot%6,annual:false};
+  });
+  return {...sampleTree,nextLeaf:size,memories};
+}
 
 export function MemoryRows({memories,selected,choose}:{memories:Memory[];selected:string;choose:(m:Memory)=>void}){
   return <ul className="mt-rows">{memories.map(m=><li key={m.id}><button onClick={()=>choose(m)}
