@@ -219,7 +219,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     opener.focus({preventScroll:true});
     if (zoomed) setOpenedInPlace(leaf.id);
     onChoose(leaf.id,{opener,x:rect.left+rect.width/2,y:rect.top+rect.height/2,
-      size:Math.max(rect.width,rect.height),angle:leaf.angle,palette:leaf.palette%8});
+      size:Math.max(rect.width,rect.height),angle:leaf.angle,palette:cherry?leaf.palette:leaf.palette%8});
   }
 
   function clickedIndex(target:EventTarget) {

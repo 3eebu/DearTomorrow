@@ -37,6 +37,7 @@ function locateLeaf(node:HTMLDialogElement,origin:LeafOrigin){
   node.style.setProperty('--leaf-x',x-rect.left-rect.width/2+'px');
   node.style.setProperty('--leaf-y',y-rect.top-rect.height/2+'px');
   node.style.setProperty('--leaf-angle',origin.angle+'deg');
+  node.style.setProperty('--mt-light',getComputedStyle(origin.opener).getPropertyValue('--mt-light')||'none');
   node.style.setProperty('--leaf-size',String(origin.size/80));
 }
 

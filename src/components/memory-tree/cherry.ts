@@ -99,7 +99,10 @@ function branchSites(count:number, limbs:Limb[]) {
       if(distance(tip,target)<distance(parent,target)) parent=tip;
     }
     const angle=Math.atan2(target.y-parent.y,target.x-parent.x)/radians+(fract((i+1)*.618034)-.5)*97;
-    const shade=(target.y-cy)/h + .28*Math.sin(target.x*.04+target.y*.016);
+    // Light comes from above left. Model each spray as a rounded surface
+    // so even low branches have a lit edge and a sheltered underside.
+    const u=(target.x-cx)/w, v=(target.y-cy)/h;
+    const shade=.86*v+.46*u+.14*Math.sin(target.x*.04+target.y*.016);
     const site={...target,angle,shade,parent,clearance,limb:group.limb};
     tips.push(site);
     sites.push(site);
@@ -164,10 +167,15 @@ export function cherryModel(memories: Tree['memories'], today: string, preview=f
     }
     const [x,y,angle]=shoot;
     const older=!memory || now-dayNumber(memory.date)>120;
-    const shade=site ? site.shade+(wash-.5)*1.18>(older?-.05:.48) : older && wash<.45;
+    // Keep the grain and veins of the painted blades. Choose the wash at
+    // the attachment point, independent of camera zoom and wind animation.
+    const depth=site ? site.shade+(site.y-190)*.00065
+      : count<=4 ? (y-540)/45 : (y-370)/235;
+    const shade=depth+(wash-.5)*.42-(older?0:.18);
+    const palette=shade<-.66 ? 0 : shade<-.22 ? 1+slot%3 : shade<.48 ? 4+slot%4 : 8+slot%2;
     return {
       id:memory?.id??String(index),slot,flower:memory?.milestone??false,stem:'',wash,angle,
-      palette:(shade?4:0)+slot%4,size:length*art.scale/48,
+      palette,size:length*art.scale/48,
       x:origin.x+x*art.scale,y:origin.y+y*art.scale,
       radius:site?Math.min(24,Math.sqrt(site.clearance)*38/length):24,
     };

@@ -25,11 +25,13 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
   const {art,leaves,branches}=model;
   const wood='translate('+art.x+' '+art.y+') scale('+art.scale+')';
   return <g pointerEvents="none">
-    {art.limbs.length>0 && <g>
-      {leaves.map(({x,y,angle,size,wash},i)=>{
+    {art.limbs.length>0 && <g className="mt-canopy-shadow">
+      {leaves.map(({x,y,angle,size,wash,palette},i)=>{
         const length=size*(.96+wash*.33);
         const offset=leaves.length>120 ? size*15 : 0;
-        return <use key={i} href={'#'+id+'blade'+(8+i%2)}
+        // The reverse side of a sunlit tip still catches some light.
+        const reverse=palette<4 ? 4+i%4 : 8+i%2;
+        return <use key={i} href={'#'+id+'blade'+reverse}
           transform={'translate('+(x+offset*Math.cos(angle*Math.PI/180))+' '+(y+offset*Math.sin(angle*Math.PI/180))+') rotate('+(angle+35+wash*93)+') scale('+length+')'}/>;
       })}
     </g>}
@@ -53,13 +55,13 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
         </g>)}
       </g>
     </Spray>)}
-    {preview && branches.map((branch,index)=><Spray key={index} branch={branch}>
+    {preview && <g className="mt-canopy-preview">{branches.map((branch,index)=><Spray key={index} branch={branch}>
       {branch.indices.map(i=>{
         const {x,y,angle,size,palette,wash}=leaves[i];
         return <use key={i} href={'#'+id+'blade'+palette}
           transform={'translate('+x+' '+y+') rotate('+angle+') scale('+size+' '+size*(.74+.34*wash)+')'}/>;
       })}
-    </Spray>)}
+    </Spray>)}</g>}
   </g>;
 });
 
