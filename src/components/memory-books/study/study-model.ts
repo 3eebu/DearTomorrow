@@ -123,5 +123,8 @@ export function sunlight(d:Date,coords?:Coordinates) {
   const dawn=clamp((15-angle)/14);
   const midday=clamp(1-noon/3)*(1-dawn);
   const phase=night>.6?'Night':dawn>.4?(morning?'Dawn':'Dusk'):midday>.65?'Noon':morning?'Morning':'Afternoon';
-  return {night,dawn,midday,phase};
+  // Use the same solar noon as the sky. Ease the cast across the room from
+  // one side of the windows to the other, even with a custom local horizon.
+  const direction=(morning?1:-1)*Math.sin(clamp(noon/6)*Math.PI/2);
+  return {night,dawn,midday,phase,direction};
 }

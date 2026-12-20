@@ -59,6 +59,11 @@ async function run(browser) {
       await snap('desk-close');
       await close();
       assert.equal(await button(inspect).evaluate(el=>document.activeElement===el),true);
+      // Projected light and 3D sashes must never extend the room's pan range.
+      await page.waitForFunction(()=>{
+        const v=document.querySelector('[aria-label="Illustrated study"]');
+        return v && v.scrollWidth===v.clientWidth && v.scrollLeft===0;
+      });
       await button(inspect).press('Enter');
       await click('Open book ↗');
       assert.equal(await button('At the desk').getAttribute('aria-pressed'),'true');

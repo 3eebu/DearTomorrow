@@ -223,7 +223,6 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
             style={place([571,571,157,37])} onClick={()=>create()}/>
           <TableBook book={featured} inspect={()=>featured?transfer(featured,'zoom'):choose('shelf')}/>
           <Lamp room={aimPreview===undefined?room:{...room,lamp:true,aim:aimPreview}} update={update} adjust={()=>choose('lamp')}/>
-          <span aria-hidden className={s.sunlight}/>
           <span aria-hidden className={s.ambient}/>
           {tips && <RoomTips room={room} featured={featured}/>}
         </div>

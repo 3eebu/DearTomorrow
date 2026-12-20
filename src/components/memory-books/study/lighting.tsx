@@ -43,9 +43,11 @@ type Props={room:StudyState;update:UpdateRoom};
 export function lightStyle(room:StudyState,light:ReturnType<typeof useLight>) {
   const dark=(room.curtains[0]+room.curtains[1])/2;
   return {
-    '--shade':(1-light.night*.48)*(1-dark*.27), '--fill':1-dark*.29,
-    '--noon':light.midday,'--lamp':room.lamp?1:0,
-    '--night':light.night,'--daylight':(1-light.night)*(1-dark),
+    '--shade':(1-light.night*.46)*(1-dark*.23), '--fill':1-dark*.26,
+    '--noon':light.midday,'--lamp':room.lamp?1:0,'--aim':room.aim/100,
+    '--dawn':light.dawn*(1-light.night),
+    '--cast':light.direction,
+    '--night':light.night,
     '--wind':room.windows.some(Boolean)?1:0,
   } as CSSProperties;
 }
@@ -59,12 +61,15 @@ export function ReadingDesk({room,light}:{room:StudyState;light:ReturnType<typeo
     <div className={s.closeup}><div className={s.tabletop}/></div>
   </div>;
 }
-function Drapery({room,update,index}:{index:number}&Props) {
+const curtainWidth=(value:number)=>119+value*440;
+
+function Drapery({room,update,index,pending,setPending}:Props & {
+  index:number;pending?:number;setPending:(value?:number)=>void
+}) {
   const right=index===1;
   const label=right?'Right':'Left';
   const start=useRef<{x:number;value:number;range:number} | null>(null);
   const dragged=useRef(false);
-  const [pending,setPending]=useState<number>();
   const value=pending??room.curtains[index];
   function move(x:number){
     const curtains=room.curtains.slice();
@@ -77,7 +82,7 @@ function Drapery({room,update,index}:{index:number}&Props) {
     if(Math.abs(dx)>4)dragged.current=true;
     if(dragged.current)setPending(clamp(start.current.value+dx/start.current.range));
   }
-  const w=119+value*440;
+  const w=curtainWidth(value);
   return <button className={s.curtain} data-side={index} data-dragging={pending!==undefined}
     style={place([right?1200-w:94,64,w,465])}
     aria-label={label+' curtain'} aria-pressed={value>.5}
@@ -98,16 +103,23 @@ function Drapery({room,update,index}:{index:number}&Props) {
         move(value+((e.key==='ArrowLeft')===right ? .1 : -.1));
       }
     }}>
-    <span className={s.fabric} style={{'--gather':1-value} as CSSProperties}/>
+    <span className={s.fabric} style={{'--gather':1-value} as CSSProperties}>
+      <span className={s.hem}/>
+    </span>
     <span className={s.rings}>{Array.from({length:10},(_,i)=><i key={i}/>)}</span>
     <span className={s.tie} style={{opacity:clamp(1-10*value)}}/>
   </button>;
 }
 
 export function WindowSet({room,update}:Props) {
+  // During a pull only the windows and the projected light need to change.
+  // The rest of the room and the saved preferences update on release.
+  const [left,setLeft]=useState<number>();
+  const [right,setRight]=useState<number>();
   return <>
-    <div className={s.sky} style={place([153,100,988,398])} aria-hidden>
-      <span/><span/>
+    <div className={s.sky} style={place([153,96,988,403])} aria-hidden>
+      <span className={s.cloud}/><span className={s.cloud}/>
+      <span className={s.birch}/>
     </div>
     <div className={s.windows} style={place([148,94,1000,410])}>
       {room.windows.map((isOpen,i)=>{
@@ -117,14 +129,34 @@ export function WindowSet({room,update}:Props) {
           <span className={s.sash}>
             <span className={s.glass}/>
             <span className={s.reveal}/>
+            <span className={s.railDepth}/>
             <i/>
           </span>
         </button>;
       })}
     </div>
     <span className={s.rod} style={place([87,51,1122,10])}/>
-    {[0,1].map(i=><Drapery key={i} room={room} update={update} index={i}/>)}
+    <Drapery room={room} update={update} index={0} pending={left} setPending={setLeft}/>
+    <Drapery room={room} update={update} index={1} pending={right} setPending={setRight}/>
+    <WindowLight left={left??room.curtains[0]} right={right??room.curtains[1]}
+      dragging={left!==undefined||right!==undefined}/>
   </>;
+}
+
+function WindowLight({left,right,dragging}:{left:number;right:number;dragging:boolean}) {
+  const start=94+curtainWidth(left);
+  const end=1200-curtainWidth(right);
+  return <div className={s.projection} aria-hidden data-dragging={dragging} style={{
+    '--sun-start':start/1672*100+'%', '--sun-end':(1-end/1672)*100+'%',
+    '--right-light':clamp((end-815)/150), '--opening':1-(left+right)/2,
+  } as CSSProperties}>
+    <div className={s.sunlight}>
+      <span className={s.deskLight}/>
+      <span className={s.seatLight}/>
+      <span className={s.floorLight}/>
+    </div>
+    <span className={s.leafShadow}/>
+  </div>;
 }
 
 export function Lamp({room,update,adjust}:{adjust:()=>void}&Props) {
@@ -133,7 +165,9 @@ export function Lamp({room,update,adjust}:{adjust:()=>void}&Props) {
   const [pending,setPending]=useState<number>();
   const aim=pending??room.aim;
   return <>
-    <span aria-hidden className={s.beam} style={{...place([0,430,820,250]),opacity:room.lamp?1:0,transform:'skewX('+((aim-35)*.88)+'deg)'}}/>
+    <span aria-hidden className={s.beam} data-aiming={pending!==undefined}
+      style={{...place([0,420,840,201]),opacity:room.lamp||pending!==undefined?1:0,
+        '--reach':aim/100} as CSSProperties}/>
     <button aria-label="Desk lamp" title="Lamp · Click to switch or drag to aim" aria-pressed={room.lamp}
       className={s.lamp} style={{...place([97,333,163,232]),'--tilt':(aim-35)*-.14+'deg'} as CSSProperties}
       onPointerDown={e=>{
@@ -159,7 +193,7 @@ export function Lamp({room,update,adjust}:{adjust:()=>void}&Props) {
         }
       }}>
       <span className={s.lampStand}/><span className={s.lampHead}/>
-      <span className={s.bulb} style={{opacity:room.lamp?1:0}}/>
+      <span className={s.bulb} style={{opacity:room.lamp||pending!==undefined?1:0}}/>
     </button>
   </>;
 }
