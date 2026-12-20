@@ -34,9 +34,16 @@
   .mt-stage[data-motion=true]:where([data-scenery=true][data-zoomed=false]) :is(.mt-valley i,.mt-stems,.mt-drift) {animation-play-state:running}
   .mt-stage[data-motion=true] .mt-cherry-art image {transition:x .55s,y .55s,width .55s,height .55s}
   .mt-stage[data-cherry=true][data-motion=true] .mt-ink-leaf {transition:transform .55s,opacity .22s}
-  .mt-spray,.mt-sapling-tip {animation:mt-ripple 10s var(--mt-gust) ease-in-out infinite paused}
-  .mt-stage[data-motion=true] :is(.mt-spray,.mt-sapling-tip) {animation-play-state:running}
-  .mt-workspace:has(dialog[open]) .mt-stage :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway,.mt-valley i,.mt-stems,.mt-drift),
+  /* Moving a single SVG branch repaints the whole crown. Let large trees
+     bend together from the root line and keep close-up targets still. */
+  .mt-stage:where([data-dense=false][data-zoomed=false]) :is(.mt-spray,.mt-sapling-tip) {
+    animation:mt-ripple 10s var(--mt-gust) ease-in-out infinite paused
+  }
+  .mt-stage:where([data-dense=true][data-zoomed=false]) .mt-specimen {
+    transform-origin:50% 91%;animation:mt-lean 10s -7s ease-in-out infinite paused
+  }
+  .mt-stage[data-motion=true] :is(.mt-spray,.mt-sapling-tip,.mt-specimen) {animation-play-state:running}
+  .mt-workspace:has(dialog[open]) .mt-stage :is(.mt-specimen,.mt-spray,.mt-sapling-tip,.mt-ink-sway,.mt-valley i,.mt-stems,.mt-drift),
   .mt-stage .mt-specimen[data-moving] :is(.mt-spray,.mt-sapling-tip,.mt-ink-sway) {animation-play-state:paused}
   .mt-stage[data-cherry=true] .mt-ink-leaf-pose[data-growing=true] {
     animation:mt-open-blade var(--mt-arrival) cubic-bezier(.32,0,.24,1) both;
@@ -67,6 +74,14 @@
   15% {transform:translate(45px,calc(var(--mt-fall)*.91)) rotate(161deg) scaleY(.48)}
   16.5%,100% {transform:translate(51px,var(--mt-fall)) rotate(174deg) scaleY(.35)}
   17% {opacity:.84}
+}
+@keyframes mt-lean {
+  0%,46%,59%,88%,100% {transform:skewX(0deg)}
+  11% {transform:skewX(-.24deg)}
+  20% {transform:skewX(.055deg)}
+  29% {transform:skewX(-.13deg)}
+  69% {transform:skewX(-.08deg)}
+  78% {transform:skewX(.04deg)}
 }
 @keyframes mt-ripple {
   0%,46%,59%,88%,100% {transform:rotate(0)}

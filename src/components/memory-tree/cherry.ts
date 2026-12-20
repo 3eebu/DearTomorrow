@@ -72,8 +72,34 @@ const distance = (a:Point,b:Point) => (a.x-b.x)**2+(a.y-b.y)**2;
 // Grow one shoot at a time. Only consider limbs that have already grown.
 // A deterministic sequence lets each saved memory keep its place as the
 // canopy fills. The little uneven scallops interrupt the edges of each spray.
-function branchSites(count:number, limbs:Limb[]) {
+function branchSites(count:number, limbs:Limb[], length:number) {
   const sites:Site[]=[];
+  // A 3 x 3 neighbourhood covers every possible overlap, even for the
+  // longest blade (1.14 times the nominal length) on a neighbouring spray.
+  const cellSize=Math.max(48,Math.ceil(length*1.14*24/38/Math.sqrt(.78)));
+  const cells=new Map<number,Map<number,Site[]>>();
+  const cell=(v:number)=>Math.floor(v/cellSize);
+  function nearest(candidate:Point,best:number){
+    const x=cell(candidate.x),y=cell(candidate.y);
+    let gap=Infinity;
+    for(let j=y-1;j<=y+1;j++){
+      const row=cells.get(j);
+      if(!row)continue;
+      for(let k=x-1;k<=x+1;k++){
+        const bucket=row.get(k);
+        if(!bucket)continue;
+        for(const other of bucket){
+          gap=Math.min(gap,distance(other,candidate));
+          if(gap<=best)return gap;
+        }
+      }
+    }
+    // A sparse branch may have its nearest neighbour outside these cells.
+    if(gap>cellSize*cellSize){
+      for(let k=0;k<sites.length && gap>best;k++)gap=Math.min(gap,distance(sites[k],candidate));
+    }
+    return gap;
+  }
   const groups=limbs.filter(limb=>limb[6]<=count).map(([x,y,cx,cy,w,h,start],limb)=>
     ({x,y,cx,cy,w,h,start,limb,tips:[] as Site[]}));
   for(let i=0;i<count;i++){
@@ -90,8 +116,7 @@ function branchSites(count:number, limbs:Limb[]) {
       const r=tips.length ? Math.sqrt(fract(t*.754877666)) *
         (1+.116*Math.cos(3*a+cx)+.08*Math.sin(5*a+cy)) : .08;
       const candidate={x:cx+w*r*Math.cos(a),y:cy+h*r*Math.sin(a)};
-      let gap=Infinity;
-      for(let k=0;k<sites.length && gap>clearance;k++) gap=Math.min(gap,distance(sites[k],candidate));
+      const gap=nearest(candidate,clearance);
       if(gap>clearance){clearance=gap;target=candidate;}
     }
     let parent:Point=group;
@@ -104,16 +129,28 @@ function branchSites(count:number, limbs:Limb[]) {
     const u=(target.x-cx)/w, v=(target.y-cy)/h;
     const shade=.86*v+.46*u+.14*Math.sin(target.x*.04+target.y*.016);
     const site={...target,angle,shade,parent,clearance,limb:group.limb};
+    // Reserve hit space in both directions as each new leaf is placed.
+    const x=cell(site.x),y=cell(site.y);
+    for(let j=y-1;j<=y+1;j++){
+      const row=cells.get(j);
+      if(!row)continue;
+      for(let k=x-1;k<=x+1;k++){
+        const bucket=row.get(k);
+        if(!bucket)continue;
+        for(const other of bucket){
+          const gap=distance(site,other)*(site.limb===other.limb?1:.78);
+          site.clearance=Math.min(site.clearance,gap);
+          other.clearance=Math.min(other.clearance,gap);
+        }
+      }
+    }
+    const row=cells.get(y)??new Map<number,Site[]>();
+    const bucket=row.get(x)??[];
+    bucket.push(site);
+    row.set(x,bucket);
+    cells.set(y,row);
     tips.push(site);
     sites.push(site);
-  }
-  // Keep a clear target in the middle of each painted leaf, even in overlaps.
-  for(let i=0;i<sites.length;i++)for(let j=i+1;j<sites.length;j++){
-    // Different sprays can swing towards each other. Reserve a little
-    // more clearance only at those seams (distances are squared).
-    const gap=distance(sites[i],sites[j])*(sites[i].limb===sites[j].limb?1:.78);
-    if(gap<sites[i].clearance)sites[i].clearance=gap;
-    if(gap<sites[j].clearance)sites[j].clearance=gap;
   }
   return sites;
 }
@@ -131,7 +168,7 @@ function stem(a:Point,b:Point,bend:number,width:number){
 export function cherryModel(memories: Tree['memories'], today: string, preview=false) {
   const count=preview?1300:memories.length;
   const art=cherryArt(count);
-  const sites=art.limbs.length ? branchSites(count,art.limbs) : [];
+  const sites=art.limbs.length ? branchSites(count,art.limbs,art.length) : [];
   const now=dayNumber(today);
   const origin={x:art.x-art.left*art.scale,y:art.y-art.top*art.scale};
   // Match each spray to its painted fork. A gust reaches the left side first,

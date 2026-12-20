@@ -261,7 +261,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   }
 
   return (
-    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && count>=800} data-season={activeSeason(settings,today)} data-zoomed={zoomed}
+    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && (preview || count>=800)} data-season={activeSeason(settings,today)} data-zoomed={zoomed}
       data-immersive={immersive} data-reveal={focus?.reveal} role={immersive?'dialog':undefined} aria-modal={immersive||undefined}
       aria-label={immersive?'Full screen Memory Tree':undefined}
       onKeyDown={event=>{

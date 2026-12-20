@@ -3,6 +3,7 @@ export const seasons = ['automatic', 'spring', 'summer', 'autumn', 'winter'] as 
 export const gardens = ['garden', 'stars', 'rain'] as const;
 export const views = ['tree', 'timeline', 'calendar'] as const;
 export const MAX_MEMORIES = 2400;
+export const MAX_TREES = 8;
 export const MAX_PHOTOS = 4;
 export const PHOTO_SIZE = 400_000;
 export const BACKUP_LIMIT = 40_000_000;
@@ -64,9 +65,12 @@ export function newTree(settings: Settings, id = crypto.randomUUID(), seed = cry
   return { version: 1, id, seed, nextLeaf: 0, nextBranch: chapterNames.length, settings,
     chapters: chapterNames.map((name, slot) => ({ id: 'branch-' + slot, slot, name, color: colors[slot] })), memories: [] };
 }
+export function treeIsFull(tree: Tree) {
+  return tree.memories.length >= MAX_MEMORIES || tree.nextLeaf >= 1_000_000;
+}
 export function putMemory(tree: Tree, input: MemoryInput, id?: string): Tree {
   const current = tree.memories.find(item => item.id === id);
-  if (!current && (tree.memories.length >= MAX_MEMORIES || tree.nextLeaf >= 1_000_000)) {
+  if (!current && treeIsFull(tree)) {
     throw new Error('This tree has reached its memory limit. Start a new tree to keep growing.');
   }
   const memory = { ...input, id: current?.id ?? crypto.randomUUID(), slot: current?.slot ?? tree.nextLeaf };
@@ -151,7 +155,7 @@ export function validateTree(input: unknown): Tree {
 
 export function validateGrove(input: unknown): Grove {
   const g = input as Grove;
-  if (!g || g.version !== 1 || !Array.isArray(g.trees) || g.trees.length > 8 ||
+  if (!g || g.version !== 1 || !Array.isArray(g.trees) || g.trees.length > MAX_TREES ||
       !string(g.activeId, 80) || (g.trees.length ? !g.trees.some(t => t?.id === g.activeId) : g.activeId !== '')) {
     throw new Error('This local library could not be read. Its stored contents were kept.');
   }

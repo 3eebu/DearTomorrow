@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {cloudTrees} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
-import { chronological, displayDay, findMemories, localDay, newTree, nextAnniversary, putMemory, removeChapter, stage, validDay,
+import { MAX_TREES, chronological, displayDay, findMemories, localDay, newTree, nextAnniversary, putMemory, removeChapter, stage, treeIsFull, validDay,
   type Chapter, type Grove, type Memory, type MemoryInput, type Settings, type Tree, type View } from '@/lib/memory-tree';
 import { downloadTree, importTree, loadGarden, saveGarden, type SavedGrove } from '@/lib/memory-tree-storage';
 import { blankMemory, ChaptersForm, GardenDialog, SettingsForm } from './tree-dialogs';
@@ -49,7 +49,7 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false,examp
   }
   const commit:Commit=tree=>transact(grove=>{
     const exists=grove.trees.some(item=>item.id===tree.id);
-    if(!exists&&grove.trees.length>=8)throw new Error('This browser can keep up to eight trees.');
+    if(!exists&&grove.trees.length>=MAX_TREES)throw new Error('This browser can keep up to eight trees.');
     return {...grove,activeId:tree.id,trees:exists?grove.trees.map(t=>t.id===tree.id?tree:t):[...grove.trees,tree]};
   },tree);
   async function restore(file:File){
@@ -78,6 +78,7 @@ export default function MemoryTreeWorkspace({scope,environmentStudio=false,examp
     {loading?<p className="mt-status" role="status">Opening your Memory Tree…</p>:
       <TreeExperience key={tree.id} tree={tree} demo={demo} planted={!!active&&!demo} editable={!demo&&!!saved} busy={busy} environmentStudio={environmentStudio} cloud={!!scope}
         error={error} draft={draft} commit={commit} initialFocus={startupFocus} onError={setError} photoSource={photoSource}
+        gardenFull={saved?.grove.trees.length===MAX_TREES}
         exampleAction={<button className="mt-example-link" onClick={()=>{setDemo(!demo);setStartupFocus(null);}}>
           {demo?<><TreeIcon name="back" size={16}/>Back to my tree</>:'Explore the example'}</button>}
         treeActions={!demo&&saved&&<>
@@ -98,13 +99,15 @@ export function SharedTree({tree}:{tree:Tree}) {
   </section>;
 }
 
-function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,initialFocus,onError,onPlant,exampleAction,treeActions,environmentStudio=false,cloud=false,photoSource}:{
+function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,initialFocus,onError,onPlant,exampleAction,treeActions,environmentStudio=false,cloud=false,photoSource,gardenFull}:{
+  gardenFull?:boolean;
   tree:Tree;demo:boolean;planted:boolean;editable:boolean;busy:boolean;error:string;draft:Tree|null;commit:Commit;
   initialFocus:Focus|null;onError:(s:string)=>void;onPlant:(s:Settings)=>Promise<boolean>;
   exampleAction:ReactNode;treeActions:ReactNode;environmentStudio?:boolean;cloud?:boolean;photoSource?:PhotoSource;
 }){
   const [today]=useState(localDay);
   const ordered=useMemo(()=>chronological(tree.memories),[tree.memories]);
+  const full=treeIsFull(tree);
   const [view,setView]=useState<View>(tree.settings.view);
   // Landscape is a viewing choice, outside the versioned settings in every saved tree.
   const [landscape,setLandscape]=useState(environmentStudio);
@@ -137,9 +140,9 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const detail=useRef<HTMLElement>(null);
   const searching=Boolean(query.trim()||chapter||favorites||milestones);
   function resetSearch(){setQuery('');setChapter('');setFavorites(false);setMilestones(false);}
-  const match=useMemo(()=>findMemories(tree,query,chapter,favorites,milestones),[tree,query,chapter,favorites,milestones]);
-  const leafMatches=useMemo(()=>query.trim()||chapter||favorites||milestones?
-    new Set(match.map(memory=>memory.id)):null,[query,chapter,favorites,milestones,match]);
+  const match=useMemo(()=>searching?findMemories(tree,query,chapter,favorites,milestones):ordered,
+    [searching,tree,query,chapter,favorites,milestones,ordered]);
+  const leafMatches=useMemo(()=>searching?new Set(match.map(memory=>memory.id)):null,[searching,match]);
   const inSearch=searching && view!=='calendar';
   const selection=view==='calendar'?ordered.find(m=>m.id===selected):match.find(m=>m.id===selected)??match[0];
   const activeId=selection?.id??'';
@@ -162,8 +165,10 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     nextAnniversary(m.date,date.slice(0,4)+'-01-01')===date));
   function selectDate(date:string){
     setDay(date);setMonth(date.slice(0,7));
-    const memory=inDay(date).find(m=>m.id===selected)??inDay(date)[0];
+    const memories=inDay(date);
+    const memory=memories.find(m=>m.id===selected)??memories[0];
     setSelected(memory?.id??'');setFocus(memory?{id:memory.id}:null);
+    return memories;
   }
   function choose(m:Memory,bringToTree=false,displayDate=m.date){
     setSelected(m.id);setDay(displayDate);setMonth(displayDate.slice(0,7));setFocus({id:m.id,reveal:bringToTree});
@@ -212,7 +217,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     if(editable&&planted&&!busy)void commit({...tree,settings:{...tree.settings,view:v}});
   }
   function open(m?:Memory,duplicate=false,date=day){
-    if(!planted){setMode('plant');return;}
+    if(!planted||(!m&&full)){setMode('plant');return;}
     setEditing({id:duplicate?undefined:m?.id,input:m?{...m,title:duplicate?(m.title+' (copy)').slice(0,140):m.title}:blankMemory(view==='calendar'&&validDay(date)?date:today)});
     setMode('memory');onError('');
   }
@@ -251,10 +256,9 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   const calendarMemories=view==='calendar'?inDay(day):[];
   const dailyList=useRef<HTMLDivElement>(null);
   function visitDate(date:string,opener:HTMLButtonElement){
-    selectDate(date);
-    const memories=inDay(date);
+    const memories=selectDate(date);
     if(memories.length===1)read(memories[0],{opener});
-    else if(!memories.length&&editable&&planted&&!busy)open(undefined,false,date);
+    else if(!memories.length&&editable&&planted&&!busy&&!full)open(undefined,false,date);
     else if(memories.length)requestAnimationFrame(()=>{
       dailyList.current?.focus({preventScroll:true});
       dailyList.current?.scrollIntoView({block:'nearest'});
@@ -267,7 +271,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
   }
   function manage(memory:Memory,waiting:boolean){
     return <>
-      <button disabled={busy||waiting} onClick={()=>{setReader(null);open(memory,true);}}>Duplicate</button>
+      {!full&&<button disabled={busy||waiting} onClick={()=>{setReader(null);open(memory,true);}}>Duplicate</button>}
       <button disabled={waiting}
         onClick={()=>downloadTree({version:1,memory},memory.title)}>Export memory</button>
       <button disabled={busy} onClick={()=>{setReader(null);setDeleting({id:memory.id,title:memory.title});setMode('delete');}}>Delete</button>
@@ -290,6 +294,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         <div>
           <h1 id="mt-tree-title" title={tree.settings.name}>{tree.settings.name||'Our Memory Tree'}</h1>
           <p>{demo?'Example tree · ':null}{ordered.length.toLocaleString('en-US')} {ordered.length===1?'memory':'memories'}
+            {editable&&full&&' · Tree full'}
             {!demo&&tree.settings.start&&<> · Since <time dateTime={tree.settings.start}>{displayDay(tree.settings.start)}</time></>}
           </p>
         </div>
@@ -300,7 +305,10 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         {ordered.length>0&&<button type="button" className="mt-find" onClick={findMemory} disabled={busy}
           title="Find a memory" aria-label="Find a memory"><TreeIcon name="search" size={20}/><span>Find a memory</span></button>}
         {demo&&exampleAction}
-        {editable&&<button className="mt-primary" disabled={busy} onClick={()=>open()}><TreeIcon name="plus"/>{planted?'Add a memory':'Plant a tree'}</button>}
+        {editable&&(full&&gardenFull?<button className="mt-primary" disabled={busy} onClick={()=>{
+          if(menu.current){menu.current.open=true;menu.current.querySelector('select')?.focus();}
+        }}>Switch tree</button>:<button className="mt-primary" disabled={busy} onClick={()=>open()}>
+          <TreeIcon name="plus"/>{planted&&!full?'Add a memory':'Plant a tree'}</button>)}
         {(editable||(!environmentStudio&&!landscape))&&<details className="mt-menu mt-tree-menu" ref={menu} onKeyDown={event=>{
           if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}
         }}>
@@ -337,7 +345,7 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
         {view==='calendar'?<>
           <Calendar tree={tree} today={today} day={day} month={month} visitDate={visitDate} selectDay={selectDate} selectMonth={m=>selectDate(m+'-01')}/>
           <div className="mt-section-title" ref={dailyList} tabIndex={-1}><h2>{displayDay(day)}</h2>
-            {editable&&planted&&<button disabled={busy} className="mt-link" onClick={()=>open()}>Add on this date</button>}</div>
+            {editable&&planted&&!full&&<button disabled={busy} className="mt-link" onClick={()=>open()}>Add on this date</button>}</div>
           {calendarMemories.length?<MemoryRows memories={calendarMemories} selected={activeId} choose={readResult}/>:<p>No memories on this date.</p>}
         </>:<>
           <div className="mt-index-title"><h2>{view==='timeline'?'Your timeline':'Find a memory'}</h2>
@@ -399,7 +407,8 @@ function TreeExperience({tree,demo,planted,editable,busy,error,draft,commit,init
     {mode&&mode!=='memory'&&<GardenDialog title={mode==='plant'?'Plant your Memory Tree':mode==='appearance'?'Tree appearance':mode==='chapters'?'Relationship chapters':
       'Delete this memory?'} close={()=>setMode(null)} busy={busy}>
       {displayError}
-      {mode==='plant'&&<SettingsForm initial={tree.settings} plant busy={busy} save={settings=>void onPlant(settings)}/>}
+      {mode==='plant'&&full&&<p>This tree is full. Your memories will stay here when you plant another tree.</p>}
+      {mode==='plant'&&<SettingsForm initial={full?seedling.settings:tree.settings} plant busy={busy} save={settings=>void onPlant(settings)}/>}
       {mode==='appearance'&&<SettingsForm initial={{...tree.settings,view}} plant={false} busy={busy} save={async settings=>{
         if(await commit({...tree,settings}))setMode(null);
       }}/>}

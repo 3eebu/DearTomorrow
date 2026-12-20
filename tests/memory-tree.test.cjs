@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const { performance } = require('node:perf_hooks');
 const load = require('./load-book-model.cjs');
 const { activeSeason, findMemories, initialSettings, localDay, newTree, nextAnniversary, putMemory,
-  removeChapter, stage, validDay, validateGrove, validateTree } = load('./memory-tree');
+  removeChapter, stage, treeIsFull, validDay, validateGrove, validateTree } = load('./memory-tree');
 const { bladeBreadth, bladeLength, buildPaintedTree, leafPalette } = load('./memory-tree-illustration');
 const today = '2026-11-19';
 const fixture = count => {
@@ -17,6 +17,18 @@ const fixture = count => {
   return { ...tree, nextLeaf: count };
 };
 const plain = data => JSON.parse(JSON.stringify(data));
+
+test('full trees allow edits and keep every memory when a new leaf is refused', () => {
+  const tree = fixture(2400);
+  const original = tree.memories[0];
+  assert.equal(treeIsFull(tree), true);
+  assert.throws(() => putMemory(tree, original), /memory limit/);
+  const edited = putMemory(tree, {...original, title:'A new title'}, original.id);
+  assert.equal(edited.memories[0].title, 'A new title');
+  assert.equal(edited.memories.length, 2400);
+  assert.equal(edited.nextLeaf, tree.nextLeaf);
+  assert.equal(treeIsFull({...tree, memories:tree.memories.slice(1)}), false);
+});
 
 test('growth moves from bare earth to a sprout and extends into a mature crown', () => {
   const empty = buildPaintedTree(fixture(0), today);

@@ -427,10 +427,20 @@ async function run() {
       console.log(count+' memories: '+time+' ms from backup selection to SVG paint.');
       if([1,4,5,14,15,32,120,121,500,1000,1501,2400].includes(count)) await shot(profile,'stage-'+count,'.mt-stage');
       if(count===2400) {
+        assert.equal(await profile.locator('.mt-specimen').evaluate(el=>el.getAnimations().length),0);
+        await profile.emulateMedia({reducedMotion:'no-preference'});
+        await profile.waitForFunction(()=>document.querySelector('.mt-specimen').getAnimations()
+          .some(a=>a.animationName==='mt-lean'&&a.playState==='running'));
+        assert.equal(await profile.locator('.mt-spray').evaluateAll(groups=>groups.some(el=>el.getAnimations().length)),false);
+        await btn(profile,'Pause motion').click();
+        await profile.waitForFunction(()=>document.querySelector('.mt-specimen').getAnimations()[0]?.playState==='paused');
+        await btn(profile,'Resume motion').click();
         const zoom=btn(profile,'Zoom canopy');
         await zoom.click();
         const pane=profile.getByRole('region',{name:'Zoomed tree. Scroll to explore the canopy.'});
         await pane.waitFor();
+        assert.equal(await pane.evaluate(el=>el.getAnimations().length),0);
+        await profile.emulateMedia({reducedMotion:'reduce'});
         assert.equal(await pane.locator('.mt-cherry-art image').getAttribute('href'),'/memory-tree/old-wood.webp');
         assert.ok(await pane.evaluate(el=>el.scrollWidth>=el.querySelector('svg').getBoundingClientRect().width&&el.scrollHeight>el.clientHeight));
         const selectedInPane=()=>{
@@ -490,17 +500,28 @@ async function run() {
         await pane.press('Escape');
         assert.equal(await zoom.getAttribute('aria-pressed'),'false');
         assert.equal(await zoom.evaluate(el=>document.activeElement===el),true);
-        // Failed saves must preserve the entry and must not play a growth cue.
-        await btn(profile,'Add a memory').click();
-        const fullJournal=profile.locator('dialog.mt-composer');
-        await fullJournal.getByLabel('Title',{exact:true}).fill('One more');
-        await fullJournal.getByLabel('Story',{exact:true}).fill('Keep my words.');
-        await btn(fullJournal,'Grow a leaf').click();
-        await fullJournal.getByRole('alert').filter({hasText:'memory limit'}).waitFor();
-        assert.equal(await fullJournal.getByLabel('Story',{exact:true}).inputValue(),'Keep my words.');
-        assert.equal(await leaves(profile).count(),2400);
-        await btn(fullJournal,'Close dialog').click();
-        await btn(profile,'Discard changes').click();
+        // At capacity, explain the limit before anyone starts writing.
+        assert.match(await profile.locator('.mt-origin').textContent(),/Tree full/);
+        assert.equal(await btn(profile,'Add a memory').count(),0);
+        assert.equal(await btn(profile,'Duplicate').count(),0);
+        await btn(profile,'Edit').click();
+        await profile.locator('dialog.mt-composer').getByLabel('Story',{exact:true}).waitFor();
+        await btn(profile,'Close dialog').click();
+        await btn(profile,'Calendar').click();
+        assert.equal(await btn(profile,'Add on this date').count(),0);
+        await btn(profile,'Plant a tree').click();
+        await profile.getByText(/This tree is full/).waitFor();
+        await profile.getByLabel('Tree name',{exact:true}).fill('Another spring');
+        await btn(profile,'Plant this tree').click();
+        await profile.getByRole('heading',{name:'Another spring'}).waitFor();
+        await openOptions(profile);
+        const savedTrees=profile.getByLabel('Choose a saved tree');
+        await savedTrees.selectOption({label:'Illustrated orchard 2400'});
+        await btn(profile,'Switch tree').click();
+        assert.equal(await savedTrees.evaluate(el=>document.activeElement===el),true);
+        await profile.keyboard.press('Escape');
+        await btn(profile,'Tree').click();
+        await profile.waitForFunction(()=>document.querySelectorAll('.mt-ink-leaf').length===2400);
       }
     }
     await profile.context().close();

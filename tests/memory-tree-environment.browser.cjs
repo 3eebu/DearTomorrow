@@ -81,8 +81,9 @@ async function run() {
       const selected = await page.locator('.mt-ink-leaf[aria-pressed=true]').getAttribute('data-slot');
       await openPainting(page);
       await button(page, 'Calendar').click();
-      await page.getByRole('region', { name: 'Calendar and day memories' }).waitFor();
-      await button(page, 'Find this leaf ↗').click();
+      const calendar = page.getByRole('region', { name: 'Calendar and day memories' });
+      await calendar.locator('.mt-rows button[aria-current=true]').click();
+      await button(page.getByRole('dialog'), 'Find this leaf ↗').click();
       assert.equal(await page.locator('.mt-ink-leaf:focus').getAttribute('data-slot'), selected);
       await page.close();
     }
