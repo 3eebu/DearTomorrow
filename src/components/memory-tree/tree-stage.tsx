@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, use
 import { buildPaintedTree, gardenBaseline, gardenMiddle, leafCenter, leafPalette } from '@/lib/memory-tree-illustration';
 import { activeSeason, displayDay, stage, type Tree } from '@/lib/memory-tree';
 import { cherryModel } from './cherry';
-import { Canopy, Crown } from './canopy';
+import { Canopy, Crown, FallingLeaves, LeafLift } from './canopy';
 import { MeadowEdge } from './meadow';
 import { useCanopyZoom } from './use-canopy-zoom';
 import { TreeIcon } from './tree-icons';
@@ -104,6 +104,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     focus?.reveal || focus?.grow ? focus : openedInPlace===selected ? null : selectedMemory??null,exitZoom);
   const cherry = species === 'cherry';
   const art = banyan?.art;
+  const mature=art?.name==='old-wood';
   const height = cherry ? 560 : 155 + 428 * model.size;
   const width = cherry ? 840 : Math.min(840,548 + 292 * model.size);
   const top = cherry ? 0 : 565 - height;
@@ -261,7 +262,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   }
 
   return (
-    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-dense={cherry && (preview || count>=800)} data-season={activeSeason(settings,today)} data-zoomed={zoomed}
+    <div className="mt-stage" ref={frame} data-stage={artStage} data-motion={!paused && visible} data-scenery={scenery} data-cherry={cherry} data-mature={mature} data-dense={cherry && (preview || count>=800)} data-season={activeSeason(settings,today)} data-zoomed={zoomed}
       data-immersive={immersive} data-reveal={focus?.reveal} role={immersive?'dialog':undefined} aria-modal={immersive||undefined}
       aria-label={immersive?'Full screen Memory Tree':undefined}
       onKeyDown={event=>{
@@ -293,6 +294,10 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
             </linearGradient>
             {art && Array.from({length:10},(_,i)=>
               <image key={i} id={id+'blade'+i} href={'/memory-tree/blade-'+i+'.webp'}
+                x="0" y="-18.87" width="48" height="32.93" preserveAspectRatio="none"/>
+            )}
+            {art && [4,5,6,7,8,9].map(i=>
+              <image key={'shade'+i} className="mt-shade-blade" id={id+'shade'+i} href={'/memory-tree/blade-'+i+'.webp'}
                 x="0" y="-18.87" width="48" height="32.93" preserveAspectRatio="none"/>
             )}
             {!art && tones.flatMap((tone, index) => [-1,0,1].map(light => {
@@ -428,7 +433,9 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
             })}
           </g>}
         </svg>
+        {banyan&&!zoomed&&banyan.leaves.length>=24&&<FallingLeaves model={banyan}/>}
       </div>
+      {mature&&!preview&&!growth&&<LeafLift key={String(zoomed)}/>}
       </div>
       {zoomed && <div className="mt-zoom-controls" role="group" aria-label="Canopy zoom">
         <button type="button" aria-label="Zoom out" onClick={e=>camera.adjust(1/1.35,e.currentTarget)}>−</button>

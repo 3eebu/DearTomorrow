@@ -432,6 +432,25 @@ async function run() {
         await profile.waitForFunction(()=>document.querySelector('.mt-specimen').getAnimations()
           .some(a=>a.animationName==='mt-lean'&&a.playState==='running'));
         assert.equal(await profile.locator('.mt-spray').evaluateAll(groups=>groups.some(el=>el.getAnimations().length)),false);
+        // Decorative motion and hover feedback must not repaint the full SVG.
+        assert.equal(await painting(profile).locator('.mt-drift').count(),0);
+        assert.equal(await profile.locator('.mt-air .mt-drift').count(),2);
+        const pigment=leafAt(profile,3).locator('.mt-leaf-pigment');
+        const tip=await pigment.boundingBox();
+        await profile.mouse.move(tip.x+tip.width/2,tip.y+tip.height/2);
+        const lift=profile.locator('.mt-lift');
+        await lift.waitFor({state:'visible'});
+        const raised=await lift.locator('use').boundingBox();
+        assert.ok(Math.abs(raised.x+raised.width/2-tip.x-tip.width/2)<tip.width/2);
+        assert.ok(Math.abs(raised.y+raised.height/2-tip.y-tip.height/2)<tip.height/2);
+        assert.equal(await lift.locator('use').getAttribute('href'),
+          await leafAt(profile,3).locator('.mt-botanical').getAttribute('href'));
+        assert.ok(await pigment.evaluate(el=>{
+          const rect=el.getBoundingClientRect();
+          return document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===el;
+        }));
+        await profile.evaluate(()=>window.scrollBy({top:30,behavior:'instant'}));
+        await lift.waitFor({state:'hidden'});
         await btn(profile,'Pause motion').click();
         await profile.waitForFunction(()=>document.querySelector('.mt-specimen').getAnimations()[0]?.playState==='paused');
         await btn(profile,'Resume motion').click();

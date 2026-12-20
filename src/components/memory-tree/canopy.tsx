@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { memo, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { displayDay, type Memory } from '@/lib/memory-tree';
 import type { cherryModel } from './cherry';
 
@@ -26,15 +26,71 @@ function GroundShade({model,id}:Pick<Props,'model'|'id'>){
 }
 
 // A decorative blade drifts from a low fork. No memory is detached or moved.
-function DriftingLeaf({model,id,right}:{model:Props['model'];id:string;right:boolean}){
+function DriftingLeaf({model,right}:{model:Props['model'];right:boolean}){
   const score=(leaf:Props['model']['leaves'][number])=>leaf.y+(right?leaf.x:-leaf.x)*.58;
   const tip=model.leaves.reduce((best,leaf)=>score(leaf)>score(best)?leaf:best);
   const size=Math.min(.37,tip.size*.8);
-  return <g transform={'translate('+tip.x+' '+tip.y+')'}>
-    <g className="mt-drift" style={{'--mt-fall':(519-tip.y)+'px',animationDelay:right?'-24s':'-7s'} as CSSProperties}>
-      <use href={'#'+id+'blade'+(right?4:1)} transform={'scale('+size+') translate(-24 0)'}/>
-    </g>
-  </g>;
+  return <span className="mt-drift" style={{
+    left:(tip.x-24*size)+'em',top:(tip.y-18.87*size)+'em',width:48*size+'em',height:32.93*size+'em',
+    '--mt-fall':(519-tip.y)+'em',animationDelay:right?'-24s':'-7s',
+    backgroundImage:'url(/memory-tree/blade-'+(right?4:1)+'.webp)',
+  } as CSSProperties}/>;
+}
+
+// Independent sprites avoid invalidating the canopy during a fall.
+// One em matches a viewBox unit, including the letterboxing on phones.
+export const FallingLeaves=memo(function FallingLeaves({model}:Pick<Props,'model'>){
+  return <div className="mt-air" aria-hidden="true"><div>
+    <DriftingLeaf model={model} right={false}/>
+    <DriftingLeaf model={model} right/>
+  </div></div>;
+});
+
+// Only a real pointer movement should lift a leaf. Scrolling the painting
+// under a stationary cursor must not animate every leaf that passes it.
+export function LeafLift(){
+  const lift=useRef<SVGSVGElement>(null);
+  useEffect(()=>{
+    const overlay=lift.current;
+    const scene=overlay?.parentElement;
+    if(!overlay||!scene)return;
+    const copy=overlay.querySelector('use')!;
+    let current:Element|null=null;
+    const clear=()=>{
+      if(!current)return;
+      current=null;
+      overlay.style.visibility='hidden';
+    };
+    const move=(event:PointerEvent)=>{
+      if(event.pointerType==='touch'||event.buttons||!(event.target instanceof Element))return;
+      const leaf=event.target.closest('.mt-ink-leaf');
+      if(leaf===current)return;
+      clear();
+      const blade=leaf?.querySelector<SVGUseElement>('.mt-botanical');
+      const matrix=blade?.getScreenCTM();
+      if(!matrix||!blade)return;
+      const bounds=scene.getBoundingClientRect();
+      matrix.e-=bounds.left;
+      matrix.f-=bounds.top;
+      copy.setAttribute('href',blade.href.baseVal);
+      overlay.style.transform=`matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`;
+      overlay.style.visibility='visible';
+      current=leaf;
+    };
+    scene.addEventListener('pointermove',move);
+    scene.addEventListener('pointerleave',clear);
+    scene.addEventListener('pointerdown',clear);
+    window.addEventListener('scroll',clear,true);
+    return ()=>{
+      scene.removeEventListener('pointermove',move);
+      scene.removeEventListener('pointerleave',clear);
+      scene.removeEventListener('pointerdown',clear);
+      window.removeEventListener('scroll',clear,true);
+    };
+  },[]);
+  return <svg ref={lift} className="mt-lift" width="48" height="33" aria-hidden="true">
+    <use transform="rotate(-7) scale(1.15)"/>
+  </svg>;
 }
 
 // The same pivot and timing on either side of the wood layer let a whole
@@ -59,7 +115,7 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
         const offset=leaves.length>120 ? size*15 : 0;
         // The reverse side of a sunlit tip still catches some light.
         const reverse=palette<4 ? 4+i%4 : 8+i%2;
-        return <use key={i} href={'#'+id+'blade'+reverse}
+        return <use key={i} href={'#'+id+'shade'+reverse}
           transform={'translate('+(x+offset*Math.cos(angle*Math.PI/180))+' '+(y+offset*Math.sin(angle*Math.PI/180))+') rotate('+(angle+35+wash*93)+') scale('+length+')'}/>;
       })}
     </g>}
@@ -90,10 +146,6 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
           transform={'translate('+x+' '+y+') rotate('+angle+') scale('+size+' '+size*(.74+.34*wash)+')'}/>;
       })}
     </Spray>)}</g>}
-    {leaves.length>=24&&<>
-      <DriftingLeaf model={model} id={id} right={false}/>
-      <DriftingLeaf model={model} id={id} right/>
-    </>}
   </g>;
 });
 

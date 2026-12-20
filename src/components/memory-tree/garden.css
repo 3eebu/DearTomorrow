@@ -16,13 +16,17 @@
 @media(prefers-reduced-motion:reduce){.mt-valley i {left:var(--mt-rest,1%)}}
 .mt-meadow-edge {
   position:absolute;bottom:0;left:0;width:clamp(68px,12%,240px);max-height:38%;
-  pointer-events:none;opacity:.88;
+  aspect-ratio:200/176;pointer-events:none;opacity:.88;
 }
+.mt-stems {position:absolute;inset:0;width:100%;height:100%;transform-origin:12.5% 103%}
+.mt-stems:nth-child(2) {transform-origin:24% 103%}
+.mt-meadow-edge:last-child .mt-stems:nth-child(2) {transform-origin:34.5% 102%}
+.mt-stems:last-child {transform-origin:45% 104%}
 .mt-meadow-edge:last-child {left:auto;right:0;transform:scaleX(-1)}
 .mt-stage[data-stage=empty] .mt-meadow-edge:first-of-type,
 .mt-stage[data-zoomed=true] :is(.mt-meadow-edge,.mt-drift),
 .mt-stage[data-scenery=false] :is(.mt-ground-shade,.mt-drift) {display:none}
-.mt-drift {opacity:0;filter:var(--mt-light)}
+.mt-drift {position:absolute;opacity:0;filter:var(--mt-light);background-size:100% 100%;transform-origin:50% 57.3%}
 @media(prefers-reduced-motion:no-preference){
   .mt-valley {transition:opacity .45s;container-type:inline-size}
   /* Each cloud crosses both edges completely before the next pass. */
@@ -36,10 +40,10 @@
   .mt-stage[data-cherry=true][data-motion=true] .mt-ink-leaf {transition:transform .55s,opacity .22s}
   /* Moving a single SVG branch repaints the whole crown. Let large trees
      bend together from the root line and keep close-up targets still. */
-  .mt-stage:where([data-dense=false][data-zoomed=false]) :is(.mt-spray,.mt-sapling-tip) {
+  .mt-stage:where([data-mature=false][data-zoomed=false]) :is(.mt-spray,.mt-sapling-tip) {
     animation:mt-ripple 10s var(--mt-gust) ease-in-out infinite paused
   }
-  .mt-stage:where([data-dense=true][data-zoomed=false]) .mt-specimen {
+  .mt-stage:where([data-mature=true][data-zoomed=false]) .mt-specimen {
     transform-origin:50% 91%;animation:mt-lean 10s -7s ease-in-out infinite paused
   }
   .mt-stage[data-motion=true] :is(.mt-spray,.mt-sapling-tip,.mt-specimen) {animation-play-state:running}
@@ -67,12 +71,12 @@
   0%,20%,100% {opacity:0}
   0% {transform:translate(0,0) rotate(-38deg) scaleY(.8)}
   1% {opacity:.94}
-  3% {transform:translate(18px,calc(var(--mt-fall)*.16)) rotate(34deg) scaleY(.42)}
-  6% {transform:translate(10px,calc(var(--mt-fall)*.36)) rotate(104deg) scaleY(-.85)}
-  9% {transform:translate(29px,calc(var(--mt-fall)*.55)) rotate(167deg) scaleY(-.34)}
-  12% {transform:translate(53px,calc(var(--mt-fall)*.72)) rotate(222deg) scaleY(.94)}
-  15% {transform:translate(45px,calc(var(--mt-fall)*.91)) rotate(161deg) scaleY(.48)}
-  16.5%,100% {transform:translate(51px,var(--mt-fall)) rotate(174deg) scaleY(.35)}
+  3% {transform:translate(18em,calc(var(--mt-fall)*.16)) rotate(34deg) scaleY(.42)}
+  6% {transform:translate(10em,calc(var(--mt-fall)*.36)) rotate(104deg) scaleY(-.85)}
+  9% {transform:translate(29em,calc(var(--mt-fall)*.55)) rotate(167deg) scaleY(-.34)}
+  12% {transform:translate(53em,calc(var(--mt-fall)*.72)) rotate(222deg) scaleY(.94)}
+  15% {transform:translate(45em,calc(var(--mt-fall)*.91)) rotate(161deg) scaleY(.48)}
+  16.5%,100% {transform:translate(51em,var(--mt-fall)) rotate(174deg) scaleY(.35)}
   17% {opacity:.84}
 }
 @keyframes mt-lean {
@@ -135,7 +139,10 @@
 .mt-workspace .mt-zoom-controls button {border:0;min-width:44px;padding:0 .55rem;color:var(--mt-plum);font:1.35rem Georgia,serif}
 .mt-workspace .mt-zoom-controls button:nth-child(2) {font:italic .96rem Georgia,serif}
 .mt-workspace .mt-zoom-controls button:focus-visible {outline-offset:-5px;border-radius:20px}
-.mt-stage[data-cherry=true] .mt-specimen:not([data-zoomed=true]) .mt-painting {width:100%;height:100%;max-width:none;min-height:0;overflow:hidden}
+.mt-stage[data-cherry=true] .mt-specimen:not([data-zoomed=true]) :is(.mt-painting,.mt-air) {grid-area:1/1;width:100%;height:100%;max-width:none;min-height:0;overflow:hidden}
+.mt-air {pointer-events:none;container-type:size;display:grid;place-items:end center}
+.mt-air>div {position:relative;font-size:min(calc(100cqw / 840),calc(100cqh / 560));width:840em;height:560em}
+.mt-lift {position:absolute;inset:0 auto auto 0;visibility:hidden;overflow:visible;pointer-events:none;transform-origin:0 0;filter:var(--mt-light)}
 .mt-stage[data-cherry=true] .mt-specimen:not([data-zoomed=true]) {grid-template-rows:minmax(0,1fr)}
 .mt-workspace .mt-stage[data-dense=true] .mt-specimen[data-zoomed=true] .mt-painting {width:245rem}
 .mt-stage[data-stage=seed] .mt-valley i:nth-child(3){display:none}
@@ -144,17 +151,17 @@
 .mt-ink-leaf[aria-pressed=true] .mt-botanical {transform:scale(1.08) rotate(-4deg)}
 .mt-ink-leaf:focus-visible .mt-botanical {transform:rotate(-7deg) scale(1.15)}
 @media(hover:hover) {
-  .mt-specimen:not([data-moving]) .mt-ink-leaf:hover .mt-botanical {transform:rotate(-7deg) scale(1.15)}
+  .mt-stage:not([data-mature=true]) .mt-specimen:not([data-moving]) .mt-ink-leaf:hover .mt-botanical {transform:rotate(-7deg) scale(1.15)}
 }
-.mt-stage[data-motion=true] .mt-botanical {transition:transform .29s cubic-bezier(.2,.72,.31,1.3)}
-/* Grade the two foliage layers together by season, leaving the wood untouched.
-   No filters on individual leaves, even with a full canopy. */
+.mt-stage[data-motion=true]:not([data-mature=true]) .mt-botanical {transition:transform .29s cubic-bezier(.2,.72,.31,1.3)}
+/* Keep the shadow grade on the six reusable blade definitions. Filtering
+   the entire back canopy requires a full-size render pass during motion. */
 .mt-stage[data-cherry=true] {--mt-light:saturate(.74) brightness(.95) hue-rotate(-3deg);--mt-shade:hue-rotate(4deg)}
 .mt-stage[data-cherry=true][data-season=summer] {--mt-light:saturate(.76) brightness(.89) hue-rotate(12deg)}
 .mt-stage[data-cherry=true][data-season=autumn] {--mt-light:saturate(.86) hue-rotate(-35deg);--mt-shade:hue-rotate(-34deg)}
 .mt-stage[data-cherry=true][data-season=winter] {--mt-light:saturate(.53) brightness(.92) hue-rotate(10deg)}
 .mt-stage[data-cherry=true] :is(.mt-growth-shape,.mt-canopy-preview) {filter:var(--mt-light)}
-.mt-canopy-shadow {filter:var(--mt-shade) saturate(.76) brightness(.69)}
+.mt-shade-blade {filter:var(--mt-shade) saturate(.76) brightness(.69)}
 .mt-first-leaf {position:absolute;inset:16% 10px auto;color:#49281c}
 .mt-first-leaf h2 {font-style:italic;margin-bottom:10px}
 .mt-stage-caption {margin-top:.8rem}

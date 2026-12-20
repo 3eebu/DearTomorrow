@@ -68,7 +68,7 @@ export function MemoryScroll({tree,ids,start,currentPage,photoSource,origin,paus
     const fallback=origin.opener.closest('.mt-workspace')?.querySelector<HTMLElement>('.mt-search input');
     node.showModal();
     body.current?.querySelector('h2')?.focus({preventScroll:true});
-    if('x' in origin)locateLeaf(node,origin);
+    if('x' in origin&&motionAllowed())locateLeaf(node,origin);
     return ()=>{
       window.clearTimeout(timer.current);
       node.close();

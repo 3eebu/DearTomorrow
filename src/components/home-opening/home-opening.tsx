@@ -15,10 +15,14 @@ function TeaCup() {
       <text fill="#754131" opacity=".78" textAnchor="middle">
         <textPath href="#home-saucer" startOffset="54%">Padu&apos;s Tea Time</textPath>
       </text>
-      <g className={styles.steam} fill="none" stroke="#fff9ee" strokeLinecap="round" filter="url(#home-mist)">
-        <path strokeWidth="3.7" d="M89 94 C104 78 74 71 86 52 S95 31 80 18" />
-        <path strokeWidth="3" d="M105 92 C94 79 120 68 105 49 S101 25 105 20" />
-      </g>
+    </svg>
+    <svg className={styles.steam} viewBox="0 0 200 200" focusable="false">
+      <path fill="none" stroke="#fff9ee" strokeLinecap="round" filter="url(#home-mist)"
+        strokeWidth="3.7" d="M89 94 C104 78 74 71 86 52 S95 31 80 18" />
+    </svg>
+    <svg className={styles.steam} viewBox="0 0 200 200" focusable="false">
+      <path fill="none" stroke="#fff9ee" strokeLinecap="round" filter="url(#home-mist)"
+        strokeWidth="3" d="M105 92 C94 79 120 68 105 49 S101 25 105 20" />
     </svg>
   </div>;
 }

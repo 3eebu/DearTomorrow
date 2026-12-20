@@ -47,10 +47,15 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
     const story = document.getElementById('our-story');
     const collection = document.getElementById('keepsakes');
     let lastFade = -1;
+    let lastSection: number | undefined;
     const update = () => {
       const marker = window.innerHeight * .38;
-      setSection(collection && collection.getBoundingClientRect().top <= marker ? 1 :
-        story && story.getBoundingClientRect().top <= marker ? 0 : -1);
+      const next = collection && collection.getBoundingClientRect().top <= marker ? 1 :
+        story && story.getBoundingClientRect().top <= marker ? 0 : -1;
+      if (next !== lastSection) {
+        lastSection = next;
+        setSection(next);
+      }
       const fade = Math.min(1, Math.max(0, window.scrollY / 96));
       if (fade !== lastFade) {
         lastFade = fade;
