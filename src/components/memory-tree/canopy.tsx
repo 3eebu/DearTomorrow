@@ -59,28 +59,33 @@ async function paintShade(leaves:Leaves,filter:string,signal:AbortSignal){
 
 function CanopyShade({leaves,id}:{leaves:Leaves;id:string}){
   const group=useRef<SVGGElement>(null);
-  const [cache,setCache]=useState<{leaves:Leaves;url:string}>();
+  const [cache,setCache]=useState<string>();
+  const [failed,setFailed]=useState(false);
+  const bake=leaves.length>=500 && !failed && typeof CanvasRenderingContext2D!=='undefined'
+    && 'filter' in CanvasRenderingContext2D.prototype;
+  // Keep the existing shade visible while another leaf grows.
+  useEffect(()=>()=>{if(cache)URL.revokeObjectURL(cache);},[cache]);
   useEffect(()=>{
-    if(leaves.length<500 || typeof CanvasRenderingContext2D==='undefined' ||
-      !('filter' in CanvasRenderingContext2D.prototype))return;
+    if(!bake)return;
     const controller=new AbortController();
     const filter=getComputedStyle(group.current!).getPropertyValue('--mt-shade');
-    let url:string|undefined;
     paintShade(leaves,filter,controller.signal).then(async blob=>{
-      if(!blob||controller.signal.aborted)return;
-      url=URL.createObjectURL(blob);
+      if(controller.signal.aborted)return;
+      if(!blob){setFailed(true);return;}
+      const url=URL.createObjectURL(blob);
       const image=new Image();
       image.src=url;
-      await image.decode();
-      if(!controller.signal.aborted)setCache({leaves,url});
-    }).catch(()=>{/* The original SVG remains visible if a texture cannot be cached. */});
-    return ()=>{
-      controller.abort();
-      if(url)URL.revokeObjectURL(url);
-    };
-  },[leaves]);
+      try{await image.decode();}
+      catch(error){URL.revokeObjectURL(url);throw error;}
+      if(controller.signal.aborted)URL.revokeObjectURL(url);
+      else setCache(url);
+    }).catch(()=>{if(!controller.signal.aborted)setFailed(true);});
+    return ()=>controller.abort();
+  },[leaves,bake]);
+  // Avoid creating and then tearing down thousands of temporary SVG copies
+  // while the static back layer loads. Keep the SVG fallback for failed loads.
   return <g ref={group} className="mt-canopy-shadow">
-    {cache?.leaves===leaves ? <image href={cache.url} width="840" height="560"/> : leaves.map((leaf,i)=>{
+    {bake ? cache && <image href={cache} width="840" height="560"/> : leaves.map((leaf,i)=>{
       const {x,y,turn,scale,index}=shadowPose(leaf,i,leaves.length);
       return <use key={i} href={'#'+id+'shade'+index}
         transform={'translate('+x+' '+y+') rotate('+turn+') scale('+scale+')'}/>;
@@ -284,21 +289,28 @@ type CrownProps = Pick<LeafProps,'nodes'> & {
   growth:{id:string;key:number}|null;
 };
 
-export const Crown = memo(function Crown({model,memories,selected,matches,growth,nodes}:CrownProps){
+// Opening a memory changes at most two branches. Keep the other branches
+// mounted without reconciling their leaves on each selection.
+const BranchLeaves=memo(function BranchLeaves({branch,model,memories,active,matches,growth,nodes}:
+  Omit<CrownProps,'selected'> & {branch?:Bough;active:number|null}){
   const {branches,leaves}=model;
-  const active=leaves.findIndex(leaf=>leaf.id===selected);
   function draw(index:number) {
     const leaf=leaves[index];
     return <BanyanLeaf key={leaf.id} leaf={leaf} index={index} nodes={nodes}
-      memory={memories.get(leaf.id)!} selected={index===active} tabbable={index===Math.max(0,active)}
+      memory={memories.get(leaf.id)!} selected={index===active} tabbable={index===(active===-1?0:active)}
       muted={Boolean(matches&&!matches.has(leaf.id))} growing={growth?.id===leaf.id?growth.key:undefined}
       smallTree={!branches.length}/>;
   }
   // Raise the selected blade within its own spray, keeping the fork mounted.
-  function blades(indices:number[]) {
-    if(!indices.includes(active))return indices.map(draw);
-    return [...indices.filter(i=>i!==active),active].map(draw);
-  }
-  if(!branches.length)return blades(leaves.map((_,i)=>i));
-  return branches.map((branch,index)=><Spray key={index} branch={branch}>{blades(branch.indices)}</Spray>);
+  const indices=branch?.indices??leaves.map((_,i)=>i);
+  const order=active==null||active<0?indices:[...indices.filter(i=>i!==active),active];
+  return branch?<Spray branch={branch}>{order.map(draw)}</Spray>:order.map(draw);
+});
+
+export const Crown = memo(function Crown({selected,...props}:CrownProps){
+  const {branches,leaves}=props.model;
+  const active=leaves.findIndex(leaf=>leaf.id===selected);
+  if(!branches.length)return <BranchLeaves {...props} active={active}/>;
+  return branches.map((branch,index)=><BranchLeaves key={index} branch={branch} {...props}
+    active={branch.indices.includes(Math.max(0,active))?active:null}/>);
 });

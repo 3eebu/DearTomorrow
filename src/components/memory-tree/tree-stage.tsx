@@ -72,7 +72,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
   const [immersive,setImmersive] = useState(false);
   const [openedInPlace,setOpenedInPlace] = useState('');
   const leafNodes = useRef(new Map<string, SVGElement>());
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
   const [growth, setGrowth] = useState<{ id: string; key: number } | null>(null);
   const [zoomedTree, setZoomedTree] = useState<string>();
@@ -156,8 +156,11 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
     if (!node) return;
     let intersects = true;
     const sync = () => setVisible(intersects && !document.hidden);
+    // Keep the scene warm just outside the viewport. Changing the play state
+    // at the edge interrupts scrolling as the full canopy is composited.
     const observer = typeof IntersectionObserver === 'undefined' ? null :
-      new IntersectionObserver(([entry]) => { intersects = entry.isIntersecting; sync(); });
+      new IntersectionObserver(([entry]) => { intersects = entry.isIntersecting; sync(); },
+        {rootMargin:'100% 0px'});
     if (observer) observer.observe(node);
     else sync();
     document.addEventListener('visibilitychange', sync);

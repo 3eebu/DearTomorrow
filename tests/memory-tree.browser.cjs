@@ -457,6 +457,20 @@ async function run() {
         }));
         await profile.evaluate(()=>window.scrollBy({top:30,behavior:'instant'}));
         await lift.waitFor({state:'hidden'});
+        // Crossing the meadow edge should not pause and restart the entire tree.
+        const crossing=await profile.evaluate(async()=>{
+          const stage=document.querySelector('.mt-stage');
+          const y=scrollY;
+          const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          window.scrollBy({top:stage.getBoundingClientRect().bottom+12,behavior:'instant'});
+          await afterPaint();
+          const outside=stage.getBoundingClientRect().bottom<0;
+          const warm=stage.dataset.motion==='true';
+          window.scrollTo({top:y,behavior:'instant'});
+          await afterPaint();
+          return {outside,warm,returned:stage.dataset.motion==='true'};
+        });
+        assert.deepEqual(crossing,{outside:true,warm:true,returned:true});
         await btn(profile,'Pause motion').click();
         await profile.waitForFunction(()=>document.querySelector('.mt-specimen').getAnimations()[0]?.playState==='paused');
         await btn(profile,'Resume motion').click();
