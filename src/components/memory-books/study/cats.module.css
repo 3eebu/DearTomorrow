@@ -1,0 +1,78 @@
+.cats {
+  position:absolute;
+  inset:0;
+  z-index:4;
+  container-type:size;
+  pointer-events:none;
+}
+.cats button.cat {
+  position:absolute;
+  top:0;left:0;
+  width:6.55cqw;
+  height:6.2cqw;
+  border-radius:44%;
+  pointer-events:auto;
+  cursor:pointer;
+  touch-action:pan-x pan-y pinch-zoom;
+  isolation:isolate;
+}
+.cat[data-moving=true] {will-change:transform}
+.cat:before {
+  content:'';
+  position:absolute;
+  inset:87% -21% -6%;
+  background:radial-gradient(ellipse closest-side,#1d0b04ad,#31160457 57%,transparent);
+  opacity:var(--contact);
+  translate:0 var(--lift);
+}
+.cat .paint {
+  position:absolute;
+  bottom:-1%;
+  width:208%;left:-54%;
+  aspect-ratio:4/3;
+  background:url(/study/kulfu.webp) 0 0 / 500% 400% no-repeat;
+  pointer-events:none;
+  transform-origin:50% 75%;
+  filter:brightness(calc(.11 + .85*var(--shade) + .09*var(--lamp)*var(--night))) sepia(.12) drop-shadow(.09cqw .16cqw .1cqw #2d160e80);
+}
+.cat[data-cat=Chippu] .paint {
+  background-image:url(/study/chippu.webp);
+  width:198%;left:-49%;
+}
+.cat[data-spot=shelf] .paint {scale:.88;transform-origin:50% 100%}
+.cat[data-moving=true] .paint {scale:1;transform-origin:50% 75%}
+.cat[data-pair=right] .paint {visibility:hidden}
+.cat[data-pair=left] .paint {
+  background-image:url(/study/playmates.webp);
+  background-size:300% 300%;
+  width:266%;
+  left:-15%;
+  aspect-ratio:528/350;
+}
+.cat[data-activity=sleep] .paint,
+.cat[data-activity=rest] .paint {
+  animation:breathe 3.4s ease-in-out infinite;
+  transform-origin:50% 100%;
+}
+.cat[data-cat=Chippu] .paint {animation-duration:4.2s}
+.cat[data-activity=pet] .paint {animation:lean .65s ease-in-out;transform-origin:50% 100%}
+.cat .hearts {
+  pointer-events:none;display:none;
+  position:absolute;bottom:132%;left:50%;
+  translate:-50% 0;
+  filter:drop-shadow(0 1px 1px #54281c66);
+}
+.cat .hearts svg {width:clamp(17px,1.45cqw,28px);height:auto;display:block}
+.cat[data-stroked] .hearts {display:block}
+.cat[data-stroked] .hearts svg {animation:float 1.9s ease-out both}
+@keyframes lean {
+  40% {rotate:-4deg}
+  75% {rotate:2deg}
+}
+@keyframes float {
+  0% {opacity:0;translate:0 40%;rotate:-14deg}
+  16% {opacity:1;translate:-18% -10%}
+  60% {opacity:1;translate:9% -55%;rotate:8deg}
+  100% {opacity:0;translate:-12% -95%}
+}
+@keyframes breathe {50% {scale:1.006 1.018}}

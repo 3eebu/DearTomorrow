@@ -45,7 +45,35 @@ async function run(browser) {
   await expectLighting('Dawn',0);
   await fixed('12');
   await expectLighting('Noon',0);
+  // Start from their original perches even if the light checks took a while.
+  await click('Hide cats');
+  assert.equal((await state()).hideCats,true);
+  await page.reload();
+  await click('Study settings');
+  assert.equal(await page.locator('[data-cat]').count(),0);
+  await click('Show cats');
   await close();
+  const pets=page.locator('[data-cat]');
+  await click('Pet Kulfu');
+  await button('Pet Chippu').press('Enter');
+  assert.equal(await page.locator('[data-activity=pet]').count(),2);
+  await click('Study settings');
+  await click('Play together');
+  for(const activity of ['jump','run','tussle','fall','sleep']){
+    await page.locator('[data-cat][data-activity='+activity+']').first().waitFor({timeout:7500});
+  }
+  assert.equal(await page.locator('[data-pair]').count(),2);
+  await click('Pet Chippu');
+  assert.equal(await page.locator('[data-pair]').count(),0);
+  assert.equal(await button('Pet Chippu').getAttribute('data-activity'),'pet');
+  await click('Study settings');
+  await click('Pause motion');
+  await click('Play together');
+  assert.equal(await page.locator('[data-cat][data-activity=play]').count(),2);
+  await click('Study settings');
+  await click('Resume motion');
+  await close();
+  console.log('Both cats, keyboard and pointer pets, play, sleep, pause and hide preference passed');
   await button('Read an example').waitFor();
   assert.equal(await button('Continue editing').count(),0);
   await click('Room tips');
@@ -475,6 +503,10 @@ async function run(browser) {
   console.log('Unified search, sorting, filters, move, desk swap, undo, collections, rename, responsive library and locate passed');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>document.querySelector('main').getAnimations({subtree:true}).length===0,null,{timeout:350});
+  await click('Study settings');
+  await click('Find Chippu');
+  assert.equal(await button('Pet Chippu').getAttribute('data-activity'),'pet');
+  assert.equal(await pets.evaluateAll(nodes=>nodes.some(node=>node.dataset.moving==='true')),false);
   for(const [width,height] of [[1920,1080],[1280,720],[1024,768],[768,1024],[844,390],[320,640],[390,844]]){
     await page.setViewportSize({width,height});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width));

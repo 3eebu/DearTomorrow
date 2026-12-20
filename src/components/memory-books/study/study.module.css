@@ -32,6 +32,8 @@
   position:relative;
   width:100%;
   height:max(100%,48vw);
+  /* Preserve the floor below the desk in short laptop windows. */
+  top:min(0px,calc(var(--room-height) - 44.4vw));
   container-type:inline-size;
   user-select:none;
   -webkit-user-select:none;
@@ -975,7 +977,7 @@
   .study {--dock:226px;--scene-height:calc(100svh - var(--dt-header-height) - var(--space-nav) - var(--dock))}
   .study {--room-height:clamp(330px,var(--scene-height),146vw)}
   .study .stage[data-zoom=true] {height:calc(100svh - var(--dt-header-height) - var(--space-nav));min-height:455px}
-  .room {width:max(100%,min(224vw,calc(var(--scene-height)*1.73)));height:100%;min-width:min(590px,224vw)}
+  .room {top:0;width:max(100%,min(224vw,calc(var(--scene-height)*1.73)));height:100%;min-width:min(590px,224vw)}
   .study .travel {
     display:flex;
     justify-content:space-evenly;

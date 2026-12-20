@@ -4,6 +4,7 @@ import type { MemoryBookDocument } from '@/lib/memory-books';
 import { bookPlace, furniture, initial, moveBook, place, readStudy, sample, spaces, type Decoration, type StudyState, type UpdateRoom } from './study-model';
 import { ColourChoices, Decorator, decorKeys, decorNames, decorStep } from './decorator';
 import { Prints } from './ornaments';
+import { StudyCats, type CatControls } from './cats';
 import { DeskView, flyBook, TableBook } from './desk';
 import { Lamp, Layers, lightStyle, type useLight, WindowSet } from './lighting';
 import { BookOptions, Contents, StorageFronts, PhotoPicker, Shelf } from './storage';
@@ -103,6 +104,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
   const room=editing?{...saved,...draft}:saved;
   const print=panel.startsWith('print:')?room.prints[Number(panel.slice(6))]:undefined;
   const decorateButton=useRef<HTMLButtonElement>(null);
+  const cats=useRef<CatControls>(null);
   const [tips,setTips]=useState(false);
   const [section,setSection]=useState(0);
   const [aimPreview,setAimPreview]=useState<number>();
@@ -116,6 +118,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
   const restoreFocus=useRef(false);
   const available=books.filter(b=>!b.archived).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
   const volumes=[...available,sample];
+  const shelfFree=volumes.filter(book=>bookPlace(room,book.id).id==='shelf').length<=2;
   const featured=volumes.find(b=>b.id===room.featured);
   // A visit to the example never replaces the reader's own last book.
   const resume=available.find(b=>b.id===room.lastBook) ?? (featured!==sample ? featured : undefined) ?? available[0];
@@ -211,7 +214,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
   return <main className={s.study} aria-label="Adventure Book" data-decorating={editing}>
     {!zoom && <a className={s.skip} href="#study-actions">{editing?'Skip to decoration controls':'Skip to book controls'}</a>}
     <div className={s.stage} ref={stage} style={style} data-paused={paused} data-zoom={zoom}>
-      <div className={s.viewport} ref={viewport} role="region" aria-label="Illustrated study" inert={zoom}
+      <div className={s.viewport} ref={viewport} data-panorama role="region" aria-label="Illustrated study" inert={zoom}
         onScroll={e=>{
           const el=e.currentTarget;
           const max=el.scrollWidth-el.clientWidth;
@@ -243,6 +246,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
             style={place([571,571,157,37])} onClick={()=>create()}/>
           <TableBook book={featured} inspect={()=>featured?transfer(featured,'zoom'):choose('shelf')}/>
           <Lamp room={aimPreview===undefined?room:{...room,lamp:true,aim:aimPreview}} update={update} adjust={()=>choose('lamp')}/>
+          {!room.hideCats && <StudyCats paused={paused} busy={!!panel || tips || opening} shelfFree={shelfFree} controls={cats}/>}
           <span aria-hidden className={s.ambient}/>
           {tips && <RoomTips room={room} featured={featured}/>}
         </div>
@@ -299,6 +303,15 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
             <button aria-pressed={paused} onClick={()=>update({paused:!paused})}>{paused?'Resume motion':'Pause motion'}</button>
           </div>
           {light.message && <p role="status">{light.message}</p>}
+          <p>Kulfu & Chippu</p>
+          {!room.hideCats && <small>Tap or stroke their fur to pet them.</small>}
+          <div className={s.row}>
+            {!room.hideCats && <>
+              {['Kulfu','Chippu'].map((name,i)=><button key={name} onClick={()=>{choose('');cats.current?.find(i);}}>Find {name}</button>)}
+              <button onClick={()=>{choose('');travel(0);cats.current?.play();}}>Play together</button>
+            </>}
+            <button onClick={()=>update({hideCats:!room.hideCats})}>{room.hideCats?'Show cats':'Hide cats'}</button>
+          </div>
           <p>Windows & curtains</p>
           <div className={s.row}>
             {['Left','Middle','Right'].map((name,i)=><button key={name} aria-pressed={room.windows[i]}

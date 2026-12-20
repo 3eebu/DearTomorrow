@@ -46,6 +46,7 @@ export type Finishes = {
 export type Decoration = Finishes & {prints:string[]};
 export type StudyState = Decoration & {
   simple:boolean;
+  hideCats?:boolean;
   lamp:boolean;
   aim:number;
   windows:boolean[];
