@@ -358,7 +358,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
             <circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 1-2 1-2 2.8M12 17v.3"/>
           </svg>
         </button>
-        <button onClick={()=>choose('settings')} aria-label="Study settings" title="Study settings" aria-expanded={panel==='settings'}>
+        <button onClick={()=>{light.refresh();choose('settings');}} aria-label="Study settings" title="Study settings" aria-expanded={panel==='settings'}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
         </svg>

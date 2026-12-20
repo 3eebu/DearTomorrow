@@ -15,6 +15,11 @@ async function run(browser) {
   const click = name=>button(name).click();
   const close = ()=>page.keyboard.press('Escape');
   const fixed = hour=>page.clock.setFixedTime(new Date('2026-10-08T'+hour+':00:00+05:00'));
+  const expectLighting = async (phase,night)=>{
+    const time=await page.evaluate(()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
+    await page.getByText(phase+' · '+time,{exact:true}).waitFor({timeout:1000});
+    assert.equal(await page.locator('[data-zoom]').first().evaluate(el=>el.style.getPropertyValue('--night')),String(night));
+  };
   const state = ()=>page.evaluate(()=>JSON.parse(localStorage.getItem('dear-tomorrow.study.1:guest')));
   const photo = path.join(__dirname,'fixtures','book-photo.png');
   const snap = async name=>{
@@ -31,6 +36,16 @@ async function run(browser) {
     await close();
     await snap(phase);
   }
+  // Keep the same room and settings panel mounted across device time jumps.
+  await click('Study settings');
+  await fixed('22');
+  await expectLighting('Night',1);
+  await fixed('06');
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expectLighting('Dawn',0);
+  await fixed('12');
+  await expectLighting('Noon',0);
+  await close();
   await button('Read an example').waitFor();
   assert.equal(await button('Continue editing').count(),0);
   await click('Room tips');
@@ -164,7 +179,12 @@ async function run(browser) {
   await page.context().grantPermissions(['geolocation']);
   await page.context().setGeolocation({latitude:31.5,longitude:74.3});
   await click('Match local sunlight');
+  await button('Use clock only').waitFor();
+  await fixed('23');
+  await expectLighting('Night',1);
+  await fixed('12');
   await click('Use clock only');
+  await expectLighting('Noon',0);
   await close();
   console.log('Local phases, optional location, props, windows, curtains, lamp and drag passed');
   const slots=['Top left drawer','Middle left drawer','Bottom left drawer','Writing drawer',

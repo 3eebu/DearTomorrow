@@ -1,34 +1,63 @@
-import { useEffect, useState, useRef, type CSSProperties, type PointerEvent } from 'react';
+import { useCallback, useEffect, useState, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { clamp, place, sunlight, type Coordinates, type StudyState, type UpdateRoom } from './study-model';
 import s from './study.module.css';
 
+function deviceClock() {
+  const now=new Date();
+  // Capture the offset now. A later zone change can also affect old Date objects.
+  return {now,minute:Math.floor(now.getTime()/60000),offset:now.getTimezoneOffset()};
+}
+
 export function useLight(active=true) {
-  const [now,setNow]=useState(()=>new Date());
+  const [clock,setClock]=useState(deviceClock);
+  const lastClock=useRef(clock);
   const [coords,setCoords]=useState<Coordinates>();
   const [message,setMessage]=useState('');
   const request=useRef(0);
+  const refresh=useCallback(()=>{
+    const next=deviceClock();
+    if(next.minute===lastClock.current.minute && next.offset===lastClock.current.offset)return;
+    lastClock.current=next;
+    setClock(next);
+  },[]);
   useEffect(()=>{
     if(!active)return;
-    function refresh(){if(!document.hidden)setNow(new Date());}
-    refresh();
-    const timer=setInterval(refresh,30000);
-    document.addEventListener('visibilitychange',refresh);
-    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
-  },[active]);
+    // There is no portable clock-change event. Check only while visible and
+    // wake immediately when the user returns from the device settings.
+    let timer:number|undefined;
+    function visibility(){
+      window.clearInterval(timer);
+      if(document.hidden)return;
+      refresh();
+      timer=window.setInterval(refresh,250);
+    }
+    visibility();
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('focus',refresh);
+    window.addEventListener('pageshow',refresh);
+    return ()=>{
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('focus',refresh);
+      window.removeEventListener('pageshow',refresh);
+    };
+  },[active,refresh]);
   function matchSun() {
+    refresh();
     const id=++request.current;
     if(coords){setCoords(undefined);setMessage('');return;}
     if(!navigator.geolocation){setMessage('Location unavailable. Using local time.');return;}
     setMessage('Finding local sunlight…');
     navigator.geolocation.getCurrentPosition(p=>{
       if(id!==request.current)return;
+      refresh();
       setCoords({lat:Math.round(p.coords.latitude),lon:Math.round(p.coords.longitude)});
       setMessage('');
     },()=>{if(id===request.current)setMessage('Location unavailable. Using local time.');},
     {timeout:12000,maximumAge:1800000});
   }
-  const auto=sunlight(now,coords);
-  return { ...auto, matchSun,message,solar:!!coords,clock:now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) };
+  const auto=sunlight(clock.now,coords);
+  return { ...auto, refresh,matchSun,message,solar:!!coords,clock:clock.now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) };
 }
 
 export function Layers({light}:{light:ReturnType<typeof sunlight>}) {
