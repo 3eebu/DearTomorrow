@@ -6,6 +6,7 @@ import type {CloudScope} from '@/lib/accounts/documents';
 import { LIMITS, uid, validateBook, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, loadLibrary, saveLibrary } from '@/lib/memory-book-storage';
 import { bookShelfEntry, type BookShelfEntry } from '@/lib/book-shelf';
+import { WritingDesk } from './writing-desk';
 import { CreateBook } from './create-book';
 import { BookStudio } from './book-studio';
 import {CoverStudio} from './cover-studio';
@@ -46,15 +47,18 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const [openedBook, setOpenedBook] = useState<MemoryBookDocument>();
   const [opening, setOpening] = useState(false);
   const pendingOpen=useRef(false);
-  const [mode, setMode] = useState<'library' | 'studio' | 'read' | 'cover' | 'organize' | 'gift' | 'example'>('library');
+  const [mode, setMode] = useState<'library' | 'writing' | 'studio' | 'read' | 'cover' | 'organize' | 'gift' | 'example'>('library');
+  const [coverStart,setCoverStart]=useState<DOMRect>();
+  const [deskTools,setDeskTools]=useState(false);
+  const [readingFromDesk,setReadingFromDesk]=useState(false);
   const [readingFromLibrary,setReadingFromLibrary]=useState(false);
-  const light=useLight(!room?.simple && (mode==='library'||readingFromLibrary));
-  const desk=readingFromLibrary && room && !room.simple && (mode==='read'||(mode==='example'&&room.featured===sample.id))
+  const light=useLight(!room?.simple && (mode==='library'||mode==='writing'||readingFromDesk||readingFromLibrary));
+  const desk=(readingFromLibrary||readingFromDesk) && room && !room.simple && (mode==='read'||(mode==='example'&&room.featured===sample.id))
     ? <ReadingDesk room={room} light={light}/> : undefined;
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<BookShelfEntry | null>(null);
   const [guide, setGuide] = useState(false);
-  const inStudy=mode==='library' && room && !room.simple;
+  const inStudy=(mode==='library'||mode==='writing') && room && !room.simple;
   const studyDialog=inStudy && guide;
   const createTrigger=useRef<HTMLElement|null>(null);
   // Native dialogs lock root scrolling. Reserve only an existing scrollbar
@@ -135,6 +139,9 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     save();
     setLocateId(undefined);
     setReadingFromLibrary(mode==='library' && (next==='read'||next==='example'));
+    setReadingFromDesk(mode==='writing' && next==='read');
+    if(next!=='writing')setCoverStart(undefined);
+    if(next==='library')setDeskTools(false);
     setMode(next);
     if(next==='library')setOpenedBook(undefined);
   }
@@ -144,7 +151,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     setOpenedBook(book);
     setFromStudio(false);
     if (status !== 'Unable to save') setNotice('');
-    go(next);
+    go(next==='studio' && book.bookmaking?.desk?'writing':next);
   }
   async function withBook(entry:BookShelfEntry,action:(book:MemoryBookDocument)=>void) {
     if(pendingOpen.current)return;
@@ -220,13 +227,18 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     const now = new Date().toISOString();
     add({...structuredClone(source),id:uid(),title:source.title+' — copy',createdAt:now,updatedAt:now},'studio');
   }
-  const creation=creating && room && <CreateBook simple={room.simple} paused={room.paused}
-    tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={book=>{
+  const active = books.find(b => b.id === activeId)?.document ?? openedBook;
+  const creation=room && mode==='writing' && active
+    ? <WritingDesk key={active.id} book={active} from={coverStart} simple={room.simple} paused={room.paused}
+        tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} status={status} change={update} error={setNotice}
+        tools={()=>{setDeskTools(true);go('studio');}} read={()=>go('read')} leave={()=>go('library')}/>
+    : creating && room && <CreateBook simple={room.simple} paused={room.paused}
+    tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={(book,from)=>{
       if(!canAdd()){cancelCreation();return;}
+      setCoverStart(from);
       if(destination!=='shelf')updateRoom(moveBook(room,book.id,destination));
       add(book,'studio');
     }}/>;
-  const active = books.find(b => b.id === activeId)?.document ?? openedBook;
   return <div className={s.app} style={inStudy?{minHeight:0}:undefined}>
     <FrameProbe/>
     {inStudy && <Study key={scope?.owner??'guest'} room={room} update={updateRoom} books={books} light={light}
@@ -248,10 +260,11 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
       create={()=>begin()} example={browseExample} guide={()=>setGuide(true)}
       importBackup={()=>importRef.current?.click()} cloud={!!scope} loaded={loaded} opening={opening||exampleLoading}
       loadMs={profileBook()?loadMs:undefined} issue={issue} loadError={loadError} status={status}/>}
-    {active && mode === 'studio' && <BookStudio key={active.id} book={active} onChange={update} status={status} cloud={!!scope}
+    {active && mode === 'studio' && <BookStudio key={active.id} book={active} onChange={update} status={status} cloud={!!scope} deskMode={deskTools}
       onCover={() => { setFromStudio(true); go('cover'); }} onGift={() => { setFromStudio(true); go('gift'); }}
-      onRead={() => go('read')} onDone={() => go('library')} onError={setNotice}/>}
-    {active && mode === 'read' && <BookReader key={active.id} book={active} desk={desk} onEdit={() => go('studio')} onExit={() => go('library')}/>}
+      onRead={() => go('read')} onDone={() => go(deskTools?'writing':'library')} onError={setNotice}/>}
+    {active && mode === 'read' && <BookReader key={active.id} book={active} desk={desk} exitLabel={readingFromDesk?'← Back to writing':undefined}
+      onEdit={() => {if(readingFromDesk)setDeskTools(true);go('studio');}} onExit={() => go(readingFromDesk?'writing':'library')}/>}
     {active && mode === 'cover' && <CoverStudio book={active} onChange={update} status={status} cloud={!!scope}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')} onError={setNotice}/>}
     {active && mode === 'organize' && <ChapterOrganizer book={active} onChange={update} onDone={() => go('library')} onError={setNotice}/>}
@@ -280,7 +293,7 @@ function BookGuide({ onClose, onExample, onCreate }: { onClose: () => void; onEx
     <ol>
       <li><strong>Give it a shape.</strong> Name the book and choose a shape. Page options lets you set an exact size or start with blank pages.</li>
       <li><strong>Make the cover yours.</strong> Choose Design cover for colour and fabric. Choose Open my book to save it and begin writing.</li>
-      <li><strong>Start with one memory.</strong> In Studio, choose Photographs to add a picture and Writing to tell its story.</li>
+      <li><strong>Start with one memory.</strong> Tap the photo frame or write on the page. More tools opens Studio for detailed edits.</li>
       <li><strong>Turn the page.</strong> Choose Add page to keep going, then Read my book to open the finished cover.</li>
     </ol>
     <div className={s.dialogActions}><button className="dt-tactile-secondary" onClick={onExample}>Explore the example</button>{onCreate &&

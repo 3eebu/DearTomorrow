@@ -80,9 +80,9 @@ async function createBook(page,bookTitle,savedLabel,withPhoto=false) {
   await page.getByRole('button', {name:'Open my book',exact:true}).click();
   await page.getByRole('status').filter({hasText:savedLabel}).waitFor();
   if (withPhoto) {
-    await page.getByRole('button', {name:'Photographs',exact:true}).click();
-    await page.locator('input[type=file][accept^="image/jpeg"]').setInputFiles(path.join(__dirname,'fixtures',photoName));
-    await page.getByRole('button', {name:'Insert '+photoName,exact:true}).waitFor();
+    await page.getByRole('button',{name:'Add a photo on page 1'}).waitFor();
+    await page.getByLabel('Choose photo for page 1').setInputFiles(path.join(__dirname,'fixtures',photoName));
+    await page.getByRole('button',{name:'Adjust photo on page 1'}).waitFor();
     await page.getByRole('status').filter({hasText:new RegExp('^'+savedLabel+'$')}).waitFor();
   }
 }

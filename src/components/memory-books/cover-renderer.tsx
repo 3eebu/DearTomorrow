@@ -2,6 +2,7 @@ import { newElement, type MemoryBookDocument, type CoverSurface, type BookPage }
 import { coverDesign } from '@/lib/bookmaking';
 import { PageContent } from './page-content';
 import { ValleyCover } from './valley-cover';
+import { Flyleaf } from './flyleaf';
 import s from './bookmaking.module.css';
 import legacy from './memory-books.module.css';
 import type {BookShelfEntry} from '@/lib/book-shelf';
@@ -32,6 +33,7 @@ export function BookSurface({ book, surface = 'front' }: { book: MemoryBookDocum
   const design = coverDesign(book);
   const inside = surface.startsWith('inside');
   if (inside && !book.cover.design) return <PageContent book={book}/>;
+  if (surface==='insideFront' && book.bookmaking?.desk && !design.surfaces.insideFront) return <Flyleaf book={book}/>;
   return <div className={s.surface} data-fabric={inside ? 'paper' : design.fabric}
     data-finish={design.finish} data-lettering={inside ? 'print' : design.lettering}>
     {surface==='front' && design.motif==='valley' && !design.surfaces.front

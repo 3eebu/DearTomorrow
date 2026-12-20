@@ -217,7 +217,11 @@ export function Study({room:saved,update,books,ready,opening,error,create,creati
   function tint(i:number){
     return (decor===i?hue:room[decorKeys[i]]*decorStep[i])+'deg';
   }
-  function view(book:BookShelfEntry,edit?:boolean){if(book===sample)example();else read(book,edit);}
+  function view(book:BookShelfEntry,edit?:boolean){
+    if(book===sample){example();return;}
+    if(edit)setPanel('');
+    read(book,edit);
+  }
   const actions={books:volumes,room,update,choose,create:()=>{setPanel('');create(location?.id);},read:view,
     take:(book:BookShelfEntry)=>transfer(book,book===featured?'zoom':'desk')};
   return <main className={s.study} aria-label="Adventure Book" data-decorating={editing}>
@@ -262,7 +266,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,creati
       </div>
       {creation}
       {!making && zoom && featured && <DeskView paused={paused} key={featured.id} book={featured} opening={opening} back={()=>choose('')}
-        edit={doc=>doc?copyExample(doc):read(featured,true)} remember={()=>update({lastBook:featured.id})}
+        edit={doc=>doc?copyExample(doc):view(featured,true)} remember={()=>update({lastBook:featured.id})}
         preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
         shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>}
       {!making && title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}

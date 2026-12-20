@@ -27,8 +27,8 @@ const tools: [Tool, string, string][] = [
   ['templates', '▤', 'Templates'], ['layers', '▰', 'Layers'], ['book', '⌑', 'Book settings'], ['pan', '✥', 'Hand'],
 ];
 const handles = ['nw','n','ne','e','se','s','sw','w'];
-export function BookStudio({ book, onChange, status, onRead, onDone, onError, onCover, onGift, cloud, surfaceMode = false }: {
-  cloud: boolean; surfaceMode?: boolean; book: MemoryBookDocument; onChange: (book: MemoryBookDocument) => void; status: string; onRead: () => void; onDone: () => void; onError: (message: string) => void;
+export function BookStudio({ book, onChange, status, onRead, onDone, onError, onCover, onGift, cloud, deskMode = false, surfaceMode = false }: {
+  cloud: boolean; deskMode?: boolean; surfaceMode?: boolean; book: MemoryBookDocument; onChange: (book: MemoryBookDocument) => void; status: string; onRead: () => void; onDone: () => void; onError: (message: string) => void;
   onCover?: () => void; onGift?: () => void;
 }) {
   const editingKey = 'dt-editing:' + book.id;
@@ -271,7 +271,7 @@ export function BookStudio({ book, onChange, status, onRead, onDone, onError, on
   const matchingStickers = stickers.filter(v => v.includes(search.toLowerCase()) && (category === 'all' || ({ romance: ['heart','bow'], botanical: ['branch','rose','daisy'], stationery: ['tape','stamp','label','bookmark'], celebrations: ['stars'], travel: ['ticket','postmark'] }[category]?.includes(v))));
   const selectedSet = new Set(selectedIds);
   return <div className={s.studio} data-history={historyTick} data-studio-ready-ms={readyMs}>
-    <header className={s.topbar}><button aria-label={surfaceMode ? "Back to Cover Studio" : "Back to library"} onClick={onDone}>← <span className={s.desktopLabel}>{surfaceMode ? "Cover Studio" : "Library"}</span></button><div className={s.title}><input aria-label="Book title" readOnly={surfaceMode} maxLength={120} value={book.title} onChange={ev => commit({ ...book, title: ev.target.value }, 'book-title')}/><small role="status">{status}{uploading ? ' · Preparing photos…' : ''}</small></div><div className={s.undo}><button disabled={!history.current.past.length} aria-label="Undo" onClick={() => restore(false)}>↶</button><button disabled={!history.current.future.length} aria-label="Redo" onClick={() => restore(true)}>↷</button></div>{!surfaceMode && <details className={s.bookShortcuts}><summary>Book options</summary>
+    <header className={s.topbar}><button aria-label={surfaceMode ? "Back to Cover Studio" : deskMode ? "Back to writing" : "Back to library"} onClick={onDone}>← <span className={s.desktopLabel}>{surfaceMode ? "Cover Studio" : deskMode ? "Writing desk" : "Library"}</span></button><div className={s.title}><input aria-label="Book title" readOnly={surfaceMode} maxLength={120} value={book.title} onChange={ev => commit({ ...book, title: ev.target.value }, 'book-title')}/><small role="status">{status}{uploading ? ' · Preparing photos…' : ''}</small></div><div className={s.undo}><button disabled={!history.current.past.length} aria-label="Undo" onClick={() => restore(false)}>↶</button><button disabled={!history.current.future.length} aria-label="Redo" onClick={() => restore(true)}>↷</button></div>{!surfaceMode && <details className={s.bookShortcuts}><summary>Book options</summary>
       <div>
         {onCover && <button onClick={onCover}>Cover Studio</button>}
         {onGift && <button onClick={onGift}>Wrap as a gift</button>}

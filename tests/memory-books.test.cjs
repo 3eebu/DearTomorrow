@@ -12,6 +12,15 @@ test('book creation produces independent, serializable documents', () => {
   assert.notEqual(a.id, b.id); assert.notEqual(a.pages[0].id, b.pages[0].id);
   assert.equal(validateBook(JSON.parse(JSON.stringify(a))).title, 'Our First Year');
 });
+test('desk layouts survive backup and older bookmaking data remains valid', () => {
+  const book=make();
+  for(const desk of [undefined,'memory','blank']){
+    book.bookmaking={version:1,desk};
+    assert.equal(validateBook(JSON.parse(JSON.stringify(book))).bookmaking.desk,desk);
+  }
+  book.bookmaking.desk='unknown';
+  assert.throws(()=>validateBook(book));
+});
 test('the valley cover survives a backup and unknown motifs fail validation', () => {
   for (const material of ['linen','leather','smooth']) {
     const book=make();

@@ -3,13 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createBook, formats, valleyDesign, type MemoryBookDocument } from '@/lib/memory-books';
 import { BookSurface } from './cover-renderer';
-import { PageContent } from './page-content';
 import room from './study/study.module.css';
 import s from './create-book.module.css';
 
 type Props = {
   simple:boolean; paused:boolean; tea:boolean; pour:()=>void;
-  onCreate:(book:MemoryBookDocument)=>void; onClose:()=>void;
+  onCreate:(book:MemoryBookDocument,from?:DOMRect)=>void; onClose:()=>void;
 };
 type Panel='name'|'pages'|'design';
 type Format=typeof formats[number];
@@ -18,29 +17,16 @@ const colours=[['Mulberry','#691c31'],['Pine','#244e40'],['Midnight','#243555'],
 const sampleTitle='The Long Way Home';
 const clamp=(mm:number)=>Math.min(320,Math.max(100,mm));
 
-// Page type uses units of page width. Reserve enough vertical space for
-// both lines of the starter text even when the page is very wide.
-function startingPages(seed:MemoryBookDocument,blank:boolean,ratio:number) {
-  if(blank)return seed.pages.map(page=>({...page,elements:[]}));
-  const [first,second]=seed.pages;
-  return [{...first,elements:first.elements.map(element=>element.kind==='text'
-    ? {...element,fontSize:Math.min(7.2,8.4/ratio),lineHeight:1.22}
-    : {...element,fontSize:Math.min(element.fontSize,3.9/ratio)})},second];
-}
-
-function Binding({book,opening,canOpen}:{book:MemoryBookDocument;opening:boolean;canOpen:boolean}) {
+function Binding({book,canOpen}:{book:MemoryBookDocument;canOpen:boolean}) {
   const ratio=book.widthMm/book.heightMm;
   return <div className={s.display}>
-    <div className={s.volume} style={{'--ratio':ratio,'--cloth':book.cover.color} as CSSProperties}>
-      <div className={s.pages} aria-hidden>
-        {opening && <PageContent book={book} page={book.pages[0]}/>}
-      </div>
+    <div data-new-cover className={s.volume} style={{'--ratio':ratio,'--cloth':book.cover.color} as CSSProperties}>
+      <div className={s.pages} aria-hidden/>
       <div className={s.ribbon}/>
       <div className={s.hinge} aria-hidden>
         <div className={s.board}><BookSurface book={book}/></div>
-        <div className={s.inside}/>
       </div>
-      {canOpen && <button type="submit" form="new-adventure" className={s.unseal} aria-label="Open the cover"/>}
+      <button type="submit" hidden={!canOpen} form="new-adventure" className={s.unseal} aria-label="Open the cover"/>
     </div>
   </div>;
 }
@@ -55,13 +41,11 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
   const [format,setFormat]=useState<Format>(formats[4]);
   const [unit,setUnit]=useState<'mm'|'in'>('mm');
   const [dimensions,setDimensions]=useState<number[]>([format[1],format[2]]);
-  const [seed]=useState(()=>createBook(sampleTitle,format[1],format[2],colour,fabric,false));
-  const [opening,setOpening]=useState(false);
+  const [seed]=useState(()=>createBook(sampleTitle,format[1],format[2],colour,fabric,true));
   const heading=useRef<HTMLHeadingElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const returning=useRef<HTMLButtonElement|null>(null);
   const submitted=useRef(false);
-  const timer=useRef<number|undefined>(undefined);
   const [widthMm,heightMm]=dimensions.map(clamp);
   const shape=widthMm===heightMm?'Square':widthMm>heightMm?'Landscape':'Portrait';
   const valid=dimensions.every(n=>n>=100&&n<=320);
@@ -89,12 +73,11 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
     document.addEventListener('keydown',escape);
     return ()=>document.removeEventListener('keydown',escape);
   },[panel,onClose]);
-  useEffect(()=>()=>window.clearTimeout(timer.current),[]);
 
   const book:MemoryBookDocument={
     ...seed,title:title.trim(),subtitle:subtitle.trim(),widthMm,heightMm,
     cover:{color:colour,material:fabric,design:valleyDesign(title.trim(),fabric)},
-    pages:startingPages(seed,blank,widthMm/heightMm),
+    bookmaking:{version:1,desk:blank?'blank':'memory'},
   };
 
   function submit(event:FormEvent) {
@@ -105,23 +88,18 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
     if(!book.title){input.current?.focus();return;}
     submitted.current=true;
     const now=new Date().toISOString();
-    const finish=()=>{
-      window.scrollTo({top:0,behavior:'instant'});
-      onCreate({...book,createdAt:now,updatedAt:now});
-    };
-    if(simple || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
-    window.scrollTo({top:0,behavior:'smooth'});
-    setOpening(true);
-    timer.current=window.setTimeout(finish,820);
+    const from=event.currentTarget.parentElement?.querySelector('[data-new-cover]')?.getBoundingClientRect();
+    window.scrollTo({top:0,behavior:'instant'});
+    onCreate({...book,createdAt:now,updatedAt:now},from);
   }
   const divisor=unit==='in'?25.4:1;
   const back=panel==='name'?onClose:()=>show('name');
-  return <section className={s.creator} data-simple={simple} data-opening={opening} data-quiet={simple||paused}
-    aria-labelledby="book-setup-heading" aria-busy={opening}>
+  return <section className={s.creator} data-simple={simple} data-quiet={simple||paused}
+    aria-labelledby="book-setup-heading">
     <div className={(simple?'':room.closeup+' ')+s.workspace}>
       {!simple && <div className={room.tabletop+' '+s.wood} aria-hidden/>}
-      <Binding book={book} opening={opening} canOpen={panel==='name'&&!opening}/>
-      <form id="new-adventure" className={s.form} onSubmit={submit} inert={opening}>
+      <Binding book={book} canOpen={panel==='name'}/>
+      <form id="new-adventure" className={s.form} onSubmit={submit}>
         <button type="button" className={s.back} onClick={back}>
           ← {panel!=='name'?'Back to title':simple?'Back to library':'Back to study'}
         </button>
@@ -170,7 +148,7 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
             </label>)}</div>
           <small>{unit==='mm'?'100–320 mm':'3.94–12.59 inches'} per side</small>
           <label>Start with<select value={blank?'blank':'starter'} onChange={e=>setBlank(e.target.value==='blank')}>
-            <option value="starter">Text and a photo frame</option><option value="blank">Two blank pages</option>
+            <option value="starter">Photo and writing prompts</option><option value="blank">Two blank pages</option>
           </select></label>
           <button className={s.primary} type="submit">Done</button>
         </div>}
@@ -189,8 +167,8 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
         </div>}
       </form>
       {!simple && <>
-        <button type="button" className={room.deskTea} aria-label="Tea steam" aria-pressed={tea} onClick={pour} disabled={opening}><i/><i/></button>
-        <button type="button" className={room.deskPen} aria-label="Write the book title" disabled={opening}
+        <button type="button" className={room.deskTea} aria-label="Tea steam" aria-pressed={tea} onClick={pour}><i/><i/></button>
+        <button type="button" className={room.deskPen} aria-label="Write the book title"
           onClick={()=>{show('name');requestAnimationFrame(()=>input.current?.focus());}}/>
       </>}
     </div>

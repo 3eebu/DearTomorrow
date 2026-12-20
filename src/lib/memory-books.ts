@@ -31,7 +31,7 @@ export type MemoryBookDocument = {
   chapters: { id: string; title: string; description?: string; color?: string }[]; pages: BookPage[];
   assets: Record<string, { data: string; name: string }>;
   templates?: { id: string; title: string; page: BookPage }[];
-  bookmaking?: { version: 1; collection?: string; series?: string; volume?: number; contents?: boolean };
+  bookmaking?: { version: 1; desk?: 'memory'|'blank'; collection?: string; series?: string; volume?: number; contents?: boolean };
   gift?: GiftDesign;
   voiceAssets?: Record<string, VoiceAsset>;
 };
@@ -140,7 +140,7 @@ export function validateBook(input: unknown): MemoryBookDocument {
   }
   b.pages.forEach(p => { if (ids.has(p.id)) fail(); ids.add(p.id); page(p); });
   for(const c of b.chapters) if(!optional(c.description,v=>str(v,2000))||!optional(c.color,color)) return fail();
-  if(b.bookmaking !== undefined){const m=b.bookmaking;if(!m||m.version!==1||!optional(m.collection,v=>str(v,100))||!optional(m.series,v=>str(v,100))||!optional(m.volume,v=>num(v,1,999)&&Number.isInteger(v))||!optional(m.contents,v=>typeof v==='boolean'))return fail();}
+  if(b.bookmaking !== undefined){const m=b.bookmaking;if(!m||m.version!==1||!optional(m.desk,v=>v==='memory'||v==='blank')||!optional(m.collection,v=>str(v,100))||!optional(m.series,v=>str(v,100))||!optional(m.volume,v=>num(v,1,999)&&Number.isInteger(v))||!optional(m.contents,v=>typeof v==='boolean'))return fail();}
   if(b.cover.design !== undefined){const d=b.cover.design;
     if(!d||d.version!==1||(d.motif!==undefined&&d.motif!=='valley')||!['linen','cotton','velvet','leather','pebbled','suede','matte','vintage','modern'].includes(d.fabric)||!['matte','satin','gloss','textured','distressed'].includes(d.finish)||!['print','gold','rose','silver','emboss','deboss','engraved'].includes(d.lettering)||!color(d.ink)||![d.initials,d.recipient,d.date,d.spineTitle].every(v=>str(v,120))||typeof d.branding!=='boolean'||typeof d.bands!=='boolean'||!optional(d.ribbon,color)||!d.surfaces||typeof d.surfaces!=='object'||Array.isArray(d.surfaces)||Object.keys(d.surfaces).some(k=>!(coverSurfaces as readonly string[]).includes(k)))return fail();
     for(const surface of Object.values(d.surfaces))if(!surface||surface.chapterId!==''||!page(surface))return fail();
