@@ -15,6 +15,8 @@ import { GiftStudio } from './gift-studio';
 import { pruneVoiceAssets } from '@/lib/studio-document';
 import { profileBook } from '@/lib/book-perf';
 import { FrameProbe } from './frame-probe';
+import { Study, useStudy } from './study/study';
+import { bookPlace } from './study/study-model';
 import s from './memory-books.module.css';
 
 function fullBook(entry:BookShelfEntry) {
@@ -28,6 +30,8 @@ const localBooks = {
 };
 
 export function BookLibrary({scope}:{scope?:CloudScope}={}) {
+  const {room,update:updateRoom,issue}=useStudy(scope?.owner??'guest');
+  const [destination,setDestination]=useState('shelf');
   const store=useMemo(()=>scope?cloudBooks(scope):localBooks,[scope]);
   const savedLabel=scope?'Saved to My Space':'Saved on this device';
   const [books, setBooks] = useState<BookShelfEntry[]>([]);
@@ -159,8 +163,14 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
     (!activeCollection || b.bookmaking?.collection?.trim() === activeCollection)).sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title) : sort === 'pages' ? b.pageCount - a.pageCount : (sort === 'created' ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt)));
   return <div className={s.app}>
     <FrameProbe/>
-    {mode === 'library' && <>
+    {mode === 'library' && room && !room.simple && <Study room={room} update={updateRoom} books={books}
+      ready={loaded} opening={opening||exampleLoading} error={loadError||issue}
+      create={(where='shelf')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
+      read={(entry,edit)=>void withBook(entry,doc=>open(doc,edit?'studio':'read'))}/>}
+    {mode === 'library' && room?.simple && <>
       <main className={s.library} data-library-load-ms={profileBook() ? loadMs : undefined}>
+        <button onClick={()=>{updateRoom({simple:false});window.scrollTo({top:0,behavior:'instant'});}}>← Return to study</button>
+        {issue && <p role="alert">{issue}</p>}
         <div className={s.libraryIntro}><div><span className={s.eyebrow}>FOR THE THINGS THAT STAY</span><h1>Adventure <em>Book.</em></h1><p>A place for your photographs, your words, your wonderfully ordinary days.</p><span className={s.localBadge}>{scope ? 'PRIVATE IN MY SPACE' : 'SAVED IN THIS BROWSER'}</span></div><button className={s.primary} disabled={!loaded} onClick={() => setCreating(true)}>＋ Create a book</button></div>
         <section className={s.exampleInvitation} aria-label="An example Adventure Book">
           <div className={s.sampleSeal} aria-hidden="true">A<span>&amp;</span>M</div>
@@ -182,6 +192,7 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
         <fieldset className={s.shelf} disabled={opening} style={{border:0,minInlineSize:0,margin:0}} aria-label="Your books">{visible.map(book => <article className={s.libraryBook} key={book.id}>
           <button className={s.coverButton} style={{ aspectRatio: book.widthMm / book.heightMm }} aria-label={`Read ${book.title}`} onClick={() => void withBook(book, doc=>open(doc,'read'))}><Cover book={book}/></button>
           <h2>{book.title}</h2><p>{book.pageCount} pages · {book.chapterCount} {book.chapterCount === 1 ? 'chapter' : 'chapters'} · {book.widthMm} × {book.heightMm} mm</p>
+          <p>{bookPlace(room,book.id).name}</p>
           {(book.bookmaking?.collection || book.bookmaking?.series || book.bookmaking?.volume) &&
             <p>{[book.bookmaking.collection, book.bookmaking.series, book.bookmaking.volume && `Volume ${book.bookmaking.volume}`].filter(Boolean).join(' · ')}</p>}
           <div className={s.bookActions}><button onClick={() => void withBook(book,doc=>open(doc,'read'))}>Read ↗</button><button onClick={() => void withBook(book,doc=>open(doc,'studio'))}>Studio ↗</button><details><summary aria-label={`Options for ${book.title}`}>•••</summary><div>
@@ -219,7 +230,12 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
         change(current => current.filter(book => book.id !== deleting.id));
         setDeleting(null);
       }}/>}
-    {creating && <CreateBook onCreate={book => add(book, 'studio')} onClose={() => setCreating(false)}/>}
+    {creating && <CreateBook onCreate={book => {
+      if(room && loaded && books.length<LIMITS.books && destination!=='shelf'){
+        updateRoom({locations:{...room.locations,[book.id]:destination}});
+      }
+      setDestination('shelf');add(book,'studio');
+    }} onClose={() => {setCreating(false);setDestination('shelf');}}/>}
     {guide && <BookGuide onClose={() => setGuide(false)} onExample={() => void browseExample()} onCreate={loaded ? () => {
       setGuide(false); setCreating(true);
     } : undefined}/>}

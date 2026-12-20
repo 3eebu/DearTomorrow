@@ -1,0 +1,224 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { BookShelfEntry } from '@/lib/book-shelf';
+import { furniture, initial, place, readStudy, spaces, type StudyState, type UpdateRoom } from './study-model';
+import { Lamp, Layers, useLight, WindowSet } from './lighting';
+import { BookOptions, Contents, StorageFronts, PhotoPicker, Shelf } from './storage';
+import s from './study.module.css';
+
+export function useStudy(owner:string) {
+  const key='dear-tomorrow.study.1:'+owner;
+  const [room,setRoom]=useState<StudyState>();
+  const [issue,setIssue]=useState('');
+  const current=useRef(initial);
+  const readable=useRef(false);
+  useEffect(()=>{
+    function load(){
+      try {current.current=readStudy(key);readable.current=true;setIssue('');}
+      catch {
+        readable.current=false;
+        setIssue('Room preferences could not be read. Changes will only last this visit.');
+      }
+      setRoom(current.current);
+    }
+    function sync(event:StorageEvent){if(!event.key || event.key===key)load();}
+    load();
+    window.addEventListener('storage',sync);
+    return ()=>window.removeEventListener('storage',sync);
+  },[key]);
+  function update(changes:Partial<StudyState>) {
+    const next={...current.current,...changes};
+    if(readable.current){
+      try {localStorage.setItem(key,JSON.stringify(next));setIssue('');}
+      catch {
+        setIssue('Browser storage is full or blocked. This room change was not saved.');
+        if(changes.items || changes.photo)return;
+      }
+    }
+    current.current=next;setRoom(next);
+  }
+  return {room,update,issue};
+}
+
+type Props = {
+  room:StudyState;update:UpdateRoom;books:BookShelfEntry[];ready:boolean;
+  opening:boolean;error:string;
+  create:(where?:string)=>void;example:()=>void;guide:()=>void;
+  read:(entry:BookShelfEntry,edit?:boolean)=>void;
+};
+const panels:Record<string,string>={
+  frame:'A little picture', settings:'In the study', lamp:'Reading light',
+};
+const decorNames=['Cushion','Blanket','Plant pot'] as const;
+const decorKeys=['cushion','blanket','pot'] as const;
+const sections=['Desk','Window','Shelves'];
+const hints=['Open a drawer to tuck something away.','Pull the curtains or tap a window.','Choose a spine or open a cabinet.'];
+
+export function Study({room,update,books,ready,opening,error,create,example,guide,read}:Props) {
+  const [panel,setPanel]=useState('');
+  const [section,setSection]=useState(0);
+  const [aimPreview,setAimPreview]=useState<number>();
+  const viewport=useRef<HTMLDivElement>(null);
+  const card=useRef<HTMLDivElement>(null);
+  const opener=useRef<HTMLElement|null>(null);
+  const light=useLight();
+  const available=books.filter(b=>!b.archived).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  const featured=available.find(b=>b.id===room.featured)??available[0];
+  const selected=available.find(b=>'book:'+b.id===panel);
+  const location=spaces.find(space=>space.id===panel);
+  const drawer=furniture.find(item=>item.id===panel);
+  const title=location?.name??selected?.title??panels[panel];
+  const dark=(room.curtains[0]+room.curtains[1])/2;
+  const shade=(1-light.night*.34)*(1-dark*.27);
+  const paused=room.paused;
+  const style={
+    '--shade':shade, '--fill':1-dark*.29,
+    '--noon':light.midday,'--lamp':room.lamp?1:0,
+    '--wind':room.windows.some(Boolean)?1:0,
+  } as CSSProperties;
+
+  function choose(next:string) {
+    if(!next || next===panel){
+      setPanel('');
+      opener.current?.focus({preventScroll:true});
+      return;
+    }
+    if(!panel && document.activeElement instanceof HTMLElement)opener.current=document.activeElement;
+    setPanel(next);
+  }
+  useEffect(()=>{
+    if(!panel)return;
+    card.current?.focus({preventScroll:true});
+    function close(e:KeyboardEvent) {
+      if(e.key==='Escape'&&!e.defaultPrevented){
+        setPanel('');opener.current?.focus({preventScroll:true});
+      }
+    }
+    document.addEventListener('keydown',close);
+    return ()=>document.removeEventListener('keydown',close);
+  },[panel]);
+  function travel(i:number) {
+    const el=viewport.current;
+    if(!el)return;
+    setPanel('');
+    el.scrollTo({left:(el.scrollWidth-el.clientWidth)*i/2,behavior:paused||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  function changeView(simple:boolean) {
+    update({simple});
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function changeTint(i:number){
+    const key=decorKeys[i];
+    update({[key]:(room[key]+1)%5});
+  }
+  const actions={books:available,room,update,choose,create:()=>{setPanel('');create(location?.id);},read};
+  return <main className={s.study} aria-label="Adventure Book">
+    <div className={s.stage} data-paused={paused}>
+      <div className={s.viewport} ref={viewport} role="region" aria-label="Illustrated study"
+        onScroll={e=>{
+          const el=e.currentTarget;
+          const max=el.scrollWidth-el.clientWidth;
+          if(max>0)setSection(Math.round(2*el.scrollLeft/max));
+        }}>
+        <div className={s.room} style={style}>
+          <div className={s.backdrop}><Layers light={light}/></div>
+          <WindowSet room={room} update={update}/>
+          <StorageFronts open={panel} select={choose} light={light} books={available} room={room}/>
+          <Shelf {...actions} example={example} guide={guide}/>
+          <button title="Change pot colour" aria-label="Change pot colour" className={s.plant}
+            style={{...place([1475,217,129,148]),filter:'brightness('+shade+') hue-rotate('+room.pot*70+'deg)'}} onClick={()=>changeTint(2)}/>
+          <button className={s.frame} title="Change picture" aria-label="Change picture" style={place([1405,381,117,118])} onClick={()=>choose('frame')}>
+            {room.photo && <span style={{backgroundImage:'url('+room.photo+')'}}/>}
+          </button>
+          <button className={s.bird} style={place([1534,397,70,103])} title="Read a surprise book" aria-label="Read a surprise book"
+            onClick={()=>available.length?read(available[Math.floor(Math.random()*available.length)]):example()}/>
+          <button className={s.cushion} title="Change cushion colour" aria-label="Change cushion colour"
+            style={{...place([806,616,120,115]),filter:'brightness('+shade+') hue-rotate('+room.cushion*65+'deg)'}} onClick={()=>changeTint(0)}/>
+          <button className={s.throw} title="Change blanket colour" aria-label="Change blanket colour"
+            style={{...place([1055,668,158,190]),filter:'brightness('+shade+') hue-rotate('+room.blanket*65+'deg)'}} onClick={()=>changeTint(1)}/>
+          <button className={s.tea} aria-label="Hot tea" title={room.tea?'Let the tea cool':'Pour hot tea'} aria-pressed={room.tea}
+            style={place([552,509,83,62])} onClick={()=>update({tea:!room.tea})}>
+            {room.tea && <><i/><i/></>}
+          </button>
+          <button className={s.pen} title="Start a new book" aria-label="Start a new book" disabled={!ready}
+            style={place([566,564,162,41])} onClick={()=>create()}/>
+          <button className={s.album} aria-label={featured?'Open '+featured.title:'Explore the example book'} title={featured?.title??'Explore the example book'}
+            style={place([223,486,304,156])} onClick={()=>featured?choose('book:'+featured.id):example()}>
+            {featured && <span>{featured.title}</span>}
+          </button>
+          <Lamp room={aimPreview===undefined?room:{...room,lamp:true,aim:aimPreview}} update={update} adjust={()=>choose('lamp')}/>
+        </div>
+      </div>
+      {title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
+        data-left={panel==='frame'||panel==='shelf'||selected!==undefined||(drawer && drawer.box[0]>765)}>
+        <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
+        {location && <Contents {...actions} where={location.id}/>}
+        {selected && <BookOptions {...actions} book={selected}/>}
+        {panel==='frame' && <>
+          <p>Place a small copy in the frame on your shelf. Only this browser will see it.</p>
+          <div className={s.row}>
+            <PhotoPicker save={photo=>update({photo})} label="Choose photo"/>
+            {room.photo && <button onClick={()=>update({photo:''})}>Restore lighthouse</button>}
+          </div>
+        </>}
+        {(panel==='lamp'||panel==='settings') && <>
+          <div className={s.row}>
+            <button aria-pressed={room.lamp} onClick={()=>update({lamp:!room.lamp})}>Lamp {room.lamp?'on':'off'}</button>
+            <label className={s.aim}>Aim light
+              <input type="range" min="0" max="100" value={aimPreview??room.aim}
+                onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setAimPreview(room.aim);}}
+                onChange={e=>aimPreview===undefined?update({lamp:true,aim:+e.target.value}):setAimPreview(+e.target.value)}
+                onPointerUp={e=>{update({lamp:true,aim:+e.currentTarget.value});setAimPreview(undefined);}}
+                onPointerCancel={()=>setAimPreview(undefined)}/>
+            </label>
+          </div>
+        </>}
+        {panel==='settings' && <>
+          <p>{light.phase} · {light.clock}</p>
+          <small>{light.solar?'Using rounded coordinates for this visit.':'Light follows your device clock. For seasonal sunrise and sunset, optionally use your location for this visit.'}</small>
+          <div className={s.row}>
+            <button aria-pressed={light.solar} onClick={light.matchSun}>{light.solar?'Use clock only':'Match local sunlight'}</button>
+            <button aria-pressed={paused} onClick={()=>update({paused:!paused})}>{paused?'Resume motion':'Pause motion'}</button>
+          </div>
+          {light.message && <p role="status">{light.message}</p>}
+          <p>Windows & curtains</p>
+          <div className={s.row}>
+            {['Left','Middle','Right'].map((name,i)=><button key={name} aria-pressed={room.windows[i]}
+              onClick={()=>update({windows:room.windows.map((v,j)=>i===j?!v:v)})}>{name} {room.windows[i]?'open':'shut'}</button>)}
+          </div>
+          <div className={s.row}>
+            <button onClick={()=>update({curtains:[0,0]})}>Open curtains</button>
+            <button onClick={()=>update({curtains:[1,1]})}>Close curtains</button>
+          </div>
+          <label>Browse storage<select value="" onChange={e=>choose(e.target.value)}>
+            <option disabled value="">Find a drawer or cabinet…</option>
+            {spaces.map(slot=><option key={slot.id} value={slot.id}>{slot.name}</option>)}
+          </select></label>
+          <p>Change colours</p>
+          <div className={s.row}>{decorNames.map((name,i)=><button key={name} onClick={()=>changeTint(i)}>{name}</button>)}</div>
+          <div className={s.row}><button onClick={guide}>First book guide</button><button onClick={example}>Explore example ↗</button></div>
+          <small>Tap the bird for a surprise read, the pen to start writing, or the picture frame to add a photo.</small>
+        </>}
+      </div>}
+    </div>
+    <div className={s.travel} aria-label="Move around the study">
+      {sections.map((name,i)=><button key={name} aria-pressed={section===i} onClick={()=>travel(i)}>{name}</button>)}
+    </div>
+    <p className={s.hint}>{hints[section]}</p>
+    <div className={s.dock}>
+      <h1>Adventure <em>Book.</em></h1>
+      <div className={s.commands}>
+        <button className={s.filled} disabled={!ready} onClick={()=>create()}>＋ Create a book</button>
+        {featured?<button disabled={opening} onClick={()=>read(featured)}>Continue book</button>:
+          <button disabled={opening} onClick={example}>Explore example</button>}
+        <button onClick={()=>changeView(true)}>Simple library</button>
+      </div>
+      <button className={s.settings} onClick={()=>choose('settings')} aria-label="Study settings" title="Study settings" aria-expanded={panel==='settings'}>
+        <span>{light.phase} · {light.clock}</span>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+        </svg>
+      </button>
+    </div>
+    {(opening||error) && <div className={s.status} role="status">{error||'Opening your book…'}</div>}
+  </main>;
+}

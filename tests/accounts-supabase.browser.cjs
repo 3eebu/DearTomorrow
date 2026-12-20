@@ -164,6 +164,7 @@ async function main() {
     const [a, b] = await Promise.all([profile(1440,1000),profile(390,844)]);
     stage = 'saving a guest Memory Book on the device';
     await a.goto(app+'/memory-books');
+    await a.getByRole('button',{name:'Simple library',exact:true}).click();
     await createBook(a,guestTitle,'Saved on this device',true);
     await a.getByRole('button',{name:'Back to library',exact:true}).click();
     await a.getByRole('heading',{name:guestTitle,exact:true}).waitFor();

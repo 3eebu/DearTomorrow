@@ -107,6 +107,7 @@ async function profile(browser,storageState,entry,kind,label,count) {
     });
     const cdp=await context.newCDPSession(page);
     await page.goto(app+path,{waitUntil:'domcontentloaded'});
+    if(kind==='books')await page.getByRole('button',{name:'Simple library',exact:true}).click();
     const heading=kind==='books'?page.getByRole('heading',{name:new RegExp('Fictional '+label+' book')}):
       page.getByRole('heading',{name:'Your timeline',exact:true});
     try {
@@ -280,6 +281,7 @@ async function main() {
     }
     stage='interrupted large book import and retry';
     await p.goto(app+'/memory-books?space=mine');
+    await p.getByRole('button',{name:'Simple library',exact:true}).click();
     await p.getByRole('heading',{name:kept.title,exact:true}).waitFor();
     const input=p.locator('input[type=file]');
     let interrupted=false;
