@@ -21,7 +21,7 @@ export const furniture: {id:string; name:string; box:Rect; hinge?:'left'|'right'
   {id:'cupboard2',name:'Right cabinet',box:[1420,516,201,270],hinge:'right'},
 ];
 export const spaces = [{id:'shelf',name:'Bookshelf'}, ...furniture];
-const desk = {id:'desk',name:'Writing desk'};
+export const desk = {id:'desk',name:'Writing desk'};
 // This sample always opens the showcase. Keep it out of the user's saved books.
 export const sample:BookShelfEntry = {
   id:'study:example',title:'Every Little Thing About Us',subtitle:'An example Adventure Book',

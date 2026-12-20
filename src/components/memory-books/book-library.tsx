@@ -16,7 +16,8 @@ import { pruneVoiceAssets } from '@/lib/studio-document';
 import { profileBook } from '@/lib/book-perf';
 import { FrameProbe } from './frame-probe';
 import { Study, useStudy } from './study/study';
-import { bookPlace, moveBook, sample } from './study/study-model';
+import { moveBook, sample } from './study/study-model';
+import { LibraryCatalogue, initialFilters, type LibraryAction } from './library-catalogue';
 import { ReadingDesk, useLight } from './study/lighting';
 import s from './memory-books.module.css';
 
@@ -56,10 +57,8 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const [example, setExample] = useState<MemoryBookDocument>();
   const [exampleLoading, setExampleLoading] = useState(false);
   const [fromStudio, setFromStudio] = useState(false);
-  const [search, setSearch] = useState('');
-  const [sort, setSort] = useState('recent');
-  const [archive, setArchive] = useState(false);
-  const [collection, setCollection] = useState('');
+  const [filters,filter]=useState(initialFilters);
+  const [locateId,setLocateId]=useState<string>();
   const revision = useRef(0);
   const savedRevision = useRef(0);
   const queuedRevision = useRef(0);
@@ -122,6 +121,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   }
   function go(next: typeof mode) {
     save();
+    setLocateId(undefined);
     setReadingFromLibrary(mode==='library' && (next==='read'||next==='example'));
     setMode(next);
     if(next==='library')setOpenedBook(undefined);
@@ -154,7 +154,25 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   function add(book: MemoryBookDocument, next: 'studio' | 'read' = 'read') {
     if (!loaded) { setNotice('Your library is unavailable. You can still read the example.'); return; }
     if (drafts.current.length >= LIMITS.books) { setNotice('Your library is full. Export a backup before making room for another book.'); return; }
+    filter(initialFilters);
     change(current => [...current, bookShelfEntry(book)]); setCreating(false); open(book, next);
+  }
+  function libraryAction(entry:BookShelfEntry,command:LibraryAction) {
+    if(command==='delete'){setDeleting(entry);return;}
+    void withBook(entry,doc=>{
+      if(command==='export'){exportBook(doc);return;}
+      if(command==='duplicate'){
+        const now=new Date().toISOString();
+        add({...structuredClone(doc),id:uid(),title:doc.title.slice(0,113)+' — copy',archived:false,createdAt:now,updatedAt:now});
+        return;
+      }
+      if(command==='archive'){
+        update({...doc,archived:!doc.archived});
+        filter({...initialFilters,sort:filters.sort,archive:!doc.archived && !books.some(b=>!b.archived && b.id!==entry.id)});
+        return;
+      }
+      open(doc,command);
+    });
   }
   async function browseExample() {
     setExampleLoading(true);
@@ -168,61 +186,26 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     } finally { setExampleLoading(false); }
   }
   const active = books.find(b => b.id === activeId)?.document ?? openedBook;
-  const collections = [...new Set(books.map(book => book.bookmaking?.collection?.trim()).filter((name): name is string => !!name))].sort();
-  const activeCollection = collections.includes(collection) ? collection : '';
-  const visible = books.filter(b => b.archived === archive && b.title.toLowerCase().includes(search.toLowerCase()) &&
-    (!activeCollection || b.bookmaking?.collection?.trim() === activeCollection)).sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title) : sort === 'pages' ? b.pageCount - a.pageCount : (sort === 'created' ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt)));
   return <div className={s.app}>
     <FrameProbe/>
     {mode === 'library' && room && !room.simple && <Study room={room} update={updateRoom} books={books} light={light}
-      displayName={displayName} status={status} library={()=>{
-        setSearch('');setCollection('');setArchive(books.length>0 && books.every(b=>b.archived));
-        updateRoom({simple:true});window.scrollTo({top:0,behavior:'instant'});
+      displayName={displayName} status={status} locateId={locateId} library={()=>{
+        filter({...initialFilters,archive:books.length>0 && books.every(b=>b.archived)});
+        setLocateId(undefined);updateRoom({simple:true});window.scrollTo({top:0,behavior:'instant'});
       }}
       ready={loaded} opening={opening||exampleLoading} error={loadError||issue} preview={store.loadBook}
       create={(where='desk')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
       read={(entry,edit)=>void withBook(entry,doc=>open(doc,edit?'studio':'read'))}/>}
-    {mode === 'library' && room?.simple && <>
-      <main className={s.library} data-library-load-ms={profileBook() ? loadMs : undefined}>
-        <button onClick={()=>{updateRoom({simple:false});window.scrollTo({top:0,behavior:'instant'});}}>← Return to study</button>
-        {issue && <p role="alert">{issue}</p>}
-        <div className={s.libraryIntro}><div><span className={s.eyebrow}>FOR THE THINGS THAT STAY</span><h1>Adventure <em>Book.</em></h1><p>A place for your photographs, your words, your wonderfully ordinary days.</p><span className={s.localBadge}>{scope ? 'PRIVATE IN MY SPACE' : 'SAVED IN THIS BROWSER'}</span></div><button className={s.primary} disabled={!loaded} onClick={() => setCreating(true)}>＋ Create a book</button></div>
-        <section className={s.exampleInvitation} aria-label="An example Adventure Book">
-          <div className={s.sampleSeal} aria-hidden="true">A<span>&amp;</span>M</div>
-          <div><span className={s.eyebrow}>A FICTIONAL KEEPSAKE · 18 PAGES</span>
-            <h2>Every Little Thing About Us</h2>
-            <p>Open a completed book to try its pages and surprises, or make an editable copy.</p>
-          </div>
-          <div><button disabled={exampleLoading} onClick={() => void browseExample()}>{exampleLoading ? 'Opening…' : 'Explore example ↗'}</button>
-            <button onClick={() => setGuide(true)}>First book guide</button></div>
-        </section>
-        <div className={s.libraryTools}><label>Find a book<input aria-label="Search books" placeholder="A title, a little story…" value={search} onChange={e => setSearch(e.target.value)}/></label><label>Arrange by<select value={sort} onChange={e => setSort(e.target.value)}><option value="recent">Recently edited</option><option value="created">Recently created</option><option value="title">Title</option><option value="pages">Page count</option></select></label><button aria-pressed={archive} onClick={() => setArchive(v => !v)}>{archive ? 'Show my books' : 'Archived books'}</button><button disabled={!loaded} onClick={() => importRef.current?.click()}>Import a backup ↗</button></div>
-        {collections.length > 0 && <div className={s.libraryTools}><label>Collection<select value={activeCollection} onChange={event => setCollection(event.target.value)}>
-          <option value="">All collections</option>{collections.map(name => <option key={name}>{name}</option>)}
-        </select></label></div>}
-        {loadError && <div role="alert" className={s.error}>{loadError} Reload this page to retry. Your stored library has not been changed.</div>}
-        {!loaded && !loadError && <p role="status">{scope?'Opening My Space…':'Opening your local library…'}</p>}
-        {opening && <p role="status">Opening your book…</p>}
-        {loaded && visible.length === 0 && <div className={s.empty}><span className={s.emptyBook}>✧</span><h2>{search || archive || activeCollection ? 'No books here yet.' : 'Every story deserves a beginning.'}</h2><p>{search || archive || activeCollection ? 'Try another title or collection, or return to your books.' : 'Choose a cover. Keep a moment. Make something that could only be yours.'}</p>{!search && !archive && !activeCollection && <button className={s.primary} onClick={() => setCreating(true)}>Create your first book ↗</button>}</div>}
-        <fieldset className={s.shelf} disabled={opening} style={{border:0,minInlineSize:0,margin:0}} aria-label="Your books">{visible.map(book => <article className={s.libraryBook} key={book.id}>
-          <button className={s.coverButton} style={{ aspectRatio: book.widthMm / book.heightMm }} aria-label={`Read ${book.title}`} onClick={() => void withBook(book, doc=>open(doc,'read'))}><Cover book={book}/></button>
-          <h2>{book.title}</h2><p>{book.pageCount} pages · {book.chapterCount} {book.chapterCount === 1 ? 'chapter' : 'chapters'} · {book.widthMm} × {book.heightMm} mm</p>
-          <p>{bookPlace(room,book.id).name}</p>
-          {(book.bookmaking?.collection || book.bookmaking?.series || book.bookmaking?.volume) &&
-            <p>{[book.bookmaking.collection, book.bookmaking.series, book.bookmaking.volume && `Volume ${book.bookmaking.volume}`].filter(Boolean).join(' · ')}</p>}
-          <div className={s.bookActions}><button onClick={() => void withBook(book,doc=>open(doc,'read'))}>Read ↗</button><button onClick={() => void withBook(book,doc=>open(doc,'studio'))}>Studio ↗</button><details><summary aria-label={`Options for ${book.title}`}>•••</summary><div>
-            <button onClick={() => void withBook(book,doc=>{ const now=new Date().toISOString(); add({...structuredClone(doc),id:uid(),title:(doc.title+' — copy').slice(0,120),createdAt:now,updatedAt:now}); })}>Duplicate</button>
-            <button onClick={() => void withBook(book,doc=>open(doc,'cover'))}>Cover Studio</button>
-            <button onClick={() => void withBook(book,doc=>open(doc,'organize'))}>Chapters & pages</button>
-            <button onClick={() => void withBook(book,doc=>open(doc,'gift'))}>Wrap as a gift</button>
-            <button onClick={() => void withBook(book,exportBook)}>Export backup</button>
-            <button onClick={() => void withBook(book,doc=>update({...doc,archived:!doc.archived}))}>{book.archived ? 'Restore' : 'Archive'}</button>
-            <button onClick={() => setDeleting(book)}>Delete…</button>
-          </div></details></div>
-        </article>)}</fieldset>
-        <p className={s.storageNote}>{scope?'Books and photos save privately in My Space. Share individual books from My Space. Choose Export backup in a book’s options to download a separate copy.':'Guest books and photos save in this browser. Clearing browser data can remove them. Choose Export backup in a book’s options to download a separate copy.'}</p>
-      </main>
-    </>}
+    {mode === 'library' && room?.simple && <LibraryCatalogue room={room} updateRoom={updateRoom} books={books}
+      filters={filters} filter={filter} action={libraryAction}
+      details={(entry,title,collection)=>void withBook(entry,doc=>{
+        update({...doc,title,bookmaking:{...doc.bookmaking,version:1,collection:collection||undefined}});
+        filter({...initialFilters,archive:doc.archived,sort:filters.sort});
+      })}
+      enterRoom={book=>{setLocateId(book?.id);updateRoom({simple:false});window.scrollTo({top:0,behavior:'instant'});}}
+      create={()=>setCreating(true)} example={browseExample} guide={()=>setGuide(true)}
+      importBackup={()=>importRef.current?.click()} cloud={!!scope} loaded={loaded} opening={opening||exampleLoading}
+      loadMs={profileBook()?loadMs:undefined} issue={issue} loadError={loadError} status={status}/>}
     {active && mode === 'studio' && <BookStudio key={active.id} book={active} onChange={update} status={status} cloud={!!scope}
       onCover={() => { setFromStudio(true); go('cover'); }} onGift={() => { setFromStudio(true); go('gift'); }}
       onRead={() => go('read')} onDone={() => go('library')} onError={setNotice}/>}
@@ -243,6 +226,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
         'This removes the book from this device. Export a backup first if you want to keep a copy.'}
       action="Delete book" onClose={() => setDeleting(null)} onConfirm={() => {
         change(current => current.filter(book => book.id !== deleting.id));
+        filter({...initialFilters,sort:filters.sort,archive:filters.archive && books.some(b=>b.archived && b.id!==deleting.id)});
         setDeleting(null);
       }}/>}
     {creating && <CreateBook onCreate={book => {

@@ -44,7 +44,7 @@ export function useStudy(owner:string) {
 type Props = {
   room:StudyState;update:UpdateRoom;books:BookShelfEntry[];ready:boolean;
   opening:boolean;error:string;
-  displayName?:string;status:string;library:()=>void;
+  displayName?:string;status:string;library:()=>void;locateId?:string;
   create:(where?:string)=>void;example:()=>void;guide:()=>void;
   read:(entry:BookShelfEntry,edit?:boolean)=>void;
   preview:(book:BookShelfEntry)=>Promise<MemoryBookDocument>;
@@ -89,8 +89,8 @@ function RoomTips({room,featured}:{room:StudyState;featured?:BookShelfEntry}) {
   </div>;
 }
 
-export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,light,displayName,status,library}:Props) {
-  const [panel,setPanel]=useState('');
+export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,light,displayName,status,library,locateId}:Props) {
+  const [panel,setPanel]=useState(locateId?'book:'+locateId:'');
   const [tips,setTips]=useState(false);
   const [section,setSection]=useState(0);
   const [aimPreview,setAimPreview]=useState<number>();
@@ -117,6 +117,17 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   function spine(id:string){
     return stage.current?.querySelector<HTMLElement>('[data-spine="'+CSS.escape(id)+'"]');
   }
+  const locatePlace=locateId && bookPlace(room,locateId).id;
+  useLayoutEffect(()=>{
+    const el=viewport.current;
+    if(!locateId || !locatePlace || !el)return;
+    const selector=locatePlace==='desk'?'[data-desk-book]':locatePlace==='shelf'?'[data-shelf]':'[data-storage="'+locatePlace+'"]';
+    const target=spine(locateId)??el.querySelector<HTMLElement>(selector);
+    if(target){
+      opener.current=target;
+      el.scrollLeft=target.offsetLeft+(target.offsetWidth-el.clientWidth)/2;
+    }
+  },[locateId,locatePlace]);
   function transfer(book:BookShelfEntry,destination:'desk'|'shelf'|'zoom'){
     const source=destination==='desk'?spine(book.id):stage.current?.querySelector(destination==='zoom'?'[data-desk-book]':'[data-close-book]');
     const from=source?.getBoundingClientRect()??card.current?.getBoundingClientRect();
@@ -221,11 +232,11 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
         preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
         shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>}
       {title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
-        data-left={panel==='frame'||panel==='shelf'||selected!==undefined||(drawer && drawer.box[0]>765)}>
+        data-left={panel==='frame'||panel==='shelf'||(selected && bookPlace(room,selected.id).id!=='desk')||(drawer && drawer.box[0]>765)}>
         <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
-        {location && <Contents {...actions} where={location.id}/>}
-        {location?.id==='shelf' && available.length>0 &&
+        {location && available.length>0 &&
           <button className={s.allBooks} onClick={library}>See all my books ({available.length}) →</button>}
+        {location && <Contents {...actions} where={location.id}/>}
         {selected && <BookOptions {...actions} book={selected}/>}
         {panel==='frame' && <>
           <p>Place a small copy in the frame on your shelf. Only this browser will see it.</p>
@@ -310,7 +321,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 4h4v16H3zm4 2h4v14H7zm6 0 4-1 4 14-4 1zm-10 9h4m0-6h4m5 8 4-1"/>
           </svg>
-          Simple library
+          Simple library{available.length>0 && <span aria-hidden>({available.length})</span>}
         </button>
         <button onClick={()=>{setPanel('');setTips(!tips);}} aria-pressed={tips} aria-label="Room tips" title={tips?'Hide room tips':'Show room tips'}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
