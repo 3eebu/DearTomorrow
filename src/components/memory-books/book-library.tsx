@@ -203,7 +203,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const active = books.find(b => b.id === activeId)?.document ?? openedBook;
   return <div className={s.app} style={inStudy?{minHeight:0}:undefined}>
     <FrameProbe/>
-    {inStudy && <Study room={room} update={updateRoom} books={books} light={light}
+    {inStudy && <Study key={scope?.owner??'guest'} room={room} update={updateRoom} books={books} light={light}
       displayName={displayName} status={status} locateId={locateId} library={()=>{
         filter({...initialFilters,archive:books.length>0 && books.every(b=>b.archived)});
         setLocateId(undefined);updateRoom({simple:true});window.scrollTo({top:0,behavior:'instant'});

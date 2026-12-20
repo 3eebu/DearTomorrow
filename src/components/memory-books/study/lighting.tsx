@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useRef, type CSSProperties, type PointerEvent } from 'react';
-import { clamp, place, sunlight, type Coordinates, type StudyState, type UpdateRoom } from './study-model';
+import { clamp, linen, place, sunlight, type Coordinates, type StudyState, type UpdateRoom } from './study-model';
+import { Garland } from './ornaments';
 import s from './study.module.css';
 
 function deviceClock() {
@@ -135,7 +136,7 @@ function Drapery({room,update,index,pending,setPending}:Props & {
         move(value+((e.key==='ArrowLeft')===right ? .1 : -.1));
       }
     }}>
-    <span className={s.fabric} style={{'--gather':1-value} as CSSProperties}>
+    <span className={s.fabric} style={{'--gather':1-value,'--dye':linen[room.fabric]} as CSSProperties}>
       <span className={s.hem}/>
     </span>
     <span className={s.rings}>{Array.from({length:10},(_,i)=><i key={i}/>)}</span>
@@ -171,6 +172,7 @@ export function WindowSet({room,update}:Props) {
     <span className={s.rod} style={place([87,51,1122,10])}/>
     <Drapery room={room} update={update} index={0} pending={left} setPending={setLeft}/>
     <Drapery room={room} update={update} index={1} pending={right} setPending={setRight}/>
+    <Garland trim={room.trim}/>
     <WindowLight left={left??room.curtains[0]} right={right??room.curtains[1]}
       dragging={left!==undefined||right!==undefined}/>
   </>;

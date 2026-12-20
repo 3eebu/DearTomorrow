@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
 import type { MemoryBookDocument } from '@/lib/memory-books';
-import { bookPlace, furniture, initial, moveBook, place, readStudy, sample, spaces, type StudyState, type UpdateRoom } from './study-model';
+import { bookPlace, furniture, initial, moveBook, place, readStudy, sample, spaces, type Decoration, type StudyState, type UpdateRoom } from './study-model';
+import { ColourChoices, Decorator, decorKeys, decorNames, decorStep } from './decorator';
+import { Prints } from './ornaments';
 import { DeskView, flyBook, TableBook } from './desk';
 import { Lamp, Layers, lightStyle, type useLight, WindowSet } from './lighting';
 import { BookOptions, Contents, StorageFronts, PhotoPicker, Shelf } from './storage';
@@ -17,6 +19,8 @@ export function useStudy(owner:string) {
     function load(){
       try {current.current=readStudy(key);readable.current=true;setIssue('');}
       catch {
+        // Do not carry another owner's room or personal prints into this view.
+        current.current=initial;
         readable.current=false;
         setIssue('Room preferences could not be read. Changes will only last this visit.');
       }
@@ -29,12 +33,16 @@ export function useStudy(owner:string) {
   },[key]);
   function update(changes:Partial<StudyState>) {
     const next={...current.current,...changes};
+    const decorating='prints' in changes || 'fabric' in changes || 'trim' in changes || decorKeys.some(key=>key in changes);
     if(readable.current){
       try {localStorage.setItem(key,JSON.stringify(next));setIssue('');}
       catch {
         setIssue('Browser storage is full or blocked. This room change was not saved.');
-        if(changes.items || changes.photo)return;
+        if(changes.items || changes.photo || decorating)return false;
       }
+    }else if(decorating){
+      setIssue('Could not save decorations. Check browser storage, then refresh the study.');
+      return false;
     }
     current.current=next;setRoom(next);
   }
@@ -54,10 +62,6 @@ type Props = {
 const panels:Record<string,string>={
   frame:'A little picture', settings:'In the study', lamp:'Reading light',
 };
-const decorNames=['Cushion','Blanket','Plant pot'] as const;
-const decorKeys=['cushion','blanket','pot'] as const;
-const decorArt=['pillow','throw','plant'];
-const decorStep=[65,65,70]; // Existing rooms store a palette index per object.
 const sections=['Desk','Window','Shelves'];
 
 // Keep labels attached to the room as it pans. Hide partial labels at the
@@ -92,8 +96,13 @@ function RoomTips({room,featured}:{room:StudyState;featured?:BookShelfEntry}) {
   </div>;
 }
 
-export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,copyExample,light,displayName,status,library,locateId}:Props) {
+export function Study({room:saved,update,books,ready,opening,error,create,example,guide,read,preview,copyExample,light,displayName,status,library,locateId}:Props) {
   const [panel,setPanel]=useState(locateId?'book:'+locateId:'');
+  const [draft,setDraft]=useState<Partial<Decoration>>({});
+  const editing=panel==='decorate'||panel==='photos';
+  const room=editing?{...saved,...draft}:saved;
+  const print=panel.startsWith('print:')?room.prints[Number(panel.slice(6))]:undefined;
+  const decorateButton=useRef<HTMLButtonElement>(null);
   const [tips,setTips]=useState(false);
   const [section,setSection]=useState(0);
   const [aimPreview,setAimPreview]=useState<number>();
@@ -115,7 +124,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   const selected=volumes.find(b=>'book:'+b.id===panel);
   const location=spaces.find(space=>space.id===panel);
   const drawer=furniture.find(item=>item.id===panel);
-  const title=decor>=0?decorNames[decor]:location?.name??selected?.title??panels[panel];
+  const title=print?'Above the window seat':decor>=0?decorNames[decor]:location?.name??selected?.title??panels[panel];
   const paused=room.paused;
   const style=lightStyle(room,light);
 
@@ -161,12 +170,14 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   },[panel]);
   function choose(next:string) {
     setTips(false);
+    if(editing)setDraft({});
     if(!next || next===panel){
       setPanel('');
       restoreFocus.current=true;
       return;
     }
-    if(!panel && document.activeElement instanceof HTMLElement)opener.current=document.activeElement;
+    if(next==='decorate'||next==='photos')opener.current=decorateButton.current;
+    else if(!panel && document.activeElement instanceof HTMLElement)opener.current=document.activeElement;
     setPanel(next);
   }
   useEffect(()=>{
@@ -175,7 +186,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     function close(e:KeyboardEvent) {
       if(e.key==='Escape'&&!e.defaultPrevented){
         if(tips){setTips(false);return;}
-        restoreFocus.current=true;setPanel('');
+        setDraft({});restoreFocus.current=true;setPanel('');
       }
     }
     document.addEventListener('keydown',close);
@@ -197,8 +208,8 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   function view(book:BookShelfEntry,edit?:boolean){if(book===sample)example();else read(book,edit);}
   const actions={books:volumes,room,update,choose,create:()=>{setPanel('');create(location?.id);},read:view,
     take:(book:BookShelfEntry)=>transfer(book,book===featured?'zoom':'desk')};
-  return <main className={s.study} aria-label="Adventure Book">
-    {!zoom && <a className={s.skip} href="#study-actions">Skip to book controls</a>}
+  return <main className={s.study} aria-label="Adventure Book" data-decorating={editing}>
+    {!zoom && <a className={s.skip} href="#study-actions">{editing?'Skip to decoration controls':'Skip to book controls'}</a>}
     <div className={s.stage} ref={stage} style={style} data-paused={paused} data-zoom={zoom}>
       <div className={s.viewport} ref={viewport} role="region" aria-label="Illustrated study" inert={zoom}
         onScroll={e=>{
@@ -206,9 +217,10 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
           const max=el.scrollWidth-el.clientWidth;
           if(max>0)setSection(Math.round(2*el.scrollLeft/max));
         }}>
-        <div className={s.room}>
+        <div className={s.room} inert={editing}>
           <div className={s.backdrop}><Layers light={light}/></div>
           <WindowSet room={room} update={update}/>
+          <Prints prints={room.prints} open={i=>choose('print:'+i)}/>
           <StorageFronts open={panel} select={choose} light={light} books={volumes} room={room}/>
           <span className={s.contacts} aria-hidden/>
           <Shelf {...actions} guide={guide} create={()=>create()}/>
@@ -247,27 +259,19 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
         {location && <Contents {...actions} where={location.id}/>}
         {selected && <BookOptions {...actions} book={selected}/>}
         {decor>=0 && <div className={s.palette}>
-          <div className={s.swatches} role="group" aria-label="Colour previews">
-            {[0,1,2,3,4].map(i=>{
-              const angle=i*decorStep[decor];
-              return <button key={i} aria-pressed={hue===angle} aria-label={i?'Colour '+(i+1):'Original colour'}
-                onClick={()=>setHue(angle)}>
-                <span className={decor===2?s.potSample:undefined} style={{
-                  backgroundImage:'url(/study/'+decorArt[decor]+'.webp)',
-                  ...(decor===2?{'--glaze':angle+'deg'}:{filter:'hue-rotate('+angle+'deg)'}),
-                } as CSSProperties}/>
-              </button>;
-            })}
-          </div>
+          <ColourChoices decor={decor} hue={hue} select={setHue}/>
           <label>Fine-tune colour
             <input type="range" min="0" max="359" value={hue} onChange={e=>setHue(+e.target.value)}/>
           </label>
           <button className={s.filled} onClick={()=>{
-            update({[decorKeys[decor]]:hue/decorStep[decor]});
-            choose('');
+            if(update({[decorKeys[decor]]:hue/decorStep[decor]})!==false)choose('');
           }}>Save colour</button>
           <button onClick={()=>choose('')}>Cancel</button>
         </div>}
+        {print && <>
+          <div className={s.photo} role="img" aria-label="Hanging photograph" style={{backgroundImage:'url('+print+')'}}/>
+          <button className={s.filled} onClick={()=>choose('photos')}>Edit photos</button>
+        </>}
         {panel==='frame' && <>
           <p>Place a small copy in the frame on your shelf. Only this browser will see it.</p>
           <div className={s.row}>
@@ -308,17 +312,20 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
             <option disabled value="">Find a drawer or cabinet…</option>
             {spaces.map(slot=><option key={slot.id} value={slot.id}>{slot.name}</option>)}
           </select></label>
-          <p>Change colours</p>
+          <p>Decoration</p>
+          <button className={s.filled} onClick={()=>choose('decorate')}>Decorate the study</button>
           <div className={s.row}>{decorNames.map((name,i)=><button key={name} onClick={()=>customize(i)}>{name}</button>)}</div>
           <div className={s.row}><button onClick={guide}>First book guide</button><button onClick={example}>Explore example ↗</button></div>
           <small>Tap the bird for a surprise read, the pen to start writing, or the picture frame to add a photo.</small>
         </>}
       </div>}
     </div>
-    {!zoom && <div className={s.travel} role="group" aria-label="Move around the study">
+    {editing && <Decorator room={room} draft={draft} preview={setDraft} viewport={viewport} paused={paused} photos={panel==='photos'}
+      cancel={()=>choose('')} save={()=>{if(update(draft)!==false)choose('');}}/>}
+    {!zoom && !editing && <div className={s.travel} role="group" aria-label="Move around the study">
       {sections.map((name,i)=><button key={name} aria-pressed={section===i} onClick={()=>travel(i)}>{name}</button>)}
     </div>}
-    {!zoom && <div className={s.dock} id="study-actions" tabIndex={-1}>
+    {!zoom && <div className={s.dock} id={editing?undefined:'study-actions'} tabIndex={-1} hidden={editing}>
       <div className={s.welcome}>
         <svg aria-hidden="true" className={s.ribbon} viewBox="0 0 46 68" fill="none">
           <path d="M1 0h44v67L23 56 1 67Z" fill="#65283b"/>
@@ -352,6 +359,12 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
             <path d="M3 4h4v16H3zm4 2h4v14H7zm6 0 4-1 4 14-4 1zm-10 9h4m0-6h4m5 8 4-1"/>
           </svg>
           Simple library{available.length>0 && <span aria-hidden>({available.length})</span>}
+        </button>
+        <button ref={decorateButton} onClick={()=>choose('decorate')} title="Decorate the study" className={s.decorate}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 14C13 8 20 1 22 2s-6 11-10 15Zm0 0c-7-1-3 6-7 7 7 1 10-1 10-4M12 10l3 3"/>
+          </svg>
+          Decorate
         </button>
         <button onClick={()=>{setPanel('');setTips(!tips);}} aria-pressed={tips} aria-label="Room tips" title={tips?'Hide room tips':'Show room tips'}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">

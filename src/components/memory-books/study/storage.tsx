@@ -31,13 +31,14 @@ export function StorageFronts({open,select,light,books,room}:{
   });
 }
 
-export function PhotoPicker({save,label}:{save:(url:string)=>void; label:string}) {
+export function PhotoPicker({save,label,onBusy}:{save:(url:string)=>void; label:string; onBusy?:(busy:boolean)=>void}) {
   const [error,setError]=useState('');
   async function pick(file:File) {
     setError('');
     if(file.size>12*1024*1024 || !['image/png','image/jpeg','image/webp'].includes(file.type)){
       setError('Choose a PNG, JPEG or WebP up to 12 MB.');return;
     }
+    onBusy?.(true);
     try {
       const img=await createImageBitmap(file);
       const canvas=document.createElement('canvas');
@@ -49,6 +50,7 @@ export function PhotoPicker({save,label}:{save:(url:string)=>void; label:string}
       img.close();
       save(canvas.toDataURL('image/webp',.85));
     } catch {setError('Could not read that picture. Try a different photo.');}
+    finally {onBusy?.(false);}
   }
   return <><label className={s.picker}>{label}
     <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{

@@ -30,7 +30,21 @@ export const sample:BookShelfEntry = {
 };
 export const spines = ['rose','sun','north','moon'];
 export type Memento = {id:string; where:string; text:string; photo?:string};
-export type StudyState = {
+// Only these finishes belong to a room look. Personal photos stay in place
+// when trying a preset or restoring the original palette.
+export const linen = {
+  Ivory:'#ffffff', Sage:'#9bbda1', Rose:'#e7999c', Lake:'#83acc8', Honey:'#f5bb68',
+} as const;
+export const trims = ['Bare','Fireflies','Celestial','Olive'] as const;
+export type Finishes = {
+  fabric:keyof typeof linen;
+  trim:typeof trims[number];
+  pot:number;
+  blanket:number;
+  cushion:number;
+};
+export type Decoration = Finishes & {prints:string[]};
+export type StudyState = Decoration & {
   simple:boolean;
   lamp:boolean;
   aim:number;
@@ -42,19 +56,18 @@ export type StudyState = {
   items:Memento[];
   photo:string;
   tea:boolean;
-  pot:number;
-  blanket:number;
-  cushion:number;
   paused:boolean;
   featured:string;
   lastBook?:string;
   lastShelved?:string;
 };
+export const original:Finishes={fabric:'Ivory',trim:'Bare',pot:0,blanket:0,cushion:0};
 export const initial:StudyState = {
   simple:false,lamp:true,aim:35,windows:[false,false,false],curtains:[0,0],
-  locations:{},bindings:{},spineTitles:{},items:[],photo:'',tea:true,pot:0,blanket:0,cushion:0,paused:false,featured:sample.id,
+  locations:{},bindings:{},spineTitles:{},items:[],photo:'',tea:true,paused:false,featured:sample.id,
+  ...original,prints:[],
 };
-export type UpdateRoom = (changes:Partial<StudyState>)=>void;
+export type UpdateRoom = (changes:Partial<StudyState>)=>boolean|void;
 
 export function bookPlace(room: StudyState,id:string) {
   if(room.featured===id)return desk;
@@ -88,6 +101,10 @@ export function readStudy(key:string):StudyState {
     saved.items.some((item:Memento)=>!item || typeof item.text!=='string')) throw new Error('Invalid study');
   // Older rooms pinned a second copy over the drawer or shelf location.
   const room={...initial,...saved};
+  if(!Object.hasOwn(linen,room.fabric))room.fabric=original.fabric;
+  if(!trims.includes(room.trim))room.trim=original.trim;
+  room.prints=Array.isArray(saved.prints) ? saved.prints.filter((src:unknown)=>
+    typeof src==='string' && /^data:image\/(webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(src)).slice(0,3) : [];
   if(room.featured){
     delete room.locations[room.featured];
     if(room.featured!==sample.id)room.locations[sample.id]??='shelf';
