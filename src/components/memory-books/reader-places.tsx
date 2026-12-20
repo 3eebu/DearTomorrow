@@ -16,6 +16,13 @@ function readPlace(key: string): ReadingPlace {
   };
 }
 
+export function savedPageIndex(book: MemoryBookDocument) {
+  try {
+    const last=readPlace('dt-reading:'+book.id).last;
+    return Math.max(0,book.pages.findIndex(p=>p.id===last));
+  } catch { return 0; }
+}
+
 export function ReaderPlaces({ book, pageId, onJump }: {
   book: MemoryBookDocument;
   pageId?: string;

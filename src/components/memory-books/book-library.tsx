@@ -16,7 +16,8 @@ import { pruneVoiceAssets } from '@/lib/studio-document';
 import { profileBook } from '@/lib/book-perf';
 import { FrameProbe } from './frame-probe';
 import { Study, useStudy } from './study/study';
-import { bookPlace } from './study/study-model';
+import { bookPlace, moveBook, sample } from './study/study-model';
+import { ReadingDesk, useLight } from './study/lighting';
 import s from './memory-books.module.css';
 
 function fullBook(entry:BookShelfEntry) {
@@ -45,6 +46,10 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
   const [opening, setOpening] = useState(false);
   const pendingOpen=useRef(false);
   const [mode, setMode] = useState<'library' | 'studio' | 'read' | 'cover' | 'organize' | 'gift' | 'example'>('library');
+  const [readingFromLibrary,setReadingFromLibrary]=useState(false);
+  const light=useLight(!room?.simple && (mode==='library'||readingFromLibrary));
+  const desk=readingFromLibrary && room && !room.simple && room.featured===(mode==='example'?sample.id:activeId)
+    ? <ReadingDesk room={room} light={light}/> : undefined;
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<BookShelfEntry | null>(null);
   const [guide, setGuide] = useState(false);
@@ -115,7 +120,12 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
     const draft = pruneVoiceAssets(book);
     change(current => current.map(b => b.id === book.id ? bookShelfEntry({ ...draft, updatedAt: new Date().toISOString() }) : b));
   }
-  function go(next: typeof mode) { save(); setMode(next); if(next==='library')setOpenedBook(undefined); }
+  function go(next: typeof mode) {
+    save();
+    setReadingFromLibrary(mode==='library' && (next==='read'||next==='example'));
+    setMode(next);
+    if(next==='library')setOpenedBook(undefined);
+  }
   function open(book: MemoryBookDocument, next: 'read' | 'studio' | 'cover' | 'organize' | 'gift') {
     setActiveId(book.id);
     setOpenedBook(book);
@@ -163,9 +173,9 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
     (!activeCollection || b.bookmaking?.collection?.trim() === activeCollection)).sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title) : sort === 'pages' ? b.pageCount - a.pageCount : (sort === 'created' ? b.createdAt.localeCompare(a.createdAt) : b.updatedAt.localeCompare(a.updatedAt)));
   return <div className={s.app}>
     <FrameProbe/>
-    {mode === 'library' && room && !room.simple && <Study room={room} update={updateRoom} books={books}
-      ready={loaded} opening={opening||exampleLoading} error={loadError||issue}
-      create={(where='shelf')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
+    {mode === 'library' && room && !room.simple && <Study room={room} update={updateRoom} books={books} light={light}
+      ready={loaded} opening={opening||exampleLoading} error={loadError||issue} preview={store.loadBook}
+      create={(where='desk')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
       read={(entry,edit)=>void withBook(entry,doc=>open(doc,edit?'studio':'read'))}/>}
     {mode === 'library' && room?.simple && <>
       <main className={s.library} data-library-load-ms={profileBook() ? loadMs : undefined}>
@@ -211,13 +221,13 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
     {active && mode === 'studio' && <BookStudio key={active.id} book={active} onChange={update} status={status} cloud={!!scope}
       onCover={() => { setFromStudio(true); go('cover'); }} onGift={() => { setFromStudio(true); go('gift'); }}
       onRead={() => go('read')} onDone={() => go('library')} onError={setNotice}/>}
-    {active && mode === 'read' && <BookReader key={active.id} book={active} onEdit={() => go('studio')} onExit={() => go('library')}/>}
+    {active && mode === 'read' && <BookReader key={active.id} book={active} desk={desk} onEdit={() => go('studio')} onExit={() => go('library')}/>}
     {active && mode === 'cover' && <CoverStudio book={active} onChange={update} status={status} cloud={!!scope}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')} onError={setNotice}/>}
     {active && mode === 'organize' && <ChapterOrganizer book={active} onChange={update} onDone={() => go('library')} onError={setNotice}/>}
     {active && mode === 'gift' && <GiftStudio book={active} onChange={update} status={status}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')}/>}
-    {example && mode === 'example' && <BookReader book={example} editLabel="Make an editable copy ↗" onExit={() => go('library')} onEdit={() => {
+    {example && mode === 'example' && <BookReader book={example} desk={desk} editLabel="Make an editable copy ↗" onExit={() => go('library')} onEdit={() => {
       const now = new Date().toISOString();
       add({ ...structuredClone(example), id: uid(), title: `${example.title} — copy`, createdAt: now, updatedAt: now }, 'studio');
     }}/>}
@@ -232,7 +242,7 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
       }}/>}
     {creating && <CreateBook onCreate={book => {
       if(room && loaded && books.length<LIMITS.books && destination!=='shelf'){
-        updateRoom({locations:{...room.locations,[book.id]:destination}});
+        updateRoom(moveBook(room,book.id,destination));
       }
       setDestination('shelf');add(book,'studio');
     }} onClose={() => {setCreating(false);setDestination('shelf');}}/>}

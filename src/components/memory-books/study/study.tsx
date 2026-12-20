@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
-import { furniture, initial, place, readStudy, spaces, type StudyState, type UpdateRoom } from './study-model';
-import { Lamp, Layers, useLight, WindowSet } from './lighting';
+import type { MemoryBookDocument } from '@/lib/memory-books';
+import { furniture, initial, moveBook, place, readStudy, sample, spaces, type StudyState, type UpdateRoom } from './study-model';
+import { DeskView, flyBook, TableBook } from './desk';
+import { Lamp, Layers, lightStyle, type useLight, WindowSet } from './lighting';
 import { BookOptions, Contents, StorageFronts, PhotoPicker, Shelf } from './storage';
 import s from './study.module.css';
 
@@ -44,6 +46,8 @@ type Props = {
   opening:boolean;error:string;
   create:(where?:string)=>void;example:()=>void;guide:()=>void;
   read:(entry:BookShelfEntry,edit?:boolean)=>void;
+  preview:(book:BookShelfEntry)=>Promise<MemoryBookDocument>;
+  light:ReturnType<typeof useLight>;
 };
 const panels:Record<string,string>={
   frame:'A little picture', settings:'In the study', lamp:'Reading light',
@@ -51,35 +55,62 @@ const panels:Record<string,string>={
 const decorNames=['Cushion','Blanket','Plant pot'] as const;
 const decorKeys=['cushion','blanket','pot'] as const;
 const sections=['Desk','Window','Shelves'];
-const hints=['Open a drawer to tuck something away.','Pull the curtains or tap a window.','Choose a spine or open a cabinet.'];
+const hints=['Tap the book to look closer.','Pull the curtains or tap a window.','Choose a spine or open a cabinet.'];
 
-export function Study({room,update,books,ready,opening,error,create,example,guide,read}:Props) {
+export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,light}:Props) {
   const [panel,setPanel]=useState('');
   const [section,setSection]=useState(0);
   const [aimPreview,setAimPreview]=useState<number>();
   const viewport=useRef<HTMLDivElement>(null);
+  const stage=useRef<HTMLDivElement>(null);
+  const flight=useRef<{from:DOMRect;destination:'desk'|'shelf'|'zoom';id:string}|null>(null);
   const card=useRef<HTMLDivElement>(null);
   const opener=useRef<HTMLElement|null>(null);
-  const light=useLight();
+  const restoreFocus=useRef(false);
   const available=books.filter(b=>!b.archived).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  const featured=available.find(b=>b.id===room.featured)??available[0];
-  const selected=available.find(b=>'book:'+b.id===panel);
+  const volumes=[...available,sample];
+  const featured=volumes.find(b=>b.id===room.featured);
+  const zoom=panel==='desk' && !!featured;
+  const selected=volumes.find(b=>'book:'+b.id===panel);
   const location=spaces.find(space=>space.id===panel);
   const drawer=furniture.find(item=>item.id===panel);
   const title=location?.name??selected?.title??panels[panel];
-  const dark=(room.curtains[0]+room.curtains[1])/2;
-  const shade=(1-light.night*.34)*(1-dark*.27);
   const paused=room.paused;
-  const style={
-    '--shade':shade, '--fill':1-dark*.29,
-    '--noon':light.midday,'--lamp':room.lamp?1:0,
-    '--wind':room.windows.some(Boolean)?1:0,
-  } as CSSProperties;
+  const style=lightStyle(room,light);
 
+  function spine(id:string){
+    return stage.current?.querySelector<HTMLElement>('[data-spine="'+CSS.escape(id)+'"]');
+  }
+  function transfer(book:BookShelfEntry,destination:'desk'|'shelf'|'zoom'){
+    const source=destination==='desk'?spine(book.id):stage.current?.querySelector(destination==='zoom'?'[data-desk-book]':'[data-close-book]');
+    const from=source?.getBoundingClientRect()??card.current?.getBoundingClientRect();
+    if(from)flight.current={from,destination,id:book.id};
+    if(destination==='zoom'){choose('desk');return;}
+    update(moveBook(room,book.id,destination));
+    travel(destination==='desk'?0:2);
+  }
+  useLayoutEffect(()=>{
+    const trip=flight.current;
+    if(!trip)return;
+    flight.current=null;
+    const target=trip.destination==='shelf'?(spine(trip.id)??stage.current?.querySelector<HTMLElement>('[data-shelf]')):
+      stage.current?.querySelector<HTMLElement>(trip.destination==='zoom'?'[data-close-book]':'[data-desk-book]');
+    if(!target)return;
+    if(trip.destination!=='zoom')target.focus({preventScroll:true});
+    if(!target.hasAttribute('data-shelf'))flyBook(trip.from,target,paused);
+  },[panel,featured,paused]);
+
+  useLayoutEffect(()=>{
+    if(!panel&&restoreFocus.current){
+      restoreFocus.current=false;
+      const target=opener.current?.isConnected?opener.current:stage.current?.querySelector<HTMLElement>('[data-shelf]');
+      target?.focus({preventScroll:true});
+    }
+  },[panel]);
   function choose(next:string) {
     if(!next || next===panel){
       setPanel('');
-      opener.current?.focus({preventScroll:true});
+      restoreFocus.current=true;
       return;
     }
     if(!panel && document.activeElement instanceof HTMLElement)opener.current=document.activeElement;
@@ -90,7 +121,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     card.current?.focus({preventScroll:true});
     function close(e:KeyboardEvent) {
       if(e.key==='Escape'&&!e.defaultPrevented){
-        setPanel('');opener.current?.focus({preventScroll:true});
+        restoreFocus.current=true;setPanel('');
       }
     }
     document.addEventListener('keydown',close);
@@ -100,7 +131,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     const el=viewport.current;
     if(!el)return;
     setPanel('');
-    el.scrollTo({left:(el.scrollWidth-el.clientWidth)*i/2,behavior:paused||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    el.scrollTo({left:((el.firstElementChild?.clientWidth??el.scrollWidth)-el.clientWidth)*i/2,behavior:paused||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
   function changeView(simple:boolean) {
     update({simple});
@@ -110,44 +141,49 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     const key=decorKeys[i];
     update({[key]:(room[key]+1)%5});
   }
-  const actions={books:available,room,update,choose,create:()=>{setPanel('');create(location?.id);},read};
+  function view(book:BookShelfEntry,edit?:boolean){if(book===sample)example();else read(book,edit);}
+  const actions={books:volumes,room,update,choose,create:()=>{setPanel('');create(location?.id);},read:view,
+    take:(book:BookShelfEntry)=>transfer(book,book===featured?'zoom':'desk')};
   return <main className={s.study} aria-label="Adventure Book">
-    <div className={s.stage} data-paused={paused}>
-      <div className={s.viewport} ref={viewport} role="region" aria-label="Illustrated study"
+    <div className={s.stage} ref={stage} style={style} data-paused={paused} data-zoom={zoom}>
+      <div className={s.viewport} ref={viewport} role="region" aria-label="Illustrated study" inert={zoom}
         onScroll={e=>{
           const el=e.currentTarget;
           const max=el.scrollWidth-el.clientWidth;
           if(max>0)setSection(Math.round(2*el.scrollLeft/max));
         }}>
-        <div className={s.room} style={style}>
+        <div className={s.room}>
           <div className={s.backdrop}><Layers light={light}/></div>
           <WindowSet room={room} update={update}/>
-          <StorageFronts open={panel} select={choose} light={light} books={available} room={room}/>
-          <Shelf {...actions} example={example} guide={guide}/>
+          <StorageFronts open={panel} select={choose} light={light} books={volumes} room={room}/>
+          <span className={s.contacts} aria-hidden/>
+          <Shelf {...actions} guide={guide} create={()=>create()}/>
           <button title="Change pot colour" aria-label="Change pot colour" className={s.plant}
-            style={{...place([1475,217,129,148]),filter:'brightness('+shade+') hue-rotate('+room.pot*70+'deg)'}} onClick={()=>changeTint(2)}/>
+            style={{...place([1475,222,129,148]),'--tint':room.pot*70+'deg'} as CSSProperties} onClick={()=>changeTint(2)}/>
           <button className={s.frame} title="Change picture" aria-label="Change picture" style={place([1405,381,117,118])} onClick={()=>choose('frame')}>
             {room.photo && <span style={{backgroundImage:'url('+room.photo+')'}}/>}
           </button>
           <button className={s.bird} style={place([1534,397,70,103])} title="Read a surprise book" aria-label="Read a surprise book"
             onClick={()=>available.length?read(available[Math.floor(Math.random()*available.length)]):example()}/>
           <button className={s.cushion} title="Change cushion colour" aria-label="Change cushion colour"
-            style={{...place([806,616,120,115]),filter:'brightness('+shade+') hue-rotate('+room.cushion*65+'deg)'}} onClick={()=>changeTint(0)}/>
+            style={{...place([802,613,124,122]),'--tint':room.cushion*65+'deg'} as CSSProperties} onClick={()=>changeTint(0)}/>
           <button className={s.throw} title="Change blanket colour" aria-label="Change blanket colour"
-            style={{...place([1055,668,158,190]),filter:'brightness('+shade+') hue-rotate('+room.blanket*65+'deg)'}} onClick={()=>changeTint(1)}/>
+            style={{...place([1047,662,158,190]),'--tint':room.blanket*65+'deg'} as CSSProperties} onClick={()=>changeTint(1)}/>
           <button className={s.tea} aria-label="Hot tea" title={room.tea?'Let the tea cool':'Pour hot tea'} aria-pressed={room.tea}
-            style={place([552,509,83,62])} onClick={()=>update({tea:!room.tea})}>
+            style={place([560,520,83,62])} onClick={()=>update({tea:!room.tea})}>
             {room.tea && <><i/><i/></>}
           </button>
           <button className={s.pen} title="Start a new book" aria-label="Start a new book" disabled={!ready}
-            style={place([566,564,162,41])} onClick={()=>create()}/>
-          <button className={s.album} aria-label={featured?'Open '+featured.title:'Explore the example book'} title={featured?.title??'Explore the example book'}
-            style={place([223,486,304,156])} onClick={()=>featured?choose('book:'+featured.id):example()}>
-            {featured && <span>{featured.title}</span>}
-          </button>
+            style={place([571,571,157,37])} onClick={()=>create()}/>
+          <TableBook book={featured} inspect={()=>featured?transfer(featured,'zoom'):choose('shelf')}/>
           <Lamp room={aimPreview===undefined?room:{...room,lamp:true,aim:aimPreview}} update={update} adjust={()=>choose('lamp')}/>
+          <span aria-hidden className={s.sunlight}/>
+          <span aria-hidden className={s.ambient}/>
         </div>
       </div>
+      {zoom && <DeskView book={featured} opening={opening} back={()=>choose('')} read={edit=>view(featured,edit)}
+        preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
+        shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>}
       {title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
         data-left={panel==='frame'||panel==='shelf'||selected!==undefined||(drawer && drawer.box[0]>765)}>
         <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
@@ -203,13 +239,12 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     <div className={s.travel} aria-label="Move around the study">
       {sections.map((name,i)=><button key={name} aria-pressed={section===i} onClick={()=>travel(i)}>{name}</button>)}
     </div>
-    <p className={s.hint}>{hints[section]}</p>
+    <p className={s.hint}>{zoom?'Tap the cover to open your book.':!featured&&!section?'Choose a book from the shelves.':hints[section]}</p>
     <div className={s.dock}>
       <h1>Adventure <em>Book.</em></h1>
       <div className={s.commands}>
         <button className={s.filled} disabled={!ready} onClick={()=>create()}>＋ Create a book</button>
-        {featured?<button disabled={opening} onClick={()=>read(featured)}>Continue book</button>:
-          <button disabled={opening} onClick={example}>Explore example</button>}
+        <button onClick={()=>choose('shelf')}>Browse shelf</button>
         <button onClick={()=>changeView(true)}>Simple library</button>
       </div>
       <button className={s.settings} onClick={()=>choose('settings')} aria-label="Study settings" title="Study settings" aria-expanded={panel==='settings'}>

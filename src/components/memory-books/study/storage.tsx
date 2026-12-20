@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
-import { bookPlace, furniture, place, spaces, spines, type StudyState, type UpdateRoom } from './study-model';
+import { bookPlace, furniture, moveBook, place, sample, spaces, spines, type StudyState, type UpdateRoom } from './study-model';
 import { Layers } from './lighting';
 import type { sunlight } from './study-model';
 import s from './study.module.css';
@@ -57,32 +57,32 @@ export function PhotoPicker({save,label}:{save:(url:string)=>void; label:string}
 
 type Props={
   books:BookShelfEntry[]; room:StudyState; update:UpdateRoom;
+  take:(book:BookShelfEntry)=>void;
   choose:(id:string)=>void; create:()=>void; read:(entry:BookShelfEntry,edit?:boolean)=>void;
 };
 
 function binding(room:StudyState,book:BookShelfEntry){
-  const index=room.bindings[book.id]??book.id.charCodeAt(0)%spines.length;
+  const index=room.bindings[book.id]??(book===sample?0:book.id.charCodeAt(0)%spines.length);
   return spines[index]??spines[0];
 }
 
-export function BookOptions({book,room,update,read,choose}:Omit<Props,'books'|'create'> & {book:BookShelfEntry}) {
+export function BookOptions({book,room,update,read,choose,take}:Omit<Props,'books'|'create'> & {book:BookShelfEntry}) {
   const location=bookPlace(room,book.id);
   return <>
     <p>{book.pageCount} pages · {location.name}</p>
     <div className={s.row}>
-      <button className={s.filled} onClick={()=>read(book)}>Read</button>
-      <button onClick={()=>read(book,true)}>Edit book</button>
+      <button className={s.filled} onClick={()=>take(book)}>{location.id==='desk'?'View on desk':'Bring to desk'}</button>
+      <button onClick={()=>read(book)}>Read</button>
+      {book!==sample && <button onClick={()=>read(book,true)}>Edit book</button>}
     </div>
     <label>Keep this book in
-      <select value={location.id} onChange={e=>update({locations:{...room.locations,[book.id]:e.target.value}})}>
+      <select value={location.id} onChange={e=>e.target.value==='desk'?take(book):update(moveBook(room,book.id,e.target.value))}>
+        <option value="desk">Writing desk</option>
         {spaces.map(space=><option key={space.id} value={space.id}>{space.name}</option>)}
       </select>
     </label>
     <div className={s.row}>
-      <button onClick={()=>choose(location.id)}>Show {location.name.toLowerCase()}</button>
-      <button aria-pressed={room.featured===book.id} onClick={()=>update({featured:room.featured===book.id?'':book.id})}>
-        {room.featured===book.id?'Unpin from desk':'Pin to desk'}
-      </button>
+      {location.id!=='desk' && <button onClick={()=>choose(location.id)}>Show {location.name.toLowerCase()}</button>}
     </div>
     <label>Spine inscription
       <input key={book.id} defaultValue={room.spineTitles[book.id]??''} maxLength={24}
@@ -94,7 +94,7 @@ export function BookOptions({book,room,update,read,choose}:Omit<Props,'books'|'c
       {spines.map((name,i)=><button key={name} aria-label={name+' spine'} aria-pressed={name===binding(room,book)}
         style={{backgroundImage:'url(/study/'+name+'.webp)'}} onClick={()=>update({bindings:{...room.bindings,[book.id]:i}})}/>)}
     </div>
-    <small>Position, pin and spine stay in this browser.</small>
+    <small>Placement and spine stay in this browser. Taking out a book returns the last one to the shelf.</small>
   </>;
 }
 
@@ -134,7 +134,7 @@ export function Contents({where,room,books,update,choose,create}:Props & {where:
     </div>
     {rest.length>0 && <label>Move a book here
       <select value="" onChange={e=>{
-        if(e.target.value)update({locations:{...room.locations,[e.target.value]:where}});
+        if(e.target.value)update(moveBook(room,e.target.value,where));
       }}>
         <option value="">Choose a book…</option>
         {rest.map(b=><option key={b.id} value={b.id}>{b.title} · {bookPlace(room,b.id).name}</option>)}
@@ -153,23 +153,26 @@ export function Contents({where,room,books,update,choose,create}:Props & {where:
   </>;
 }
 
-export function Shelf({room,books,choose,example,guide,create}:Pick<Props,'room'|'books'|'choose'|'create'> & {
-  example:()=>void;guide:()=>void;
+export function Shelf({room,books,choose,guide,create}:Pick<Props,'room'|'books'|'choose'|'create'> & {
+  guide:()=>void;
 }) {
-  const entries=books.filter(book=>bookPlace(room,book.id).id==='shelf');
-  const samples=[{title:'Sample album',action:example},{title:'First book guide',action:guide},{title:'Start a blank album',action:create}];
-  const showSamples=!books.length;
+  const entries=books.filter(book=>bookPlace(room,book.id).id==='shelf')
+    .sort((a,b)=>Number(b.id===room.lastShelved)-Number(a.id===room.lastShelved));
+  const tools=[{title:'First book guide',action:guide},{title:'Start a blank album',action:create}];
   return <>
-    <button className={s.shelf} aria-label="Bookshelf" title="Browse shelf" onClick={()=>choose('shelf')} style={place([1210,170,392,329])}/>
-    {(showSamples?samples:entries.slice(0,7)).map((b,i)=>{
-      const sample='action' in b;
-      const spine=sample?spines[i]:binding(room,b);
+    <button data-shelf className={s.shelf} aria-label="Bookshelf" title="Browse shelf" onClick={()=>choose('shelf')} style={place([1210,170,392,329])}/>
+    {[...entries,...tools].slice(0,7).map((b,i)=>{
+      const tool='action' in b;
+      const spine=tool?(b.action===guide?'sun':'north'):binding(room,b);
       const height=i<4?[145,158,153,142][i]:108;
-      return <button className={s.spine} key={sample?b.title:b.id} title={b.title} aria-label={b.title}
-        onClick={sample?b.action:()=>choose('book:'+b.id)}
+      return <button className={s.spine} key={tool?b.title:b.id} title={b.title} aria-label={b.title}
+        data-spine={tool?undefined:b.id}
+        onClick={tool?b.action:()=>choose('book:'+b.id)}
         style={{...place([1223+(i%4)*58,(i<4?342:497)-height,60,height]),
           backgroundImage:'url(/study/'+spine+'.webp)'} as CSSProperties}>
-        {!sample && <span>{room.spineTitles[b.id]||b.title}</span>}
+        {!tool && <span style={{maxWidth:(height-18)/16.72+'cqw'}}>
+          {room.spineTitles[b.id]||(b===sample?'Little Things':b.title)}
+        </span>}
       </button>;
     })}
   </>;

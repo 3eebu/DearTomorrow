@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import type { BookShelfEntry } from '@/lib/book-shelf';
 
 export type Rect = [number, number, number, number];
 export function place([x,y,w,h]:Rect): CSSProperties {
@@ -20,6 +21,13 @@ export const furniture: {id:string; name:string; box:Rect; hinge?:'left'|'right'
   {id:'cupboard2',name:'Right cabinet',box:[1420,516,201,270],hinge:'right'},
 ];
 export const spaces = [{id:'shelf',name:'Bookshelf'}, ...furniture];
+const desk = {id:'desk',name:'Writing desk'};
+// This sample always opens the showcase. Keep it out of the user's saved books.
+export const sample:BookShelfEntry = {
+  id:'study:example',title:'Every Little Thing About Us',subtitle:'An example Adventure Book',
+  createdAt:'',updatedAt:'',archived:false,widthMm:180,heightMm:240,
+  cover:{color:'#6b4049',material:'linen'},pageCount:18,chapterCount:3,
+};
 export const spines = ['rose','sun','north','moon'];
 export type Memento = {id:string; where:string; text:string; photo?:string};
 export type StudyState = {
@@ -39,15 +47,34 @@ export type StudyState = {
   cushion:number;
   paused:boolean;
   featured:string;
+  lastShelved?:string;
 };
 export const initial:StudyState = {
   simple:false,lamp:true,aim:35,windows:[false,false,false],curtains:[0,0],
-  locations:{},bindings:{},spineTitles:{},items:[],photo:'',tea:true,pot:0,blanket:0,cushion:0,paused:false,featured:'',
+  locations:{},bindings:{},spineTitles:{},items:[],photo:'',tea:true,pot:0,blanket:0,cushion:0,paused:false,featured:sample.id,
 };
 export type UpdateRoom = (changes:Partial<StudyState>)=>void;
 
 export function bookPlace(room: StudyState,id:string) {
+  if(room.featured===id)return desk;
   return spaces.find(s=>s.id===room.locations[id]) ?? spaces[0];
+}
+
+// One desk slot. Return its previous occupant to the shelf in the same save.
+export function moveBook(room:StudyState,id:string,where:string) {
+  const locations={...room.locations};
+  let featured=room.featured;
+  let lastShelved=room.lastShelved;
+  if(where===desk.id){
+    if(featured){locations[featured]='shelf';lastShelved=featured;}
+    delete locations[id];
+    featured=id;
+  }else{
+    if(featured===id)featured='';
+    locations[id]=where;
+    if(where==='shelf')lastShelved=id;
+  }
+  return {locations,featured,lastShelved};
 }
 
 export function readStudy(key:string):StudyState {
@@ -58,7 +85,14 @@ export function readStudy(key:string):StudyState {
     !Array.isArray(saved.curtains) || saved.curtains.length!==2 ||
     !Array.isArray(saved.items) || !saved.locations || !saved.bindings ||
     saved.items.some((item:Memento)=>!item || typeof item.text!=='string')) throw new Error('Invalid study');
-  return {...initial,...saved};
+  // Older rooms pinned a second copy over the drawer or shelf location.
+  const room={...initial,...saved};
+  if(room.featured){
+    delete room.locations[room.featured];
+    if(room.featured!==sample.id)room.locations[sample.id]??='shelf';
+  }
+  else if(!room.locations[sample.id])room.featured=sample.id;
+  return room;
 }
 
 export type Coordinates = {lat:number; lon:number};

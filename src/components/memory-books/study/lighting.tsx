@@ -2,17 +2,19 @@ import { useEffect, useState, useRef, type CSSProperties, type PointerEvent } fr
 import { clamp, place, sunlight, type Coordinates, type StudyState, type UpdateRoom } from './study-model';
 import s from './study.module.css';
 
-export function useLight() {
+export function useLight(active=true) {
   const [now,setNow]=useState(()=>new Date());
   const [coords,setCoords]=useState<Coordinates>();
   const [message,setMessage]=useState('');
   const request=useRef(0);
   useEffect(()=>{
+    if(!active)return;
     function refresh(){if(!document.hidden)setNow(new Date());}
+    refresh();
     const timer=setInterval(refresh,30000);
     document.addEventListener('visibilitychange',refresh);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
-  },[]);
+  },[active]);
   function matchSun() {
     const id=++request.current;
     if(coords){setCoords(undefined);setMessage('');return;}
@@ -38,6 +40,25 @@ export function Layers({light}:{light:ReturnType<typeof sunlight>}) {
 }
 
 type Props={room:StudyState;update:UpdateRoom};
+export function lightStyle(room:StudyState,light:ReturnType<typeof useLight>) {
+  const dark=(room.curtains[0]+room.curtains[1])/2;
+  return {
+    '--shade':(1-light.night*.48)*(1-dark*.27), '--fill':1-dark*.29,
+    '--noon':light.midday,'--lamp':room.lamp?1:0,
+    '--night':light.night,'--daylight':(1-light.night)*(1-dark),
+    '--wind':room.windows.some(Boolean)?1:0,
+  } as CSSProperties;
+}
+
+export function ReadingDesk({room,light}:{room:StudyState;light:ReturnType<typeof useLight>}) {
+  return <div className={s.scenery+' '+s.study} style={lightStyle(room,light)} inert aria-hidden data-paused={room.paused}>
+    <div className={s.room}>
+      <div className={s.backdrop}><Layers light={light}/></div>
+      <WindowSet room={room} update={()=>{}}/>
+    </div>
+    <div className={s.closeup}><div className={s.tabletop}/></div>
+  </div>;
+}
 function Drapery({room,update,index}:{index:number}&Props) {
   const right=index===1;
   const label=right?'Right':'Left';
@@ -93,7 +114,11 @@ export function WindowSet({room,update}:Props) {
         const name=['Left','Middle','Right'][i]+' window';
         return <button key={i} className={s.window} aria-label={name} title={(isOpen?'Close ':'Open ')+name.toLowerCase()}
           aria-pressed={isOpen} onClick={()=>update({windows:room.windows.map((v,j)=>i===j?!v:v)})}>
-          <span className={s.sash}><i/></span>
+          <span className={s.sash}>
+            <span className={s.glass}/>
+            <span className={s.reveal}/>
+            <i/>
+          </span>
         </button>;
       })}
     </div>
@@ -110,7 +135,7 @@ export function Lamp({room,update,adjust}:{adjust:()=>void}&Props) {
   return <>
     <span aria-hidden className={s.beam} style={{...place([0,430,820,250]),opacity:room.lamp?1:0,transform:'skewX('+((aim-35)*.88)+'deg)'}}/>
     <button aria-label="Desk lamp" title="Lamp · Click to switch or drag to aim" aria-pressed={room.lamp}
-      className={s.lamp} style={{...place([92,334,164,226]),'--tilt':(aim-35)*-.14+'deg'} as CSSProperties}
+      className={s.lamp} style={{...place([97,333,163,232]),'--tilt':(aim-35)*-.14+'deg'} as CSSProperties}
       onPointerDown={e=>{
         if(!e.isPrimary||e.button!==0)return;
         dragged.current=false;

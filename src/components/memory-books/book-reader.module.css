@@ -1,4 +1,22 @@
 /* The reader owns its 3D scene. No filter/opacity/overflow on preserve-3d ancestors. */
+.reader[data-scene=study] .readStage {
+  --page-height:clamp(300px,calc(88dvh - var(--dt-header-height,80px) - 257px),65dvh);
+  min-height:0;
+  padding-block:clamp(76px,12dvh,144px) 36px;
+}
+.reader[data-scene=study] .physicalBook {width:min(100%,1050px,calc(var(--page-height) * var(--ratio) * 2))}
+.reader[data-scene=study] .singleStage .physicalBook {width:min(100%,550px,calc(var(--page-height) * var(--ratio)))}
+.reader[data-scene=study] .readerTop {min-height:46px;padding-block:7px}
+.reader[data-scene=study] .readControls {min-height:46px;padding-block:2px}
+.reader[data-scene=study] .readControls button {font-size:14px!important;color:#602437}
+.reader[data-scene=study] nav {flex-wrap:wrap}
+.reader[data-scene=study] .readerTop>button {white-space:nowrap}
+@media(max-width:700px) {
+  .reader[data-scene=study] .readStage {
+    --page-height:clamp(275px,calc(88dvh - var(--dt-header-height,64px) - 290px),60dvh);
+  }
+  .reader[data-scene=study] nav button {padding-inline:7px!important}
+}
 .reader[data-scene=candle] .readControls{color:#fff0d6}
 .reader[data-scene=candle] .readerFoot button{background:#423633}
 .reader[data-scene=candle] .physicalBook{--scene-light:#ffd49330}

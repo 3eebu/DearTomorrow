@@ -36,6 +36,35 @@ async function run(browser) {
   for(const name of ['Left window','Middle window','Right window']){
     await click(name);
     assert.equal(await button(name).getAttribute('aria-pressed'),'true');
+    if(name==='Middle window'){
+      const sample='Every Little Thing About Us';
+      const inspect='View '+sample+' on desk';
+      await snap('open-window');
+      await click(inspect);
+      await snap('desk-close');
+      await close();
+      assert.equal(await button(inspect).evaluate(el=>document.activeElement===el),true);
+      await button(inspect).press('Enter');
+      await click('Open book ↗');
+      assert.equal(await button('At the desk').getAttribute('aria-pressed'),'true');
+      await button('Close book').waitFor();
+      await snap('reading');
+      assert.ok((await button('Next →').boundingBox()).y < 860);
+      await click('Next →');
+      await click('Rainy Afternoon');
+      await click('At the desk');
+      await click('← Library');
+      assert.equal(await button(name).getAttribute('aria-pressed'),'true');
+      await click(inspect);
+      await click('Return to shelf');
+      await page.reload();
+      await button('Choose a book from the shelf').waitFor();
+      await click(sample);
+      await click('Bring to desk');
+      await button(inspect).waitFor();
+      assert.equal(await button(sample).count(),0);
+      console.log('Zoom, same open window, reading, focus and sample round trip passed');
+    }
     await click(name);
   }
   for(const name of ['Left curtain','Right curtain']) await click(name);
@@ -126,7 +155,40 @@ async function run(browser) {
   await button('Trip to the lake').waitFor();
   assert.equal(await button('Trip to the lake').innerText(),'Our lake');
   console.log('Book creation, storage moves, reading and simple library passed');
+  await click('Trip to the lake');
+  await click('Bring to desk');
+  await page.reload();
+  await click('View Trip to the lake on desk');
+  await snap('real-cover');
+  await click('Open book ↗');
+  await button('At the desk').waitFor();
+  await click('← Library');
+  await click('View Trip to the lake on desk');
+  await click('Edit book');
+  await click('Back to library');
+  await click('＋ Create a book');
+  await page.getByLabel('Book title',{exact:true}).fill('Sunsets in October');
+  await click('Continue ↗');
+  await click('Continue ↗');
+  await click('Create & edit my book ↗');
+  await page.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
+  await click('Back to library');
+  await button('View Sunsets in October on desk').waitFor();
+  await click('Trip to the lake');
+  await click('Bring to desk');
+  await button('Sunsets in October').waitFor();
+  assert.equal(await button('Trip to the lake').count(),0);
+  await click('View Trip to the lake on desk');
+  await click('Return to shelf');
+  await page.reload();
+  await button('Choose a book from the shelf').waitFor();
+  await button('Sunsets in October').waitFor();
+  assert.equal(await button('Trip to the lake').innerText(),'Our lake');
+  await click('Sunsets in October');
+  await click('Bring to desk');
+  console.log('Two real books, swap, return, reload, spine and editing passed');
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>document.querySelector('main').getAnimations({subtree:true}).length===0,null,{timeout:350});
   for(const [width,height] of [[1920,1080],[1280,720],[1024,768],[768,1024],[844,390],[320,640],[390,844]]){
     await page.setViewportSize({width,height});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width));
@@ -134,6 +196,19 @@ async function run(browser) {
     if(width===390){
       await click('Desk');
       await snap('mobile');
+      await click('View Sunsets in October on desk');
+      await snap('mobile-zoom');
+      assert.equal(await page.evaluate(()=>document.querySelector('main').getAnimations({subtree:true}).length),0);
+      await click('Open book ↗');
+      await button('At the desk').waitFor();
+      await snap('mobile-read');
+      await click('← Library');
+      await click('View Sunsets in October on desk');
+      await click('Return to shelf');
+      await click('Trip to the lake');
+      await click('Bring to desk');
+      await click('View Trip to the lake on desk');
+      await click('← Back to room');
       await click('Shelves');
       await click('Right cabinet');
       await close();
