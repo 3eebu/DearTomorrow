@@ -13,7 +13,7 @@ export function StorageFronts({open,select,light,books,room}:{
     const stored=books.filter(b=>room.locations[b.id]===id);
     const notes=room.items.filter(m=>m.where===id);
     const count=stored.length+notes.length;
-    return <button className={s.front} key={id} data-hinge={hinge} aria-expanded={open===id}
+    return <button className={s.front} key={id} data-storage={id} data-hinge={hinge} aria-expanded={open===id}
       title={name+(count?' · '+count:'')} aria-label={name}
       style={place(box)} onClick={()=>select(id)}>
       <span className={s.inside} aria-hidden>
@@ -123,10 +123,10 @@ export function Contents({where,room,books,update,choose,create}:Props & {where:
     </div>
   </>;
   return <>
-    {!items.length&&!here.length && <p>{where==='shelf'?'Your books will appear here.':'A little space for your books, photos and notes.'}</p>}
+    {!items.length&&!here.length && <p>{where==='shelf'?'This shelf is empty.':'A little space for your books, photos and notes.'}</p>}
     <div className={s.list}>
       {here.map(book=><button key={book.id} onClick={()=>choose('book:'+book.id)}>
-        <i style={{background:book.cover.color}}/>{book.title}<span>↗</span>
+        <i style={{background:book.cover.color}}/>{book.title}{book===sample?' (example)':''}<span>↗</span>
       </button>)}
       {items.map(m=><button key={m.id} onClick={()=>setView(m.id)}>
         {m.photo && <b style={{backgroundImage:'url('+m.photo+')'}}/>}{m.text.slice(0,50)}<span>↗</span>

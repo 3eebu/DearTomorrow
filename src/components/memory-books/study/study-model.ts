@@ -47,6 +47,7 @@ export type StudyState = {
   cushion:number;
   paused:boolean;
   featured:string;
+  lastBook?:string;
   lastShelved?:string;
 };
 export const initial:StudyState = {

@@ -31,7 +31,16 @@ export function BookStudio({ book, onChange, status, onRead, onDone, onError, on
   cloud: boolean; surfaceMode?: boolean; book: MemoryBookDocument; onChange: (book: MemoryBookDocument) => void; status: string; onRead: () => void; onDone: () => void; onError: (message: string) => void;
   onCover?: () => void; onGift?: () => void;
 }) {
-  const [pageId, setPageId] = useState(book.pages[0].id), [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const editingKey = 'dt-editing:' + book.id;
+  const [pageId, setPageId] = useState(() => {
+    if (!surfaceMode) {
+      try {
+        const last = localStorage.getItem(editingKey);
+        if (last && book.pages.some(page => page.id === last)) return last;
+      } catch { /* Page position is optional when storage is unavailable. */ }
+    }
+    return book.pages[0].id;
+  }), [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [tool, setTool] = useState<Tool>('writing'), [collection, setCollection] = useState(true), [properties, setProperties] = useState(true), [pagesOpen, setPagesOpen] = useState(true);
   const [zoom, setZoom] = useState(1), [grid, setGrid] = useState(false), [safe, setSafe] = useState(false), [gutter, setGutter] = useState(false), [snap, setSnap] = useState(true), [bleed, setBleed] = useState(true);
   const [layoutName, setLayoutName] = useState<string | null>(null);
@@ -51,6 +60,11 @@ export function BookStudio({ book, onChange, status, onRead, onDone, onError, on
   const frame = useRef(0), gesture = useRef<Gesture | null>(null), drawing = useRef<DrawingStroke | null>(null), erased = useRef(new Set<string>()), layerDrag = useRef('');
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null), pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const page = book.pages.find(p => p.id === pageId) || book.pages[0], pageIndex = book.pages.indexOf(page);
+  useEffect(() => {
+    if (!surfaceMode) {
+      try { localStorage.setItem(editingKey, page.id); } catch { /* Editing still works. */ }
+    }
+  }, [editingKey, page.id, surfaceMode]);
   const selected = page.elements.filter(e => selectedIds.includes(e.id)), e = selected.length === 1 ? selected[0] : undefined;
   const locked = selected.length === 0 || selected.every(v => v.locked), size = { width: book.widthMm, height: book.heightMm };
   useLayoutEffect(() => {

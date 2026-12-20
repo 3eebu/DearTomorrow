@@ -30,7 +30,7 @@ const localBooks = {
   saveLibrary:(next:BookShelfEntry[],previous:BookShelfEntry[])=>saveLibrary(next.map(fullBook),previous.map(fullBook)),
 };
 
-export function BookLibrary({scope}:{scope?:CloudScope}={}) {
+export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:string}={}) {
   const {room,update:updateRoom,issue}=useStudy(scope?.owner??'guest');
   const [destination,setDestination]=useState('shelf');
   const store=useMemo(()=>scope?cloudBooks(scope):localBooks,[scope]);
@@ -48,7 +48,7 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
   const [mode, setMode] = useState<'library' | 'studio' | 'read' | 'cover' | 'organize' | 'gift' | 'example'>('library');
   const [readingFromLibrary,setReadingFromLibrary]=useState(false);
   const light=useLight(!room?.simple && (mode==='library'||readingFromLibrary));
-  const desk=readingFromLibrary && room && !room.simple && room.featured===(mode==='example'?sample.id:activeId)
+  const desk=readingFromLibrary && room && !room.simple && (mode==='read'||(mode==='example'&&room.featured===sample.id))
     ? <ReadingDesk room={room} light={light}/> : undefined;
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<BookShelfEntry | null>(null);
@@ -127,6 +127,7 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
     if(next==='library')setOpenedBook(undefined);
   }
   function open(book: MemoryBookDocument, next: 'read' | 'studio' | 'cover' | 'organize' | 'gift') {
+    if ((next==='read'||next==='studio') && !book.archived) updateRoom({lastBook:book.id});
     setActiveId(book.id);
     setOpenedBook(book);
     setFromStudio(false);
@@ -174,6 +175,10 @@ export function BookLibrary({scope}:{scope?:CloudScope}={}) {
   return <div className={s.app}>
     <FrameProbe/>
     {mode === 'library' && room && !room.simple && <Study room={room} update={updateRoom} books={books} light={light}
+      displayName={displayName} status={status} library={()=>{
+        setSearch('');setCollection('');setArchive(books.length>0 && books.every(b=>b.archived));
+        updateRoom({simple:true});window.scrollTo({top:0,behavior:'instant'});
+      }}
       ready={loaded} opening={opening||exampleLoading} error={loadError||issue} preview={store.loadBook}
       create={(where='desk')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
       read={(entry,edit)=>void withBook(entry,doc=>open(doc,edit?'studio':'read'))}/>}

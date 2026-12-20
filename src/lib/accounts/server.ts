@@ -75,5 +75,5 @@ export async function workspaceScope(kind:SpaceKind,mode?:string) {
   if(mode!=='mine')return undefined;
   const {user,profile} = await requireAccount();
   if(profile.deleting_at)redirect('/settings');
-  return {owner:user.id,kind,path:spaces[kind].path};
+  return {owner:user.id,kind,path:spaces[kind].path,...(kind==='books'?{displayName:profile.display_name}:{})};
 }

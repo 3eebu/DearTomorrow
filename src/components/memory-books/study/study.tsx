@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
 import type { MemoryBookDocument } from '@/lib/memory-books';
-import { furniture, initial, moveBook, place, readStudy, sample, spaces, type StudyState, type UpdateRoom } from './study-model';
+import { bookPlace, furniture, initial, moveBook, place, readStudy, sample, spaces, type StudyState, type UpdateRoom } from './study-model';
 import { DeskView, flyBook, TableBook } from './desk';
 import { Lamp, Layers, lightStyle, type useLight, WindowSet } from './lighting';
 import { BookOptions, Contents, StorageFronts, PhotoPicker, Shelf } from './storage';
@@ -44,6 +44,7 @@ export function useStudy(owner:string) {
 type Props = {
   room:StudyState;update:UpdateRoom;books:BookShelfEntry[];ready:boolean;
   opening:boolean;error:string;
+  displayName?:string;status:string;library:()=>void;
   create:(where?:string)=>void;example:()=>void;guide:()=>void;
   read:(entry:BookShelfEntry,edit?:boolean)=>void;
   preview:(book:BookShelfEntry)=>Promise<MemoryBookDocument>;
@@ -55,10 +56,42 @@ const panels:Record<string,string>={
 const decorNames=['Cushion','Blanket','Plant pot'] as const;
 const decorKeys=['cushion','blanket','pot'] as const;
 const sections=['Desk','Window','Shelves'];
-const hints=['Tap the book to look closer.','Pull the curtains or tap a window.','Choose a spine or open a cabinet.'];
 
-export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,light}:Props) {
+// Keep labels attached to the room as it pans. Hide partial labels at the
+// viewport edges so they never look like clipped buttons on a phone.
+function RoomTips({room,featured}:{room:StudyState;featured?:BookShelfEntry}) {
+  const labels=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    const el=labels.current;
+    if(!el)return;
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries) entry.target.toggleAttribute('data-visible',entry.intersectionRatio>=.99);
+    },{root:el.parentElement?.parentElement,threshold:.99});
+    for(const child of el.children)observer.observe(child);
+    return ()=>observer.disconnect();
+  },[featured,room.curtains]);
+  function hint(x:number,y:number,label:string,selector:string){
+    return <button tabIndex={-1} style={{left:x+'%',top:y+'%'}} onClick={()=>{
+      const target=labels.current?.parentElement?.querySelector<HTMLButtonElement>(selector);
+      target?.focus({preventScroll:true});
+      target?.click();
+    }}>{label}</button>;
+  }
+  return <div className={s.tips} ref={labels}>
+    {hint(10,41,'Desk lamp','.'+s.lamp)}
+    {hint(24,69,'Open drawer','[data-storage="centre"]')}
+    {hint(39,62,'New book','.'+s.pen)}
+    {room.curtains.every(v=>v<.91) && hint(39,32,room.windows[1]?'Close window':'Open window','.'+s.window+':nth-child(2)')}
+    {hint(68,23,room.curtains[1]>.5?'Open curtain':'Pull curtain','[data-side="1"]')}
+    {hint(82,32,'Browse shelf','[data-shelf]')}
+    {hint(85,65,'Open cabinet','[data-storage="cupboard2"]')}
+    {featured && hint(22.7,55,featured===sample?'See example':'Look inside','[data-desk-book]')}
+  </div>;
+}
+
+export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,light,displayName,status,library}:Props) {
   const [panel,setPanel]=useState('');
+  const [tips,setTips]=useState(false);
   const [section,setSection]=useState(0);
   const [aimPreview,setAimPreview]=useState<number>();
   const viewport=useRef<HTMLDivElement>(null);
@@ -70,6 +103,9 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   const available=books.filter(b=>!b.archived).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
   const volumes=[...available,sample];
   const featured=volumes.find(b=>b.id===room.featured);
+  // A visit to the example never replaces the reader's own last book.
+  const resume=available.find(b=>b.id===room.lastBook) ?? (featured!==sample ? featured : undefined) ?? available[0];
+  const first=ready && books.length===0;
   const zoom=panel==='desk' && !!featured;
   const selected=volumes.find(b=>'book:'+b.id===panel);
   const location=spaces.find(space=>space.id===panel);
@@ -86,7 +122,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     const from=source?.getBoundingClientRect()??card.current?.getBoundingClientRect();
     if(from)flight.current={from,destination,id:book.id};
     if(destination==='zoom'){choose('desk');return;}
-    update(moveBook(room,book.id,destination));
+    update({...moveBook(room,book.id,destination),...(destination==='desk' && book!==sample?{lastBook:book.id}:{})});
     travel(destination==='desk'?0:2);
   }
   useLayoutEffect(()=>{
@@ -108,6 +144,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     }
   },[panel]);
   function choose(next:string) {
+    setTips(false);
     if(!next || next===panel){
       setPanel('');
       restoreFocus.current=true;
@@ -117,25 +154,22 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     setPanel(next);
   }
   useEffect(()=>{
-    if(!panel)return;
+    if(!panel&&!tips)return;
     card.current?.focus({preventScroll:true});
     function close(e:KeyboardEvent) {
       if(e.key==='Escape'&&!e.defaultPrevented){
+        if(tips){setTips(false);return;}
         restoreFocus.current=true;setPanel('');
       }
     }
     document.addEventListener('keydown',close);
     return ()=>document.removeEventListener('keydown',close);
-  },[panel]);
+  },[panel,tips]);
   function travel(i:number) {
     const el=viewport.current;
     if(!el)return;
     setPanel('');
     el.scrollTo({left:((el.firstElementChild?.clientWidth??el.scrollWidth)-el.clientWidth)*i/2,behavior:paused||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  }
-  function changeView(simple:boolean) {
-    update({simple});
-    window.scrollTo({top:0,behavior:'instant'});
   }
   function changeTint(i:number){
     const key=decorKeys[i];
@@ -145,6 +179,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   const actions={books:volumes,room,update,choose,create:()=>{setPanel('');create(location?.id);},read:view,
     take:(book:BookShelfEntry)=>transfer(book,book===featured?'zoom':'desk')};
   return <main className={s.study} aria-label="Adventure Book">
+    {!zoom && <a className={s.skip} href="#study-actions">Skip to book controls</a>}
     <div className={s.stage} ref={stage} style={style} data-paused={paused} data-zoom={zoom}>
       <div className={s.viewport} ref={viewport} role="region" aria-label="Illustrated study" inert={zoom}
         onScroll={e=>{
@@ -179,6 +214,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
           <Lamp room={aimPreview===undefined?room:{...room,lamp:true,aim:aimPreview}} update={update} adjust={()=>choose('lamp')}/>
           <span aria-hidden className={s.sunlight}/>
           <span aria-hidden className={s.ambient}/>
+          {tips && <RoomTips room={room} featured={featured}/>}
         </div>
       </div>
       {zoom && <DeskView book={featured} opening={opening} back={()=>choose('')} read={edit=>view(featured,edit)}
@@ -188,6 +224,8 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
         data-left={panel==='frame'||panel==='shelf'||selected!==undefined||(drawer && drawer.box[0]>765)}>
         <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
         {location && <Contents {...actions} where={location.id}/>}
+        {location?.id==='shelf' && available.length>0 &&
+          <button className={s.allBooks} onClick={library}>See all my books ({available.length}) →</button>}
         {selected && <BookOptions {...actions} book={selected}/>}
         {panel==='frame' && <>
           <p>Place a small copy in the frame on your shelf. Only this browser will see it.</p>
@@ -236,24 +274,56 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
         </>}
       </div>}
     </div>
-    <div className={s.travel} aria-label="Move around the study">
+    {!zoom && <div className={s.travel} role="group" aria-label="Move around the study">
       {sections.map((name,i)=><button key={name} aria-pressed={section===i} onClick={()=>travel(i)}>{name}</button>)}
-    </div>
-    <p className={s.hint}>{zoom?'Tap the cover to open your book.':!featured&&!section?'Choose a book from the shelves.':hints[section]}</p>
-    <div className={s.dock}>
-      <h1>Adventure <em>Book.</em></h1>
-      <div className={s.commands}>
-        <button className={s.filled} disabled={!ready} onClick={()=>create()}>＋ Create a book</button>
-        <button onClick={()=>choose('shelf')}>Browse shelf</button>
-        <button onClick={()=>changeView(true)}>Simple library</button>
+    </div>}
+    {!zoom && <div className={s.dock} id="study-actions" tabIndex={-1}>
+      <div className={s.welcome}>
+        <svg aria-hidden="true" className={s.ribbon} viewBox="0 0 46 68" fill="none">
+          <path d="M1 0h44v67L23 56 1 67Z" fill="#65283b"/>
+          <path d="M4 0v62l19-9 19 9V0" stroke="#d5ab74" strokeWidth=".8"/>
+          <g stroke="#ffe8b9" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.2">
+            <path d="M23 43c-4-3-8-4-13-4V24q7 0 13 4 6-4 13-4v15q-7 0-13 4Zm0-15v15M13 28q3 0 7 2m-7 2q3 0 7 2m6-4q4-2 7-2m-7 6q4-2 7-2"/>
+            <path d="M23 12q0 5-4 6 4 0 4 5 0-5 4-5-4-1-4-6Zm-8 6 1 2m15-2-1 2"/>
+          </g>
+        </svg>
+        <div>
+          {resume && <small>Welcome back{displayName?.trim()?', '+displayName.trim():''}</small>}
+          <h1 title={resume?.title}>{resume?.title ?? <>Adventure <em>Book.</em></>}</h1>
+          <p>{resume ? <>{bookPlace(room,resume.id).name} · {resume.pageCount} {resume.pageCount===1?'page':'pages'} · {status}</> :
+            first?'Turn your photos and stories into a keepsake.':ready?'Your past books are in the archive.':error?'Your library is unavailable.':'Opening your library…'}</p>
+        </div>
       </div>
-      <button className={s.settings} onClick={()=>choose('settings')} aria-label="Study settings" title="Study settings" aria-expanded={panel==='settings'}>
-        <span>{light.phase} · {light.clock}</span>
+      <div className={s.commands}>
+        {resume && <>
+          <button className={s.filled} disabled={opening} onClick={()=>read(resume,true)}>Continue editing</button>
+          <button disabled={opening} onClick={()=>read(resume)}>Continue reading</button>
+        </>}
+        <button className={resume?s.newBook:s.filled} disabled={!ready||opening} onClick={()=>create()} aria-label="＋ Create a book" title="Create a book">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M3 10h14M10 3v14"/></svg>
+          <span>Create a book</span>
+        </button>
+        {!resume && <button disabled={opening} onClick={example}>Read an example</button>}
+      </div>
+      <div className={s.utilities}>
+        <button onClick={library} title="Find all your books in the simple library">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 4h4v16H3zm4 2h4v14H7zm6 0 4-1 4 14-4 1zm-10 9h4m0-6h4m5 8 4-1"/>
+          </svg>
+          Simple library
+        </button>
+        <button onClick={()=>{setPanel('');setTips(!tips);}} aria-pressed={tips} aria-label="Room tips" title={tips?'Hide room tips':'Show room tips'}>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 1-2 1-2 2.8M12 17v.3"/>
+          </svg>
+        </button>
+        <button onClick={()=>choose('settings')} aria-label="Study settings" title="Study settings" aria-expanded={panel==='settings'}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
         </svg>
-      </button>
-    </div>
+        </button>
+      </div>
+    </div>}
     {(opening||error) && <div className={s.status} role="status">{error||'Opening your book…'}</div>}
   </main>;
 }
