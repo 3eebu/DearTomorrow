@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
 import type { MemoryBookDocument } from '@/lib/memory-books';
+import { BookReader } from '../book-reader';
 import { Cover } from '../cover-renderer';
 import { place, sample } from './study-model';
 import s from './study.module.css';
@@ -8,8 +9,10 @@ import s from './study.module.css';
 type Props = {
   book: BookShelfEntry;
   opening: boolean;
+  paused:boolean;
   back: ()=>void;
-  read: (edit?:boolean)=>void;
+  edit: (doc?:MemoryBookDocument)=>void;
+  remember: ()=>void;
   shelve: ()=>void;
   options: ()=>void;
   tea:boolean;
@@ -19,6 +22,20 @@ type Props = {
 };
 
 export function TableBook({book,inspect}:{book?:BookShelfEntry;inspect:()=>void}) {
+  // Decode the desk paintings at low priority while the room is at rest.
+  // User books already carry their own cover and never need the sample art.
+  const hasBook=!!book;
+  const example=book===sample;
+  useEffect(()=>{
+    if(!hasBook)return;
+    const images=example?['desktop','heirloom']:['desktop'];
+    for(const name of images){
+      const image=new Image();
+      image.fetchPriority='low';
+      image.src='/study/'+name+'.webp';
+      void image.decode().catch(()=>{/* The CSS background can retry on demand. */});
+    }
+  },[hasBook,example]);
   if(!book)return <button className={s.vacant} style={place([277,541,208,50])}
     onClick={inspect} aria-label="Choose a book from the shelf">Choose a book</button>;
   const ratio=book.widthMm/book.heightMm;
@@ -40,56 +57,84 @@ export function flyBook(from:DOMRect,to:HTMLElement,paused:boolean) {
   if(!rect.width||!rect.height)return;
   const dx=from.x+from.width/2-rect.x-rect.width/2;
   const dy=from.y+from.height/2-rect.y-rect.height/2;
-  const size=Math.min(from.width/rect.width,from.height/rect.height,1.65);
+  // Lift the album off the desktop, keeping its binding in proportion.
+  const zoom=to.hasAttribute('data-close-book');
+  const size=zoom ? Math.min(from.width/rect.width,1) : Math.min(from.width/rect.width,from.height/rect.height,1.25);
   const animation=to.animate([
-    {translate:dx+'px '+dy+'px',scale:String(size),rotate:'-12deg',opacity:.12},
+    {translate:dx+'px '+dy+'px',scale:String(size),rotate:zoom?'x 53deg':'-6deg',opacity:zoom ? .94 : .1},
     {opacity:1,offset:.26},
     {translate:'0px 0px',scale:'1',rotate:'0deg',opacity:1},
-  ],{duration:570,easing:'cubic-bezier(.18,.77,.22,1)'});
+  ],{duration:430,easing:'cubic-bezier(.21,.76,.23,1)'});
   const cancel=()=>animation.cancel();
   motion.addEventListener('change',cancel);
   animation.onfinish=animation.oncancel=()=>motion.removeEventListener('change',cancel);
 }
 
-export function DeskView({book,back,opening,read,shelve,options,tea,pour,create,preview}:Props) {
+export function DeskView({book,back,opening,paused,edit,remember,shelve,options,tea,pour,create,preview}:Props) {
   const backButton=useRef<HTMLButtonElement>(null);
-  useLayoutEffect(()=>{backButton.current?.focus({preventScroll:true});},[]);
   const example=book===sample;
-  const [document,setDocument]=useState<MemoryBookDocument>();
-  // Remote shelves only carry metadata. Request the full custom cover just
-  // for the book being inspected. Its title and binding can render immediately.
+  const [document,setDocument]=useState(book.document);
+  const [reading,setReading]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [attempt,retry]=useState(0);
+  const cover=useRef<HTMLButtonElement>(null);
+  const returning=useRef(false);
+  useLayoutEffect(()=>{
+    if(reading)return;
+    (returning.current?cover:backButton).current?.focus({preventScroll:true});
+  },[reading]);
+  // Resolve the exact volume once, while the camera is approaching the desk.
   useEffect(()=>{
-    if(example||book.document)return;
+    if(book.document)return;
     let cancelled=false;
-    preview(book).then(doc=>{if(!cancelled)setDocument(doc);}).catch(()=>{/* Keep the shelf cover. */});
+    const request=example ? import('@/lib/book-showcase').then(m=>m.newShowcase()) : preview(book);
+    request.then(doc=>{
+      if(!example && doc.id!==book.id)throw new Error('Book changed');
+      if(!cancelled)setDocument(doc);
+    }).catch(()=>{if(!cancelled)setFailed(true);});
     return ()=>{cancelled=true;};
-  },[book,example,preview]);
+  },[book,example,preview,attempt]);
+  function unfold(){
+    if(failed){setFailed(false);retry(n=>n+1);return;}
+    if(!document)return;
+    if(!example)remember();
+    setReading(true);
+  }
+  function close(){
+    returning.current=true;
+    setReading(false);
+  }
   const ratio=example?1499/1049:book.widthMm/book.heightMm;
-  return <section className={s.closeup} aria-label={'At the desk · '+book.title}>
+  return <>
+  <section className={s.closeup} data-reading={reading} inert={reading} aria-label={'At the desk · '+book.title}>
     <div className={s.tabletop} aria-hidden/>
     <div className={s.tools}>
       <button ref={backButton} onClick={back}>← Back to room</button>
       <h2 data-example={example}>{example?<>Adventure <em>Book.</em></>:book.title}</h2>
       <p>{book.pageCount} pages{example?' · Example':''}</p>
       <div>
-        <button className={s.filled} disabled={opening} onClick={()=>read()}>Open book ↗</button>
-        {!example && <button disabled={opening} onClick={()=>read(true)}>Edit book</button>}
+        <button className={s.filled} disabled={opening||(!document&&!failed)} onClick={unfold}>{failed?'Retry opening':document?'Open book':'Opening…'}</button>
+        {!example && <button disabled={opening} onClick={()=>edit()}>Edit book</button>}
       </div>
       <button onClick={shelve}>Return to shelf</button>
       {!example && <button onClick={options}>Book options</button>}
     </div>
+    {failed && <p className={s.status} role="alert">Couldn’t load this book. Try opening it again.</p>}
     <div className={s.focusArea} style={{'--aspect':ratio} as CSSProperties}>
       <div data-close-book className={s.volume}>
         {example ? <div className={s.heirloom}><span>{book.title}</span></div> :
           <div className={s.binding} style={{'--cloth':book.cover.color} as CSSProperties}>
             <div inert><Cover book={document?.id===book.id?document:book}/></div>
           </div>}
-        <button disabled={opening} aria-label={'Read '+book.title} onClick={()=>read()}/>
+        <button ref={cover} disabled={opening||(!document&&!failed)} aria-label={'Read '+book.title} onClick={unfold}/>
       </div>
     </div>
     <button className={s.deskTea} aria-label="Hot tea" aria-pressed={tea} title={tea?'Let the tea cool':'Pour hot tea'} onClick={pour}>
       {tea && <><i/><i/></>}
     </button>
     <button className={s.deskPen} aria-label="Start a new book" title="Start a new book" onClick={create}/>
-  </section>;
+  </section>
+  {reading && document && <BookReader book={document} pauseMotion={paused} onDeskClose={close} onExit={back}
+    onEdit={()=>edit(example?document:undefined)} editLabel={example?'Make an editable copy ↗':undefined}/>}
+  </>;
 }

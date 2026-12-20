@@ -1,4 +1,6 @@
 .study {
+  --pull:.46s cubic-bezier(.22,.74,.2,1);
+  --room-height:clamp(42vw,calc(100svh - var(--dt-header-height) - var(--space-nav) - var(--dock)),62vw);
   --wine:#602437;
   --ivory:#fff9ed;
   --dock:100px;
@@ -13,13 +15,14 @@
 .stage {
   position:relative;
   overflow-anchor:none;
-  height:clamp(42vw,calc(100svh - var(--dt-header-height) - var(--space-nav) - var(--dock)),62vw);
+  height:var(--room-height);
   overflow:hidden;
   background:#60371e;
 }
 .viewport {
   position:absolute;
   inset:0;
+  height:var(--room-height);
   overflow:auto hidden;
   overscroll-behavior-x:contain;
   scrollbar-width:none;
@@ -59,7 +62,7 @@
 .night {background-image:url(/study/night.webp)}
 .dawn {background-image:url(/study/dawn.webp)}
 .backdrop,.face {
-  --finish:brightness(calc(var(--fill) * .96 + var(--noon)*.028)) saturate(.83);
+  --finish:brightness(calc(.96 + var(--noon)*.028)) saturate(.83);
   filter:var(--finish);
 }
 .backdrop {transition:filter .65s}
@@ -67,13 +70,37 @@
 .cloud {
   position:absolute;
   top:7%;left:9%;width:17%;height:17%;
-  opacity:calc(.24 - var(--night)*.21);
+  opacity:calc(.51 - var(--night)*.42);
   filter:brightness(1.22) saturate(.6);
   background:url(/memory-tree/cloud.webp) center / contain no-repeat;
-  animation:drift 92s ease-in-out infinite alternate;
+  animation:drift 42s linear infinite alternate;
 }
-.cloud+.cloud {left:66%;top:2%;width:13%;animation-delay:-45s}
-@keyframes drift {to{transform:translateX(80%)}}
+.cloud+.cloud {left:54%;top:2%;width:15%;animation-duration:57s;animation-delay:-19s}
+@keyframes drift {to{transform:translate3d(144%,5%,0)}}
+/* The river narrows against the distant bank, then turns into the inlet.
+   Crop reflections to that bend in the landscape, underneath the glass. */
+.stream {
+  position:absolute;left:35%;top:74%;width:30%;height:13%;
+  clip-path:polygon(70% 0,100% 0,92% 29%,82% 45%,100% 68%,98% 92%,60% 87%,38% 67%,0 100%,10% 66%,28% 46%,73% 28%,81% 15%);
+  opacity:calc(.87 - var(--night)*.64);
+}
+.stream i {
+  position:absolute;inset:0;color:#fffad9;
+  background:radial-gradient(ellipse 6% 2.7% at 83% 19%,currentColor,transparent),
+    radial-gradient(ellipse 9% 2.1% at 61% 42%,currentColor,transparent),
+    radial-gradient(ellipse 5% 2.9% at 76% 51%,currentColor,transparent),
+    radial-gradient(ellipse 11% 3% at 45% 65%,currentColor,transparent),
+    radial-gradient(ellipse 9% 2.2% at 19% 71%,currentColor,transparent),
+    radial-gradient(ellipse 4% 2.8% at 81% 79%,currentColor,transparent);
+  animation:current 5.4s linear infinite;
+}
+.stream i:nth-child(2) {animation-delay:-2.7s;top:11%;color:#ffefae}
+.stream i:nth-child(3) {animation:current 4.1s -3s linear infinite;top:-10%;color:#f4ffff}
+@keyframes current {
+  from {transform:translate(12%,-9%);opacity:0}
+  24%,73% {opacity:.95}
+  to {transform:translate(-15%,13%);opacity:0}
+}
 .birch {
   position:absolute;
   top:.7%;right:-1.8%;width:32%;aspect-ratio:2;
@@ -200,7 +227,7 @@
 }
 .rod:after {left:auto;right:-.4cqw;transform:scaleX(-1)}
 .study .room button.curtain {
-  transition:width .75s cubic-bezier(.22,.74,.2,1),left .75s cubic-bezier(.22,.74,.2,1);
+  transition:width var(--pull),left var(--pull);
   touch-action:pan-y;
   cursor:grab;
   filter:drop-shadow(.28cqw .27cqw .33cqw #34131866);
@@ -215,7 +242,7 @@
   filter:brightness(calc(.18 + var(--shade)*.79 - var(--night)*.17)) saturate(.73);
   transform-origin:top center;
   animation:breeze 5s ease-in-out infinite alternate;
-  transition:clip-path .7s,filter .65s;
+  transition:clip-path var(--pull),filter .65s;
 }
 .curtain[data-dragging=true] .fabric {transition:none}
 .hem {
@@ -252,7 +279,43 @@
 .curtain[data-side="1"] .tie:after {left:auto;right:-4%;transform:rotate(11deg)}
 .curtain[data-side="1"] .tie:before {right:-4%;left:auto}
 .curtain[data-side="1"] .tie {transform:rotate(-12deg)}
-.front {perspective:36cqw}
+.front {perspective:124cqw;perspective-origin:50% -17%}
+.front[data-hinge] .inside {
+  background:url(/desk/grain.webp),
+    linear-gradient(90deg,#311509 0%,#592b17 9%,#703819 10%,#472010 11%,#602e17 89%,#311309 90%,#52200d 98%,#34160a);
+  box-shadow:inset 0 1.3cqw 1.25cqw #170907b8,inset 0 0 .48cqw #160a03;
+  padding:0 11% 9%;
+}
+.front[data-hinge] .inside:before,.front[data-hinge] .inside:after {
+  content:'';position:absolute;inset:auto 0 0;height:11%;
+  background:linear-gradient(#441f0d,#743817 43%,#a25c2a 74%,#c6854b 79%,#53240b 86%,#39170b);
+  clip-path:polygon(11% 0,89% 0,100% 76%,100% 100%,0 100%,0 76%);
+}
+.front[data-hinge] .inside:after {bottom:61%;height:6%;box-shadow:0 .7cqw .7cqw #1f0c06a1}
+.front[data-hinge] .inside i {height:53%}
+.frontPanel {
+  position:absolute;inset:0;
+  transform-style:preserve-3d;
+  transition:transform .45s cubic-bezier(.21,.72,.23,1);
+}
+.front[data-hinge] .frontPanel {transform-origin:left}
+.front[data-hinge=right] .frontPanel {transform-origin:right}
+.front[data-hinge=left][aria-expanded=true] .frontPanel {transform:rotateY(-68deg)}
+.front[data-hinge=right][aria-expanded=true] .frontPanel {transform:rotateY(68deg)}
+/* The painted face stays at the hinge. The end grain and top rail recede
+   behind it, so the free edge has actual depth through the swing. */
+.front[data-hinge] .frontPanel:before,.front[data-hinge] .frontPanel:after {
+  content:'';position:absolute;inset:0 0 0 auto;width:.8cqw;
+  transform-origin:right;transform:rotateY(-90deg);
+  background:url(/desk/grain.webp),linear-gradient(90deg,#401908,#743717 50%,#9b5429 92%,#d58f4a);
+  box-shadow:inset 0 0 .13cqw #271006;
+}
+.front[data-hinge=right] .frontPanel:before {left:0;right:auto;transform-origin:left;transform:rotateY(90deg)}
+.front[data-hinge] .frontPanel:after {
+  inset:0 0 auto;width:auto;height:.8cqw;
+  transform-origin:top;transform:rotateX(-90deg);
+  background:linear-gradient(#7e3817,#cd8044);
+}
 .inside {
   position:absolute;inset:0;overflow:hidden;
   display:flex;gap:2%;align-items:flex-end;padding:0 8%;
@@ -266,7 +329,8 @@
   filter:brightness(.73);
 }
 .inside b {width:32%;height:31%;background:#f7e3c6 center/cover;border:.15cqw solid #f7e3c6;transform:rotate(-6deg);box-shadow:0 0 .4cqw #210e04}
-.front[data-hinge=right] .inside {flex-direction:row-reverse}
+.front[data-hinge=left] .inside {flex-direction:row-reverse}
+.front[data-hinge] .inside b {position:relative;box-shadow:0 .2cqw .3cqw #170900ba}
 .front:not([data-hinge]) .inside {align-items:flex-start;padding-top:3%}
 .front:not([data-hinge]) .inside i {height:200%}
 .front:not([data-hinge]) .inside b {height:110%}
@@ -278,11 +342,10 @@
 }
 .front[aria-expanded=true] {z-index:3}
 .front:hover .face {filter:var(--finish) brightness(1.12)}
-.front[aria-expanded=true] .face {transform:translateY(47%) scale(1.045);box-shadow:0 .65cqw .7cqw #1b0f0eb0}
-.front[data-hinge="left"] .face {transform-origin:left}
-.front[data-hinge="right"] .face {transform-origin:right}
-.front[data-hinge="left"][aria-expanded=true] .face {transform:rotateY(-67deg)}
-.front[data-hinge="right"][aria-expanded=true] .face {transform:rotateY(67deg)}
+.front:not([data-hinge])[aria-expanded=true] .frontPanel {transform:translateY(47%) translateZ(2cqw)}
+.front[aria-expanded=true] .face {box-shadow:0 .44cqw .6cqw #1b0f0ea8}
+.front[data-hinge][aria-expanded=true] .face {filter:var(--finish) brightness(.84)}
+.room .album,.room .throw {z-index:4}
 .study .room :is(.spine,.plant,.frame,.bird,.cushion,.throw,.tea,.pen,.album,.lampStand,.lampHead) {
   background-position:center;
   background-repeat:no-repeat;
@@ -316,8 +379,15 @@
   padding:.12cqw .28cqw;
 }
 .room .shelf:hover {box-shadow:inset 0 0 2cqw #ffaa332e}
-.room .spine:hover {transform:translateY(-3%) scale(1.04)}
+.room .spine:hover {transform:translateY(-3%)}
 .study .room .plant {background-image:url(/study/plant.webp)}
+/* Recolour just the ceramic glaze. Keep the vine and its cast shadow intact. */
+.plant:after,.potSample:after {
+  content:'';position:absolute;inset:0;
+  background:inherit;filter:hue-rotate(var(--glaze));
+  clip-path:polygon(18% 42%,31% 42%,33% 45%,54% 45%,58% 42%,65% 42%,65% 50%,74% 59%,67% 64%,66% 72%,60% 81%,22% 81%,9% 64%);
+}
+.swatches .potSample {position:relative;width:100%;height:auto;aspect-ratio:345/410}
 .study .room .frame {background-image:url(/study/frame.webp)}
 .frame span {position:absolute;inset:14%;background-size:cover;background-position:center}
 .study .room .bird {background-image:url(/study/bird.webp)}
@@ -431,6 +501,12 @@
 }
 /* Project the three openings across the writing surface, cushion and rug.
    Keep the clipped light beneath the separate objects and their shadows. */
+.curtainShade {
+  position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse 36% 42% at calc(11% + var(--aim)*23%) 55%,rgb(30 19 30 / calc(1 - var(--lamp)*.9)),#160f20);
+  transition:opacity var(--pull);
+}
+.curtainShade[data-dragging=true] {transition:none}
 .projection {overflow:clip}
 .projection[data-dragging=true] .sunlight:after,
 .projection[data-dragging=true] .leafShadow,
@@ -449,7 +525,7 @@
 .sunlight>span:before {
   background:var(--panes);
   clip-path:inset(0 var(--sun-end) 0 var(--sun-start));
-  transition:clip-path .75s cubic-bezier(.22,.74,.2,1);
+  transition:clip-path var(--pull);
   transform:skewX(var(--edge));
   transform-origin:50% 0;
 }
@@ -473,7 +549,7 @@
   background:url(/study/sunlight.svg) center/100% 100% no-repeat;
   opacity:calc(var(--opening)*.92);
   mask-image:linear-gradient(transparent 40%,#0008 56%,#000 60%,transparent 67% 72%,#000 87%);
-  transition:opacity .6s;
+  transition:opacity var(--pull);
 }
 .ambient {
   background:
@@ -496,7 +572,7 @@
   transform-origin:top right;
   transform:skewX(calc(var(--cast)*30deg + 9deg)) scaleY(.84);
   filter:brightness(.46) sepia(.3) blur(.19cqw);
-  transition:opacity .64s;
+  transition:opacity var(--pull);
 }
 .room:after {
   content:'';pointer-events:none;position:absolute;inset:0;
@@ -505,9 +581,10 @@
 }
 /* Move the camera over the writing surface. The scenery and the working
    windows behind it are the very same layers as the wide view. */
-.room {transform-origin:0% 46%;transition:transform .62s cubic-bezier(.22,.78,.18,1)}
+.room {transform-origin:0% 46%;transition:transform .43s cubic-bezier(.21,.76,.23,1)}
 .stage[data-zoom=true] .room {transform:translateX(-5%) scale(1.48)}
 .stage[data-zoom=true] .viewport {overflow:hidden}
+.stage[data-zoom=true] .album {visibility:hidden}
 .study.scenery {
   position:absolute;inset:0;
   overflow:hidden;min-height:0;pointer-events:none;
@@ -531,7 +608,7 @@
 .closeup {
   position:absolute;inset:24% 0 0;
   isolation:isolate;
-  --light:calc(.62 + var(--shade)*.31 + var(--lamp)*.09);
+  --light:calc(.62 + var(--shade)*.31 + var(--lamp)*.09 - var(--curtains)*.14);
 }
 .tabletop {
   position:absolute;inset:0;
@@ -539,7 +616,7 @@
     url(/study/desktop.webp) center / 100% 100%;
   box-shadow:inset 0 2px #ffc588ba,inset 0 7px 9px -4px #38100470,0 -4px 6px #24100e50;
   filter:brightness(var(--light)) saturate(.84);
-  animation:approach .52s cubic-bezier(.2,.84,.23,1);
+  animation:approach .43s cubic-bezier(.21,.76,.23,1);
 }
 .tabletop:before {
   content:'';position:absolute;inset:-1.18vw 0 100%;
@@ -551,14 +628,14 @@
   background:radial-gradient(ellipse at calc(9% + var(--aim)*65%) 44%,transparent 16%,#1c1e4d44 50%,#11163eac 100%);
   opacity:var(--night);
 }
-@keyframes approach {from{transform:translateY(52%);opacity:.18}}
+@keyframes approach {from{transform:translateY(52%)}}
 .tools {
   position:absolute;
   left:4.2%;width:21%;inset-block:4%;
   display:flex;flex-direction:column;
   justify-content:center;align-items:flex-start;
   color:#482819;
-  animation:arrive .38s .18s backwards;
+  animation:arrive .28s .12s backwards;
 }
 .study .tools h2 {
   margin:1.4vw 0 .7vw;
@@ -599,6 +676,26 @@
   aspect-ratio:var(--aspect);
   transform:rotate(-5deg);
   grid-area:1/1;
+}
+/* The original cover passes in front of the page, reaching the spine
+   edge-on before the inside board settles onto the opposite side. */
+.closeup[data-reading=true] {isolation:auto}
+.closeup[data-reading=true] .tools {visibility:hidden}
+.closeup[data-reading=true] .focusArea {z-index:3;pointer-events:none;visibility:hidden}
+.closeup[data-reading=true] .volume {
+  transform-origin:left;
+  animation:liftCover .24s cubic-bezier(.49,.02,.78,.63) backwards;
+}
+@keyframes liftCover {
+  from {visibility:visible;transform:perspective(2200px) rotate(-5deg)}
+  to {visibility:visible;transform:perspective(2200px) translate(calc(50% - 8vw),-5%) rotateY(-90deg)}
+}
+@media(max-width:820px),(max-aspect-ratio:6/5) {
+  @keyframes liftSmallCover {
+    from {visibility:visible;transform:perspective(1600px) rotate(-5deg)}
+    to {visibility:visible;transform:perspective(1600px) rotateY(-90deg)}
+  }
+  .closeup[data-reading=true] .volume {animation-name:liftSmallCover}
 }
 .study .volume button {
   position:absolute;inset:0;
@@ -706,7 +803,7 @@
 .stage[data-zoom=true] {height:clamp(48vw,calc(100svh - var(--dt-header-height) - var(--space-nav)),72vw)}
 .skip {position:absolute;z-index:10;left:1rem;top:1rem;padding:12px;background:var(--ivory);color:var(--wine)}
 .skip:not(:focus) {clip-path:inset(50%);pointer-events:none}
-.tips {position:absolute;inset:0;pointer-events:none}
+.tips {z-index:6;position:absolute;inset:0;pointer-events:none}
 .study .room .tips button {
   visibility:hidden;pointer-events:auto;transform:translate(-50%,-100%);
   padding:8px 10px;background:#fff5dd;color:#4e2431;border-radius:4px;
@@ -798,7 +895,13 @@
   font-size:13px;
   padding-inline:11px;
 }
-.study .panel button[aria-pressed=true] {background:#ebdcc4}
+.study .panel button[aria-pressed=true] {background-color:#ebdcc4}
+.swatches {display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:16px}
+.study .swatches button {padding:4px;border-radius:8px}
+.study .swatches button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--wine)}
+.swatches span {display:block;height:48px;background:center/contain no-repeat}
+.palette input {display:block;width:100%;min-height:38px}
+.study .palette label {display:block;margin:18px 0 8px}
 .study .panel label {font-size:13px;margin:12px 0}
 .study .panel .picker {cursor:pointer;position:relative;overflow:hidden;display:grid;align-items:center;margin:0}
 .study .panel .picker:focus-within {outline:2px solid var(--wine)}
@@ -836,7 +939,7 @@
 .status {top:2%;left:50%;transform:translateX(-50%);font-size:14px;max-width:92%;width:max-content}
 .stage[data-paused=true] *,
 .stage[data-paused=true] .room *:before,.stage[data-paused=true] .room *:after {
-  animation-play-state:paused!important;transition:none!important
+  animation:none!important;transition:none!important
 }
 @media(max-width:1200px) {
   .study .dock {padding-inline:2vw;grid-template-columns:minmax(0,1fr) auto auto;gap:1vw}
@@ -849,7 +952,7 @@
 }
 @media(max-width:970px),(max-aspect-ratio: 6/5) {
   .study {--dock:226px;--scene-height:calc(100svh - var(--dt-header-height) - var(--space-nav) - var(--dock))}
-  .study .stage {height:clamp(330px,var(--scene-height),146vw)}
+  .study {--room-height:clamp(330px,var(--scene-height),146vw)}
   .study .stage[data-zoom=true] {height:calc(100svh - var(--dt-header-height) - var(--space-nav));min-height:455px}
   .room {width:max(100%,min(224vw,calc(var(--scene-height)*1.73)));height:100%;min-width:min(590px,224vw)}
   .study .travel {
@@ -876,7 +979,7 @@
   .panel,.panel[data-left=true] {top:3%;bottom:auto;left:4%;right:auto;max-height:94%;padding:15px 18px}
 }
 @media(max-height:520px) and (orientation:landscape) {
-  .study .stage {height:49vw}
+  .study {--room-height:49vw}
   .study .stage[data-zoom=true] {height:calc(100svh - var(--dt-header-height));min-height:285px}
   .study .room {width:100%;min-width:0;height:52vw}
   .study .travel {display:none}

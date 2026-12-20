@@ -44,10 +44,35 @@ async function run(browser) {
   await click('← Library');
   await button('Read an example').waitFor();
   console.log('First visit, room tips, example and keyboard dismissal passed');
+  const study=page.getByRole('region',{name:'Illustrated study'});
+  const width=await study.evaluate(el=>el.clientWidth);
+  await click('First book guide');
+  assert.equal(await study.evaluate(el=>el.clientWidth),width);
+  await click('Close first book guide');
+  await page.getByRole('dialog').waitFor({state:'hidden'});
+  const outside=await study.evaluate(el=>el.getAnimations({subtree:true}).map(a=>a.animationName));
+  assert.ok(outside.some(name=>name?.endsWith('drift')));
+  assert.ok(outside.some(name=>name?.endsWith('current')));
   for(const name of ['Hot tea','Change pot colour','Change cushion colour','Change blanket colour','Change picture','Read a surprise book']){
     await button(name).hover();
     assert.notEqual(await button(name).evaluate(el=>getComputedStyle(el).backgroundImage),'none',name);
   }
+  for(const prop of ['cushion','blanket','pot']){
+    const name='Change '+prop+' colour';
+    await click(name);
+    assert.equal((await state())?.[prop]??0,0);
+    await click('Colour 3');
+    await click('Cancel');
+    assert.equal((await state())?.[prop]??0,0);
+    await click(name);
+    await click('Colour 2');
+    await click('Save colour');
+    assert.equal((await state())[prop],1);
+    await click(name);
+    await click('Original colour');
+    await click('Save colour');
+  }
+  console.log('Decor previews, cancel, save and restoring the original passed');
   for(const name of ['Left window','Middle window','Right window']){
     await click(name);
     assert.equal(await button(name).getAttribute('aria-pressed'),'true');
@@ -65,21 +90,38 @@ async function run(browser) {
         return v && v.scrollWidth===v.clientWidth && v.scrollLeft===0;
       });
       await button(inspect).press('Enter');
-      await click('Open book ↗');
-      assert.equal(await button('At the desk').getAttribute('aria-pressed'),'true');
+      const windowHandle=await button(name).elementHandle();
+      await click('Read '+sample);
+      await button('Close book').waitFor();
+      assert.ok(await windowHandle.evaluate(el=>el.isConnected));
+      await click('Close book');
+      await page.waitForFunction(name=>document.activeElement?.getAttribute('aria-label')===name,'Read '+sample);
+      await click('Open book');
       await button('Close book').waitFor();
       await snap('reading');
       assert.ok((await button('Next →').boundingBox()).y < 860);
       await click('Next →');
+      await page.getByText('Reading options',{exact:true}).click();
+      assert.equal(await button('At the desk').getAttribute('aria-pressed'),'true');
       await click('Rainy Afternoon');
       await click('At the desk');
+      await click('Back cover');
+      await close();
+      await click('Simple reading');
+      await page.getByRole('heading',{name:sample,exact:true}).waitFor();
+      await page.getByText('Reading options',{exact:true}).click();
+      await click('Book view');
+      await button('Next →').waitFor();
       await click('← Library');
       assert.equal(await button(name).getAttribute('aria-pressed'),'true');
       await click(inspect);
       await click('Return to shelf');
       await page.reload();
       await button('Choose a book from the shelf').waitFor();
+      const spine=await button(sample).boundingBox();
       await click(sample);
+      assert.equal((await button(sample).boundingBox()).width,spine.width);
+      assert.equal(await study.evaluate(el=>el.clientWidth),width);
       await click('Bring to desk');
       await button(inspect).waitFor();
       assert.equal(await button(sample).count(),0);
@@ -98,12 +140,20 @@ async function run(browser) {
   await page.getByRole('slider').press('End');
   assert.equal((await state()).aim,100);
   await close();
+  await button('Left curtain').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
   for(const [target,dx] of [['Left curtain',270],['Desk lamp',-60]]){
     const rect=await button(target).boundingBox();
     const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
     await page.mouse.move(x,y);
     await page.mouse.down();
     await page.mouse.move(x+dx,y,{steps:8});
+    if(target==='Left curtain'){
+      await page.waitForFunction(()=>{
+        const shade=document.querySelector('span[aria-hidden][data-dragging=true]');
+        return shade && Number(getComputedStyle(shade).opacity)>.05 && getComputedStyle(shade).transitionDuration==='0s';
+      });
+      assert.equal((await state()).curtains[0],0);
+    }
     await page.mouse.up();
   }
   assert.ok((await state()).aim<100);
@@ -122,6 +172,11 @@ async function run(browser) {
   for(const [i,name] of slots.entries()){
     await click(name);
     assert.equal(await button(name).getAttribute('aria-expanded'),'true',name);
+    if(i===3||i===7){
+      const prop=i===3?'View Every Little Thing About Us on desk':'Change blanket colour';
+      const layer=locator=>locator.evaluate(el=>Number(getComputedStyle(el).zIndex));
+      assert.ok(await layer(button(prop))>await layer(button(name)));
+    }
     await click('Add note');
     await page.getByLabel('Your note').fill('Note '+i);
     await click('Keep note');
@@ -184,7 +239,7 @@ async function run(browser) {
   await page.getByRole('dialog').getByRole('button',{name:'Restore',exact:true}).click();
   await click('← Return to study');
   await click('View Every Little Thing About Us on desk');
-  await click('Open book ↗');
+  await click('Open book');
   await click('← Library');
   await dock.getByRole('heading',{name:'Trip to the lake'}).waitFor();
   console.log('Editing, reading and shelf shortcuts preserve the last book and its drawer across reloads');
@@ -192,6 +247,11 @@ async function run(browser) {
   await page.getByRole('button',{name:/Trip to the lake.*↗/}).click();
   await page.getByLabel('Keep this book in').selectOption('cupboard2');
   await click('Show right cabinet');
+  const cabinet=button('Right cabinet');
+  await cabinet.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished)));
+  const storedSpine=await cabinet.locator('i').first().boundingBox();
+  const door=await cabinet.locator('span').nth(1).boundingBox();
+  assert.ok(storedSpine.x+storedSpine.width<=door.x,'A stored book stays visible beside the open door');
   await snap('stored');
   await close();
   await click('Bookshelf');
@@ -214,8 +274,9 @@ async function run(browser) {
   await page.reload();
   await click('View Trip to the lake on desk');
   await snap('real-cover');
-  await click('Open book ↗');
-  await button('At the desk').waitFor();
+  await click('Read Trip to the lake');
+  await button('Close book').waitFor();
+  await page.locator('[data-inline=true] header').getByText('Trip to the lake',{exact:true}).waitFor();
   await click('← Library');
   await click('View Trip to the lake on desk');
   await click('Edit book');
@@ -333,8 +394,8 @@ async function run(browser) {
       await click('View Sunsets in October on desk');
       await snap('mobile-zoom');
       assert.equal(await page.evaluate(()=>document.querySelector('main').getAnimations({subtree:true}).length),0);
-      await click('Open book ↗');
-      await button('At the desk').waitFor();
+      await click('Open book');
+      await button('Close book').waitFor();
       await snap('mobile-read');
       await click('← Library');
       await click('View Sunsets in October on desk');

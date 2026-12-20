@@ -48,6 +48,7 @@ type Props = {
   create:(where?:string)=>void;example:()=>void;guide:()=>void;
   read:(entry:BookShelfEntry,edit?:boolean)=>void;
   preview:(book:BookShelfEntry)=>Promise<MemoryBookDocument>;
+  copyExample:(doc:MemoryBookDocument)=>void;
   light:ReturnType<typeof useLight>;
 };
 const panels:Record<string,string>={
@@ -55,6 +56,8 @@ const panels:Record<string,string>={
 };
 const decorNames=['Cushion','Blanket','Plant pot'] as const;
 const decorKeys=['cushion','blanket','pot'] as const;
+const decorArt=['pillow','throw','plant'];
+const decorStep=[65,65,70]; // Existing rooms store a palette index per object.
 const sections=['Desk','Window','Shelves'];
 
 // Keep labels attached to the room as it pans. Hide partial labels at the
@@ -89,11 +92,13 @@ function RoomTips({room,featured}:{room:StudyState;featured?:BookShelfEntry}) {
   </div>;
 }
 
-export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,light,displayName,status,library,locateId}:Props) {
+export function Study({room,update,books,ready,opening,error,create,example,guide,read,preview,copyExample,light,displayName,status,library,locateId}:Props) {
   const [panel,setPanel]=useState(locateId?'book:'+locateId:'');
   const [tips,setTips]=useState(false);
   const [section,setSection]=useState(0);
   const [aimPreview,setAimPreview]=useState<number>();
+  const [hue,setHue]=useState(0);
+  const decor=decorKeys.findIndex(key=>panel==='decor:'+key);
   const viewport=useRef<HTMLDivElement>(null);
   const stage=useRef<HTMLDivElement>(null);
   const flight=useRef<{from:DOMRect;destination:'desk'|'shelf'|'zoom';id:string}|null>(null);
@@ -110,7 +115,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
   const selected=volumes.find(b=>'book:'+b.id===panel);
   const location=spaces.find(space=>space.id===panel);
   const drawer=furniture.find(item=>item.id===panel);
-  const title=location?.name??selected?.title??panels[panel];
+  const title=decor>=0?decorNames[decor]:location?.name??selected?.title??panels[panel];
   const paused=room.paused;
   const style=lightStyle(room,light);
 
@@ -182,9 +187,12 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
     setPanel('');
     el.scrollTo({left:((el.firstElementChild?.clientWidth??el.scrollWidth)-el.clientWidth)*i/2,behavior:paused||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
-  function changeTint(i:number){
-    const key=decorKeys[i];
-    update({[key]:(room[key]+1)%5});
+  function customize(i:number){
+    setHue(Math.round(room[decorKeys[i]]*decorStep[i]));
+    choose('decor:'+decorKeys[i]);
+  }
+  function tint(i:number){
+    return (decor===i?hue:room[decorKeys[i]]*decorStep[i])+'deg';
   }
   function view(book:BookShelfEntry,edit?:boolean){if(book===sample)example();else read(book,edit);}
   const actions={books:volumes,room,update,choose,create:()=>{setPanel('');create(location?.id);},read:view,
@@ -205,16 +213,16 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
           <span className={s.contacts} aria-hidden/>
           <Shelf {...actions} guide={guide} create={()=>create()}/>
           <button title="Change pot colour" aria-label="Change pot colour" className={s.plant}
-            style={{...place([1475,222,129,148]),'--tint':room.pot*70+'deg'} as CSSProperties} onClick={()=>changeTint(2)}/>
+            style={{...place([1475,222,129,148]),'--glaze':tint(2)} as CSSProperties} onClick={()=>customize(2)}/>
           <button className={s.frame} title="Change picture" aria-label="Change picture" style={place([1405,381,117,118])} onClick={()=>choose('frame')}>
             {room.photo && <span style={{backgroundImage:'url('+room.photo+')'}}/>}
           </button>
           <button className={s.bird} style={place([1534,397,70,103])} title="Read a surprise book" aria-label="Read a surprise book"
             onClick={()=>available.length?read(available[Math.floor(Math.random()*available.length)]):example()}/>
           <button className={s.cushion} title="Change cushion colour" aria-label="Change cushion colour"
-            style={{...place([802,613,124,122]),'--tint':room.cushion*65+'deg'} as CSSProperties} onClick={()=>changeTint(0)}/>
+            style={{...place([802,613,124,122]),'--tint':tint(0)} as CSSProperties} onClick={()=>customize(0)}/>
           <button className={s.throw} title="Change blanket colour" aria-label="Change blanket colour"
-            style={{...place([1047,662,158,190]),'--tint':room.blanket*65+'deg'} as CSSProperties} onClick={()=>changeTint(1)}/>
+            style={{...place([1047,662,158,190]),'--tint':tint(1)} as CSSProperties} onClick={()=>customize(1)}/>
           <button className={s.tea} aria-label="Hot tea" title={room.tea?'Let the tea cool':'Pour hot tea'} aria-pressed={room.tea}
             style={place([560,520,83,62])} onClick={()=>update({tea:!room.tea})}>
             {room.tea && <><i/><i/></>}
@@ -227,16 +235,39 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
           {tips && <RoomTips room={room} featured={featured}/>}
         </div>
       </div>
-      {zoom && <DeskView book={featured} opening={opening} back={()=>choose('')} read={edit=>view(featured,edit)}
+      {zoom && <DeskView paused={paused} key={featured.id} book={featured} opening={opening} back={()=>choose('')}
+        edit={doc=>doc?copyExample(doc):read(featured,true)} remember={()=>update({lastBook:featured.id})}
         preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
         shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>}
       {title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
-        data-left={panel==='frame'||panel==='shelf'||(selected && bookPlace(room,selected.id).id!=='desk')||(drawer && drawer.box[0]>765)}>
+        data-left={decor>=0||panel==='frame'||panel==='shelf'||(selected && bookPlace(room,selected.id).id!=='desk')||(drawer && drawer.box[0]>765)}>
         <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
         {location && available.length>0 &&
           <button className={s.allBooks} onClick={library}>See all my books ({available.length}) →</button>}
         {location && <Contents {...actions} where={location.id}/>}
         {selected && <BookOptions {...actions} book={selected}/>}
+        {decor>=0 && <div className={s.palette}>
+          <div className={s.swatches} role="group" aria-label="Colour previews">
+            {[0,1,2,3,4].map(i=>{
+              const angle=i*decorStep[decor];
+              return <button key={i} aria-pressed={hue===angle} aria-label={i?'Colour '+(i+1):'Original colour'}
+                onClick={()=>setHue(angle)}>
+                <span className={decor===2?s.potSample:undefined} style={{
+                  backgroundImage:'url(/study/'+decorArt[decor]+'.webp)',
+                  ...(decor===2?{'--glaze':angle+'deg'}:{filter:'hue-rotate('+angle+'deg)'}),
+                } as CSSProperties}/>
+              </button>;
+            })}
+          </div>
+          <label>Fine-tune colour
+            <input type="range" min="0" max="359" value={hue} onChange={e=>setHue(+e.target.value)}/>
+          </label>
+          <button className={s.filled} onClick={()=>{
+            update({[decorKeys[decor]]:hue/decorStep[decor]});
+            choose('');
+          }}>Save colour</button>
+          <button onClick={()=>choose('')}>Cancel</button>
+        </div>}
         {panel==='frame' && <>
           <p>Place a small copy in the frame on your shelf. Only this browser will see it.</p>
           <div className={s.row}>
@@ -278,7 +309,7 @@ export function Study({room,update,books,ready,opening,error,create,example,guid
             {spaces.map(slot=><option key={slot.id} value={slot.id}>{slot.name}</option>)}
           </select></label>
           <p>Change colours</p>
-          <div className={s.row}>{decorNames.map((name,i)=><button key={name} onClick={()=>changeTint(i)}>{name}</button>)}</div>
+          <div className={s.row}>{decorNames.map((name,i)=><button key={name} onClick={()=>customize(i)}>{name}</button>)}</div>
           <div className={s.row}><button onClick={guide}>First book guide</button><button onClick={example}>Explore example ↗</button></div>
           <small>Tap the bird for a surprise read, the pen to start writing, or the picture frame to add a photo.</small>
         </>}

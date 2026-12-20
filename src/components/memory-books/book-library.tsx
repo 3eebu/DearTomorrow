@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { StationeryConfirm, StationeryDialog } from '@/components/stationery-dialog';
 import {cloudBooks} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
@@ -54,6 +54,17 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<BookShelfEntry | null>(null);
   const [guide, setGuide] = useState(false);
+  const inStudy=mode==='library' && room && !room.simple;
+  const studyDialog=inStudy && (guide||creating);
+  // Native dialogs lock root scrolling. Reserve only an existing scrollbar
+  // during that lock, leaving touch and overlay scrollbars edge-to-edge.
+  useLayoutEffect(()=>{
+    const root=document.documentElement;
+    if(!studyDialog || root.clientWidth>=window.innerWidth)return;
+    const previous=root.style.scrollbarGutter;
+    root.style.scrollbarGutter='stable';
+    return ()=>{root.style.scrollbarGutter=previous;};
+  },[studyDialog]);
   const [example, setExample] = useState<MemoryBookDocument>();
   const [exampleLoading, setExampleLoading] = useState(false);
   const [fromStudio, setFromStudio] = useState(false);
@@ -185,15 +196,19 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
       setNotice('The example could not open. Try again in a moment.');
     } finally { setExampleLoading(false); }
   }
+  function copyExample(source:MemoryBookDocument) {
+    const now = new Date().toISOString();
+    add({...structuredClone(source),id:uid(),title:source.title+' — copy',createdAt:now,updatedAt:now},'studio');
+  }
   const active = books.find(b => b.id === activeId)?.document ?? openedBook;
-  return <div className={s.app}>
+  return <div className={s.app} style={inStudy?{minHeight:0}:undefined}>
     <FrameProbe/>
-    {mode === 'library' && room && !room.simple && <Study room={room} update={updateRoom} books={books} light={light}
+    {inStudy && <Study room={room} update={updateRoom} books={books} light={light}
       displayName={displayName} status={status} locateId={locateId} library={()=>{
         filter({...initialFilters,archive:books.length>0 && books.every(b=>b.archived)});
         setLocateId(undefined);updateRoom({simple:true});window.scrollTo({top:0,behavior:'instant'});
       }}
-      ready={loaded} opening={opening||exampleLoading} error={loadError||issue} preview={store.loadBook}
+      ready={loaded} opening={opening||exampleLoading} error={loadError||issue} preview={store.loadBook} copyExample={copyExample}
       create={(where='desk')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
       read={(entry,edit)=>void withBook(entry,doc=>open(doc,edit?'studio':'read'))}/>}
     {mode === 'library' && room?.simple && <LibraryCatalogue room={room} updateRoom={updateRoom} books={books}
@@ -215,10 +230,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     {active && mode === 'organize' && <ChapterOrganizer book={active} onChange={update} onDone={() => go('library')} onError={setNotice}/>}
     {active && mode === 'gift' && <GiftStudio book={active} onChange={update} status={status}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')}/>}
-    {example && mode === 'example' && <BookReader book={example} desk={desk} editLabel="Make an editable copy ↗" onExit={() => go('library')} onEdit={() => {
-      const now = new Date().toISOString();
-      add({ ...structuredClone(example), id: uid(), title: `${example.title} — copy`, createdAt: now, updatedAt: now }, 'studio');
-    }}/>}
+    {example && mode === 'example' && <BookReader book={example} desk={desk} editLabel="Make an editable copy ↗" onExit={() => go('library')} onEdit={()=>copyExample(example)}/>}
     {notice && <div className={s.toast} role="alert"><span>{notice}</span><button onClick={() => setNotice('')}>Dismiss</button>{status === 'Unable to save' && <><button onClick={save}>Retry saving</button>{active && <button onClick={() => exportBook(active)}>Export current book</button>}</>}</div>}
     <input hidden ref={importRef} type="file" accept=".json,application/json" onChange={async event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; try { if (file.size > LIMITS.projectBytes) throw new Error('Choose a project smaller than 30 MB.'); const book = structuredClone(validateBook(JSON.parse(await file.text()))); book.id = uid(); book.title = (book.title + ' — imported').slice(0, 120); book.archived = false; book.createdAt = book.updatedAt = new Date().toISOString(); add(book); } catch (error) { setNotice(error instanceof Error ? error.message : 'Unable to import this project.'); } }}/>
     {deleting && <StationeryConfirm title={`Delete “${deleting.title}”?`}

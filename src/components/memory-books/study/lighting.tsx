@@ -43,7 +43,7 @@ type Props={room:StudyState;update:UpdateRoom};
 export function lightStyle(room:StudyState,light:ReturnType<typeof useLight>) {
   const dark=(room.curtains[0]+room.curtains[1])/2;
   return {
-    '--shade':(1-light.night*.46)*(1-dark*.23), '--fill':1-dark*.26,
+    '--shade':1-light.night*.46, '--curtains':dark,
     '--noon':light.midday,'--lamp':room.lamp?1:0,'--aim':room.aim/100,
     '--dawn':light.dawn*(1-light.night),
     '--cast':light.direction,
@@ -90,7 +90,10 @@ function Drapery({room,update,index,pending,setPending}:Props & {
       if(!e.isPrimary || e.button!==0)return;
       dragged.current=false;
       e.currentTarget.setPointerCapture(e.pointerId);
-      start.current={x:e.clientX,value,range:e.currentTarget.offsetWidth/w*440*(right?-1:1)};
+      // A user can catch the curtain partway through a click animation.
+      const unit=e.currentTarget.parentElement!.getBoundingClientRect().width/1672;
+      const current=clamp((e.currentTarget.getBoundingClientRect().width/unit-119)/440);
+      start.current={x:e.clientX,value:current,range:unit*440*(right?-1:1)};
     }} onPointerMove={drag} onPointerUp={()=>{
       if(pending!==undefined)move(value);
       start.current=null;
@@ -119,6 +122,7 @@ export function WindowSet({room,update}:Props) {
   return <>
     <div className={s.sky} style={place([153,96,988,403])} aria-hidden>
       <span className={s.cloud}/><span className={s.cloud}/>
+      <span className={s.stream}><i/><i/><i/></span>
       <span className={s.birch}/>
     </div>
     <div className={s.windows} style={place([148,94,1000,410])}>
@@ -146,17 +150,21 @@ export function WindowSet({room,update}:Props) {
 function WindowLight({left,right,dragging}:{left:number;right:number;dragging:boolean}) {
   const start=94+curtainWidth(left);
   const end=1200-curtainWidth(right);
-  return <div className={s.projection} aria-hidden data-dragging={dragging} style={{
-    '--sun-start':start/1672*100+'%', '--sun-end':(1-end/1672)*100+'%',
-    '--right-light':clamp((end-815)/150), '--opening':1-(left+right)/2,
-  } as CSSProperties}>
-    <div className={s.sunlight}>
-      <span className={s.deskLight}/>
-      <span className={s.seatLight}/>
-      <span className={s.floorLight}/>
+  return <>
+    <span className={s.curtainShade} aria-hidden data-dragging={dragging}
+      style={{opacity:(left+right)*.16}}/>
+    <div className={s.projection} aria-hidden data-dragging={dragging} style={{
+      '--sun-start':start/1672*100+'%', '--sun-end':(1-end/1672)*100+'%',
+      '--right-light':clamp((end-815)/150), '--opening':1-(left+right)/2,
+    } as CSSProperties}>
+      <div className={s.sunlight}>
+        <span className={s.deskLight}/>
+        <span className={s.seatLight}/>
+        <span className={s.floorLight}/>
+      </div>
+      <span className={s.leafShadow}/>
     </div>
-    <span className={s.leafShadow}/>
-  </div>;
+  </>;
 }
 
 export function Lamp({room,update,adjust}:{adjust:()=>void}&Props) {

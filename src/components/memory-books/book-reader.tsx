@@ -13,28 +13,32 @@ import { GiftActions, WrappedCover, useGiftPresentation } from './gift-presentat
 import giftStyles from './gift-presentation.module.css';
 import s from './book-reader.module.css';
 
-import {ReaderEnvironment,useEnvironment} from './reader-environment';
+import {ReaderEnvironment,ReadingAtmosphere,useEnvironment} from './reader-environment';
 import { Cover, BookSurface } from './cover-renderer';
 import {ReaderPlaces, savedPageIndex} from './reader-places';
 import making from './bookmaking.module.css';
 import environment from './reader-environment.module.css';
 type Direction = 1 | -1;
 type Gesture = { x: number; y: number; last: number; time: number; velocity: number; width: number; height: number; initial: number; corner: number; moved: boolean };
-export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', editLabel = 'Open Studio ↗', startWrapped = false, desk }: {
+export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', editLabel = 'Open Studio ↗', startWrapped = false, desk, onDeskClose, pauseMotion = false }: {
   book: MemoryBookDocument; onEdit?: () => void; onExit: () => void; exitLabel?: string; editLabel?: string;
-  startWrapped?: boolean; desk?: React.ReactNode;
+  startWrapped?: boolean; desk?: React.ReactNode; onDeskClose?:()=>void; pauseMotion?:boolean;
 }) {
+  const inline=!!onDeskClose;
+  const atDesk=inline||!!desk;
   const gift = useGiftPresentation(startWrapped && !!book.gift, book.id);
-  const {scene:environmentScene,choose:chooseEnvironment}=useEnvironment(book.id,!!desk);
+  const atmosphere=useEnvironment(book.id,atDesk);
+  const environmentScene=atmosphere.scene;
+  const Area=inline?'section':'main';
   const [backPreview,setBackPreview]=useState(false);
-  const [opened, setOpened] = useState(!!desk), [opening, setOpening] = useState(false);
-  const [index, setIndex] = useState(()=>desk?savedPageIndex(book):0), [single, setSingle] = useState(false), [linear, setLinear] = useState(false);
+  const [opened, setOpened] = useState(atDesk), [opening, setOpening] = useState(false);
+  const [index, setIndex] = useState(()=>atDesk?savedPageIndex(book):0), [single, setSingle] = useState(false), [linear, setLinear] = useState(false);
   const [advancedAvailable, setAdvancedAvailable] = useState(true);
   const [turn, setTurn] = useState<Direction | null>(null);
   const [interactions, setInteractions] = useState<ReadonlyMap<string, Interaction>>(new Map());
   const scene = useRef<HTMLDivElement>(null), volume = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
   const strips = useRef<(HTMLDivElement | null)[]>([]);
-  const progress = useRef(0), corner = useRef(0), frame = useRef(0), coverFrame = useRef(0), openAmount = useRef(desk ? 1 : 0);
+  const progress = useRef(0), corner = useRef(0), frame = useRef(0), coverFrame = useRef(0), openAmount = useRef(atDesk ? 1 : 0);
   const active = useRef<Direction | null>(null), drag = useRef<Gesture | null>(null), queued = useRef<Direction | null>(null);
   const reduced = useRef(false), hover = useRef(false);
   const count = single ? 20 : 32, step = single ? 1 : 2, last = lastSpread(book.pages.length, single);
@@ -42,7 +46,21 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   const timing = useRef<{ previous: number; intervals: number[]; costs: number[] }>({ previous: 0, intervals: [], costs: [] });
   const thickness = Math.max(2.2, book.pages.length * .22); // Visual stock allowance in CSS px, including scrapbook inserts.
   const commands = useRef({ next: () => {}, previous: () => {}, cancel: () => {} });
-  const coverTarget = useRef(!!desk);
+  const menu=useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(()=>{if(inline)scene.current?.focus({preventScroll:true});},[inline]);
+  useEffect(()=>{
+    if(!inline)return;
+    const dismiss=(e:Event)=>{
+      if(menu.current?.open && e.target instanceof Node && !menu.current.contains(e.target))menu.current.open=false;
+    };
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('focusin',dismiss);
+    return ()=>{
+      document.removeEventListener('pointerdown',dismiss);
+      document.removeEventListener('focusin',dismiss);
+    };
+  },[inline]);
+  const coverTarget = useRef(atDesk);
 
   useLayoutEffect(() => {
     const media = matchMedia('(max-width: 700px)'), motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,11 +68,11 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
       cancelAnimationFrame(frame.current); active.current = null; drag.current = null; queued.current = null; setTurn(null);
       setSingle(media.matches); setIndex(i => media.matches ? Math.min(i, book.pages.length - 1) : Math.ceil(i / 2) * 2);
     };
-    const preference = () => { reduced.current = motion.matches; };
+    const preference = () => { reduced.current = pauseMotion || motion.matches; };
     if (!CSS.supports('transform-style', 'preserve-3d')) { setAdvancedAvailable(false); setLinear(true); }
     resize(); preference(); media.addEventListener('change', resize); motion.addEventListener('change', preference);
     return () => { cancelAnimationFrame(frame.current); cancelAnimationFrame(coverFrame.current); media.removeEventListener('change', resize); motion.removeEventListener('change', preference); };
-  }, [book.pages.length]);
+  }, [book.pages.length, pauseMotion]);
 
   function stacks(cursor: number) {
     const root = volume.current; if (!root) return;
@@ -183,6 +201,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   }
   function unpeek() { if (hover.current && !drag.current) { hover.current = false; settle(false); } }
   function openCover(next: boolean) {
+    if(!next && onDeskClose){onDeskClose();return;}
     if (active.current) { cancelAnimationFrame(frame.current); finish(false); }
     queued.current = null; coverTarget.current = next;
     setOpened(next); setOpening(true);
@@ -227,6 +246,53 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     onPointerUp={() => release()} onPointerCancel={() => release(true)} onLostPointerCapture={() => { if (drag.current) release(true); }}
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(direction); } if (e.key === 'Escape') commands.current.cancel(); }}><span aria-hidden="true">{direction === 1 ? '›' : '‹'}</span></button>;
   const voiceScope = linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}:${single}` : 'closed-or-turning';
+  function closeMenu(){
+    if(!menu.current)return;
+    menu.current.open=false;
+    scene.current?.focus({preventScroll:true});
+  }
+  const chapters=!linear && <label>Find a chapter
+    <select aria-label="Jump to chapter" value="" disabled={turn !== null || opening} onChange={e=>{
+      const page=book.pages.find(p=>p.chapterId===e.target.value);
+      if(page){jumpToPage(page.id);closeMenu();}
+    }}>
+      <option value="">Chapters…</option>
+      {book.chapters.filter(c=>book.pages.some(p=>p.chapterId===c.id)).map(c=>
+        <option key={c.id} value={c.id}>{c.title}</option>)}
+    </select>
+  </label>;
+  const tools=<div>
+    <button disabled={!advancedAvailable} onClick={()=>{
+      commands.current.cancel();
+      cancelAnimationFrame(coverFrame.current);
+      openAmount.current=inline?1:0;
+      coverTarget.current=inline;
+      setOpening(false);
+      setOpened(inline);
+      if(gift.wrapped)gift.skip();
+      setLinear(v=>!v);
+      closeMenu();
+    }}>{linear?'Book view':'Simple reading'}</button>
+    <button onClick={async()=>{
+      closeMenu();
+      try {
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else await scene.current?.requestFullscreen();
+      } catch { /* Simple reading remains available if fullscreen is declined. */ }
+    }}>Fullscreen</button>
+    {book.gift && !opened && !opening && !gift.wrapped && !linear &&
+      <button onClick={()=>{setBackPreview(false);gift.replay();}}>{gift.presented?'Replay gift opening':'Present wrapped'}</button>}
+    <button disabled={gift.wrapped} aria-pressed={backPreview} onClick={()=>setBackPreview(v=>!v)}>Back cover</button>
+    {onEdit && <button onClick={onEdit}>{editLabel}</button>}
+  </div>;
+  const back=backPreview && <div className={making.backPreview+' '+s.previewBack} style={{aspectRatio:book.widthMm/book.heightMm}}>
+    <BookSurface book={book} surface="back"/>
+  </div>;
+  const places=<>
+    {!linear && !gift.wrapped && <ReaderPlaces book={book} pageId={opened?book.pages[visible[0]]?.id:undefined}
+      onJump={id=>{jumpToPage(id);closeMenu();}}/>}
+    <ReaderEnvironment {...atmosphere} desk={atDesk}/>
+  </>;
   return <VoicePlayer scope={voiceScope}><ReadingInteractions.Provider value={{
     states: interactions,
     update: (id, state) => setInteractions(previous => {
@@ -236,15 +302,30 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
       if (updated.size > 500) updated.delete(updated.keys().next().value!);
       return updated;
     }),
-  }}><div className={`${s.reader} ${environment.world}`} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); commands.current.cancel(); } }}>
-    <header className={s.readerTop}><button onClick={onExit}>{exitLabel}</button><span>{book.title}</span><div><button disabled={!advancedAvailable} onClick={() => { commands.current.cancel(); cancelAnimationFrame(coverFrame.current); openAmount.current = 0; coverTarget.current = false; setOpening(false); setOpened(false); if (gift.wrapped) gift.skip(); setLinear(v => !v); }}>{linear ? 'Book view' : 'Simple reading'}</button><button onClick={async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await scene.current?.requestFullscreen(); } catch { /* Simple reading remains available if fullscreen is declined. */ } }}>Fullscreen</button>{book.gift && !opened && !opening && !gift.wrapped && !linear && <button onClick={() => { setBackPreview(false); gift.replay(); }}>{gift.presented ? "Replay gift opening" : "Present wrapped"}</button>}<button disabled={gift.wrapped} aria-pressed={backPreview} onClick={() => setBackPreview(v => !v)}>Back cover</button>{onEdit&&<button onClick={onEdit}>{editLabel}</button>}</div></header>
-    {!linear && !gift.wrapped && <ReaderPlaces book={book} pageId={opened ? book.pages[visible[0]]?.id : undefined} onJump={jumpToPage}/>}{backPreview&&<div className={making.backPreview} style={{aspectRatio:book.widthMm/book.heightMm}}><BookSurface book={book} surface="back"/></div>}<ReaderEnvironment scene={environmentScene} choose={chooseEnvironment} desk={!!desk}/>{gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <main className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</main> : <>
-      <main className={`${s.readStage} ${single ? s.singleStage : ''}`} aria-label="Adventure Book reading area">
+  }}><div className={`${s.reader} ${environment.world}`} data-inline={inline} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
+      if (active.current) commands.current.cancel();
+      else if (backPreview) setBackPreview(false);
+      else if (menu.current?.open) {menu.current.open=false; menu.current.querySelector('summary')?.focus();}
+      else if (!document.fullscreenElement) onDeskClose?.(); } }}>
+    <header className={s.readerTop}>
+      <button onClick={onExit}>{exitLabel}</button><span>{book.title}</span>
+      {inline ? <>
+        <button onClick={onDeskClose}>Close book</button>
+        <details className={s.readMenu} ref={menu}>
+          <summary>Reading options</summary>
+          <div>{tools}{back}{places}{chapters}</div>
+        </details>
+      </> : tools}
+    </header>
+    {environmentScene!=='study' && <ReadingAtmosphere scene={environmentScene} paused={atmosphere.paused}/>}
+    {!inline && <>{places}{back}</>}
+    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
+      <Area className={`${s.readStage} ${single ? s.singleStage : ''}`} aria-label="Adventure Book reading area">
         {environmentScene==='study' && desk}
         <div className={s.groundShadow} aria-hidden="true"/>
         <div ref={volume} className={`${s.physicalBook} ${opened ? s.bookOpened : ''} ${opening ? s.opening : ''}`} data-material={book.cover.material} data-turning={turn !== null} style={{ '--open': openAmount.current, '--cover-shadow': Math.sin(Math.PI * openAmount.current), '--ratio': book.widthMm / book.heightMm, '--cover-color': book.cover.color, '--depth': `${thickness}px`, '--page-count': book.pages.length } as CSSProperties}>
           <div className={s.contact} aria-hidden="true"/>
-          <div className={s.backBoard} aria-hidden="true"/><div className={s.spine} aria-hidden="true">{book.cover.design?.bands!==false&&<><i/><i/><i/></>}{book.pages.length>=20&&<span className={making.spineText}>{book.cover.design?.spineTitle||book.title}</span>}</div>{book.cover.design?.ribbon&&<div className={making.ribbon} style={{"--ribbon":book.cover.design.ribbon} as CSSProperties}/>}
+          <div className={s.backBoard} aria-hidden="true"/><div className={s.spine} aria-hidden="true">{book.cover.design?.bands!==false&&<><i/><i/><i/></>}{book.pages.length>=20&&<span className={making.spineText}>{book.cover.design?.spineTitle||book.title}</span>}</div>{book.cover.design?.ribbon&&<div className={making.ribbon+' '+s.bookmark} style={{"--ribbon":book.cover.design.ribbon} as CSSProperties}/>}
           <div className={`${s.pageStack} ${s.stackLeft}`} aria-hidden="true"/><div className={`${s.pageStack} ${s.stackRight}`} aria-hidden="true"/>
           {!single && <div className={s.leftPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[leftIndex]?<PageContent book={book} page={book.pages[leftIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideFront"/>}</div>}
           <div className={s.rightPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[rightIndex]?<PageContent book={book} page={book.pages[rightIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideBack"/>}</div>
@@ -259,9 +340,9 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
           </div>)}</div>}
           {opened && !opening && <>{edge(-1)}{edge(1)}</>}
         </div>
-      </main>
+      </Area>
       {gift.wrapped ? <GiftActions releasing={gift.releasing} unwrap={gift.unwrap} skip={gift.skip}/> : <div className={s.readControls}>{opened ? <><button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button><span aria-live="polite">{label}</span><button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button></> : <p>A story made to be opened. Tap the cover.</p>}</div>}
-      {opened && <footer className={s.readerFoot}><button onClick={() => openCover(false)}>Close book</button><label>Find a chapter<select aria-label="Jump to chapter" value="" disabled={turn !== null || opening} onChange={e => { const target = book.pages.findIndex(p => p.chapterId === e.target.value); if (target >= 0) setIndex(single ? target : Math.ceil(target / 2) * 2); }}><option value="">Chapters…</option>{book.chapters.filter(c => book.pages.some(p => p.chapterId === c.id)).map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label><small>Drag a page edge · Arrow keys to turn · Escape to let go</small></footer>}
+      {opened && !inline && <footer className={s.readerFoot}><button onClick={() => openCover(false)}>Close book</button>{chapters}<small>Drag a page edge · Arrow keys to turn · Escape to let go</small></footer>}
     </>}
   </div></ReadingInteractions.Provider></VoicePlayer>;
 }

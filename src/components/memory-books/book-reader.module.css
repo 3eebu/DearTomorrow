@@ -79,3 +79,108 @@
 .reader[data-scene=candle] .boardEdge { box-shadow: inset -3px -1px 3px #f6bd795d; }
 .reader[data-scene=morning] .boardEdge { box-shadow: inset 3px 0 3px #fff3d842; }
 @media (max-width:700px) { .singleStage .contact { left: -1%; } }
+
+/* The open volume occupies the same study as the closed one. The controls
+   float over the window and writing surface, leaving the artwork in place. */
+.reader[data-inline=true] {
+  position:absolute;inset:0;z-index:2;min-height:0;outline:0;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  overflow:hidden;
+  --paper:#fff6e6;
+  --ink:#522134;
+}
+.reader[data-inline=true][data-scene=study] {background:transparent}
+.reader[data-inline=true][data-scene=study]:fullscreen {background:#9f6437 url(/study/desktop.webp) center/cover}
+.reader[data-inline=true][data-scene=candle] {--paper:#392c29;--ink:#fff0d6}
+.reader[data-inline=true] .readerTop,
+.reader[data-inline=true] .readControls {
+  color:var(--ink);
+  background:var(--paper) url(/desk/grain.webp);
+  justify-self:center;
+  border-radius:32px;
+  box-shadow:0 3px 10px #31181040,inset 0 0 0 1px #ad7b4533;
+  max-width:calc(100% - 20px);
+  min-height:44px;padding:0 10px;gap:8px;
+}
+.reader[data-inline=true] .readerTop {
+  z-index:6;margin-top:14px;
+  position:relative;
+}
+.reader[data-inline=true] .readerTop>span {
+  font:italic 17px Georgia,serif;
+  max-width:32vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-inline:18px;color:var(--ink);
+}
+.reader[data-inline=true] :is(.readerTop,.readControls) button,
+.readMenu>summary {
+  color:var(--ink);font:500 14px/1.3 'DM Sans',sans-serif!important;
+  padding:8px 14px;min-height:44px;
+}
+.reader[data-inline=true] :is(.readerTop,.readControls) button:not(:disabled):hover,
+.readMenu summary:hover {text-decoration:underline;text-underline-offset:3px}
+.readMenu summary {cursor:pointer;padding-block:12px}
+.readMenu>summary {white-space:nowrap;list-style:none;display:flex;align-items:center;gap:9px}
+.readMenu>summary::-webkit-details-marker {display:none}
+.readMenu>summary:after {content:'';width:.43em;height:.43em;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-.12em)}
+.readMenu>div {
+  position:absolute;right:0;top:calc(100% + 8px);
+  width:min(356px,calc(100vw - 38px));max-height:min(60dvh,520px);
+  overflow:auto;overscroll-behavior:contain;
+  background:var(--paper);border:1px solid #ba9366;border-radius:12px;
+  padding:14px;box-shadow:0 10px 28px #2e160f4a;
+}
+.readMenu>div>div:first-child {display:grid;grid-template-columns:1fr 1fr}
+.readMenu>div>div {max-width:100%}
+.readMenu .previewBack {max-width:85%;position:relative}
+.readMenu>div>div:has(>details) {border-block:1px solid #bb8c625e;margin-block:8px!important}
+.readMenu>div summary,.readMenu>div label {font:15px Georgia,serif}
+.readMenu>div nav {padding-inline:0;flex-wrap:wrap}
+.readMenu>div select {min-height:40px;font-size:16px}
+.reader[data-inline=true] .readStage {
+  min-height:0;min-width:0;
+  padding:clamp(12px,11svh,150px) 20px 18px;
+  container-type:size;
+  animation:revealPages .36s cubic-bezier(.22,.76,.26,1);
+}
+.reader[data-inline=true] .readStage .physicalBook {
+  width:min(94cqw,calc(94cqh * var(--ratio) * 2));
+}
+.reader[data-inline=true] .singleStage .physicalBook {
+  width:min(96cqw,calc(94cqh * var(--ratio)));
+}
+.reader[data-inline=true] .readStage :is(.leftPage,.stackLeft) {
+  transform-origin:right;
+  animation:unfold .29s .23s cubic-bezier(.16,.65,.29,1) backwards;
+}
+.reader[data-inline=true] .readStage :is(.hingedCover,.contact,.castShadow) {
+  animation:settleShadow .22s .25s backwards;
+}
+@keyframes revealPages {from{transform:translate(-8%,6%) rotate(-5deg) scale(.88)}}
+@keyframes unfold {from{transform:translateZ(4px) rotateY(90deg)}}
+@keyframes settleShadow {from{opacity:0}}
+.reader[data-inline=true] .physicalBook .bookmark {height:calc(100% + 17px)}
+.reader[data-inline=true] .readControls {margin-bottom:16px;gap:18px;font:italic 15px Georgia,serif}
+.reader[data-inline=true] .linearReader {
+  overflow:auto;margin:16px auto;padding:18px clamp(20px,4vw,52px);
+  max-width:min(92%,750px);width:100%;background:var(--paper);
+}
+@media(max-width:700px) {
+  .reader[data-inline=true] .readerTop,
+  .reader[data-inline=true] .readControls {padding:0 5px;gap:3px}
+  .reader[data-inline=true] :is(.readerTop,.readControls) button,.readMenu>summary {
+    font-size:clamp(11px,3.35vw,14px)!important;padding-inline:6px;
+  }
+  .reader[data-inline=true] .readStage {padding:6svh 8px 8px}
+  .reader[data-inline=true] .readControls {font-size:13px;gap:10px}
+  .readMenu>div {right:50%;transform:translateX(50%)}
+}
+@media(max-height:520px) {
+  .reader[data-inline=true] .physicalBook .bookmark {height:calc(100% + 8px)}
+  .reader[data-inline=true] .readStage {padding:8px}
+  .reader[data-inline=true] .readerTop {margin-top:4px}
+  .reader[data-inline=true] .readControls {margin-bottom:4px}
+  .readMenu>div {max-height:48svh}
+}
+@media(prefers-reduced-motion:reduce) {
+  .reader[data-inline=true] .readStage,.reader[data-inline=true] .readStage :is(.leftPage,.stackLeft,.hingedCover,.contact,.castShadow) {animation:none}
+}

@@ -20,9 +20,11 @@ export function StorageFronts({open,select,light,books,room}:{
         {stored.slice(0,4).map(book=><i key={book.id} style={{backgroundImage:'url(/study/'+binding(room,book)+'.webp)'}}/>)}
         {notes.slice(0,2).map(m=><b key={m.id} style={m.photo?{backgroundImage:'url('+m.photo+')'}:undefined}/>)}
       </span>
-      <span className={s.face}>
-        <span style={{position:'absolute',width:1672/w*100+'%',height:941/h*100+'%',left:-x/w*100+'%',top:-y/h*100+'%'}}>
-          <Layers light={light}/>
+      <span className={s.frontPanel}>
+        <span className={s.face}>
+          <span style={{position:'absolute',width:1672/w*100+'%',height:941/h*100+'%',left:-x/w*100+'%',top:-y/h*100+'%'}}>
+            <Layers light={light}/>
+          </span>
         </span>
       </span>
     </button>;

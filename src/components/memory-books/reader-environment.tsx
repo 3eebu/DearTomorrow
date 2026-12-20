@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import s from './reader-environment.module.css';
 export function useEnvironment(id:string,desk=false){
+  const [paused,setPaused]=useState(false);
   const [scene,setScene]=useState(desk?'study':'morning');
   useEffect(()=>{
     if(desk)return;
@@ -10,23 +11,19 @@ export function useEnvironment(id:string,desk=false){
       if(v&&['morning','candle','rain'].includes(v))setScene(v);
     }catch{}
   },[id,desk]);
-  return {scene,choose:(v:string)=>{
+  return {scene,paused,toggle:()=>setPaused(v=>!v),choose:(v:string)=>{
     setScene(v);
     if(v!=='study')try{sessionStorage.setItem('dt-scene:'+id,v);}catch{}
   }};
 }
-export function ReaderEnvironment({ scene, choose, desk=false }: { scene: string; choose: (value: string) => void; desk?:boolean }) {
-  const [paused, setPaused] = useState(false);
-  return <>
-    <nav className={s.picker} aria-label="Reading environment">
+export function ReaderEnvironment({ scene, choose, paused, toggle, desk=false }: ReturnType<typeof useEnvironment> & {desk?:boolean}) {
+  return <nav className={s.picker} aria-label="Reading environment">
       {desk && <button aria-pressed={scene==='study'} onClick={()=>choose('study')}>At the desk</button>}
       {[['morning', 'Morning Sun'], ['candle', 'Candlelight'], ['rain', 'Rainy Afternoon']].map(([value, label]) =>
         <button key={value} aria-pressed={scene === value} onClick={() => choose(value)}>{label}</button>
       )}
-      {scene!=='study' && <button type="button" aria-pressed={paused} onClick={() => setPaused(value => !value)}>Pause scene motion</button>}
-    </nav>
-    {scene!=='study' && <ReadingAtmosphere scene={scene} paused={paused}/>}
-  </>;
+      {scene!=='study' && <button type="button" aria-pressed={paused} onClick={toggle}>Pause scene motion</button>}
+  </nav>;
 }
 
 export function ReadingAtmosphere({ scene, paused }: { scene: string; paused: boolean }) {
