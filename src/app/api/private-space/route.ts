@@ -8,6 +8,7 @@ import {recordServiceEvent} from '@/lib/accounts/service-events';
 import {cloudChunkBytes,cloudMaxParts,cloudRequestBytes,directCloudRequestBytes} from '@/lib/accounts/cloud-transport';
 import {BodyTooLarge,boundedBytes} from '@/lib/accounts/request-body';
 import type {BookShelfEntry} from '@/lib/book-shelf';
+import {valleyDesign} from '@/lib/memory-books';
 import type {Tree} from '@/lib/memory-tree';
 
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -158,20 +159,25 @@ export async function POST(request:NextRequest) {
         // Select only shelf fields through the owner's RLS policy. The second scope
         // read guards against a save between the revision and projection queries.
         const {data:rows,error:rowError}=await client.from('dt_documents').select(
-          'source_id,title,updated_at,summary,subtitle:payload->>subtitle,createdAt:payload->>createdAt,archived:payload->archived,widthMm:payload->widthMm,heightMm:payload->heightMm,color:payload->cover->>color,material:payload->cover->>material,chapters:payload->chapters,bookmaking:payload->bookmaking'
+          'source_id,title,updated_at,summary,subtitle:payload->>subtitle,createdAt:payload->>createdAt,archived:payload->archived,widthMm:payload->widthMm,heightMm:payload->heightMm,color:payload->cover->>color,material:payload->cover->>material,motif:payload->cover->design->>motif,frontId:payload->cover->design->surfaces->front->>id,chapters:payload->chapters,bookmaking:payload->bookmaking'
         ).eq('owner_id',user.id).eq('kind','books');
         const {data:latest,error:latestError}=await client.rpc('dt_scope',{kind_name:kind,include_content:false});
         if(rowError||latestError||!rows||!latest)return failure(503,'Your book shelf could not be opened.');
         if(latest.revision!==scope.revision||rows.length!==scope.documents.length) {
           return failure(409,'Your book shelf changed while it was opening. Reload to see the latest version.');
         }
-        const books:BookShelfEntry[]=rows.map(row=>({
-          id:row.source_id,title:row.title,subtitle:row.subtitle??'',createdAt:row.createdAt??row.updated_at,
-          updatedAt:row.updated_at,archived:row.archived===true,widthMm:Number(row.widthMm)||203.2,heightMm:Number(row.heightMm)||203.2,
-          cover:{color:row.color??'#643e4a',material:row.material==='leather'||row.material==='smooth'?row.material:'linen'},
-          pageCount:Number(row.summary?.pages)||0,chapterCount:Array.isArray(row.chapters)?row.chapters.length:0,
-          bookmaking:shelfBookmaking(row.bookmaking),
-        }));
+        const books:BookShelfEntry[]=rows.map(row=>{
+          // Rebuild the guided thumbnail without fetching page objects or photos.
+          const material=row.material==='leather'||row.material==='smooth'?row.material:'linen';
+          const design=row.motif==='valley' && row.frontId==null ? valleyDesign(row.title,material) : undefined;
+          return {
+            id:row.source_id,title:row.title,subtitle:row.subtitle??'',createdAt:row.createdAt??row.updated_at,
+            updatedAt:row.updated_at,archived:row.archived===true,widthMm:Number(row.widthMm)||203.2,heightMm:Number(row.heightMm)||203.2,
+            cover:{color:row.color??'#643e4a',material,design},
+            pageCount:Number(row.summary?.pages)||0,chapterCount:Array.isArray(row.chapters)?row.chapters.length:0,
+            bookmaking:shelfBookmaking(row.bookmaking),
+          };
+        });
         return streamedJson({revision:scope.revision,books});
       }
       if(input.content===true) {

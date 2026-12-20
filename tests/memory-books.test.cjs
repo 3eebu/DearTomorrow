@@ -12,6 +12,19 @@ test('book creation produces independent, serializable documents', () => {
   assert.notEqual(a.id, b.id); assert.notEqual(a.pages[0].id, b.pages[0].id);
   assert.equal(validateBook(JSON.parse(JSON.stringify(a))).title, 'Our First Year');
 });
+test('the valley cover survives a backup and unknown motifs fail validation', () => {
+  for (const material of ['linen','leather','smooth']) {
+    const book=make();
+    book.cover.material=material;
+    book.cover.design=sandbox.exports.valleyDesign(book.title,material);
+    const restored=validateBook(JSON.parse(JSON.stringify(book)));
+    assert.equal(restored.cover.design.motif,'valley');
+    assert.equal(restored.cover.design.lettering,'gold');
+    assert.equal(restored.cover.design.fabric,material==='smooth'?'matte':material);
+    restored.cover.design.motif='unknown';
+    assert.throws(()=>validateBook(restored));
+  }
+});
 test('square, landscape and portrait dimensions survive a backup round trip', () => {
   for (const [w,h] of [[203.2,203.2],[254,203.2],[148,210]]) {
     const b = make(); b.widthMm = w; b.heightMm = h;

@@ -1,12 +1,12 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StationeryConfirm, StationeryDialog } from '@/components/stationery-dialog';
 import {cloudBooks} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
-import { createBook, formats, LIMITS, uid, validateBook, type MemoryBookDocument } from '@/lib/memory-books';
+import { LIMITS, uid, validateBook, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, loadLibrary, saveLibrary } from '@/lib/memory-book-storage';
 import { bookShelfEntry, type BookShelfEntry } from '@/lib/book-shelf';
-import { Cover } from './cover-renderer';
+import { CreateBook } from './create-book';
 import { BookStudio } from './book-studio';
 import {CoverStudio} from './cover-studio';
 import {ChapterOrganizer} from './chapter-organizer';
@@ -55,7 +55,8 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const [deleting, setDeleting] = useState<BookShelfEntry | null>(null);
   const [guide, setGuide] = useState(false);
   const inStudy=mode==='library' && room && !room.simple;
-  const studyDialog=inStudy && (guide||creating);
+  const studyDialog=inStudy && guide;
+  const createTrigger=useRef<HTMLElement|null>(null);
   // Native dialogs lock root scrolling. Reserve only an existing scrollbar
   // during that lock, leaving touch and overlay scrollbars edge-to-edge.
   useLayoutEffect(()=>{
@@ -162,9 +163,28 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
       setOpening(false);
     }
   }
+  function canAdd() {
+    if (!loaded) { setNotice('Your library is unavailable. You can still read the example.'); return false; }
+    if (drafts.current.length >= LIMITS.books) { setNotice('Your library is full. Export a backup before making room for another book.'); return false; }
+    return true;
+  }
+  function begin(where='shelf') {
+    if(!canAdd())return;
+    createTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    setDestination(where);
+    setCreating(true);
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function cancelCreation() {
+    setCreating(false);
+    requestAnimationFrame(()=>{
+      const target=createTrigger.current?.isConnected?createTrigger.current:
+        document.querySelector<HTMLElement>('[aria-label="＋ Create a book"], [data-create-book]');
+      target?.focus();
+    });
+  }
   function add(book: MemoryBookDocument, next: 'studio' | 'read' = 'read') {
-    if (!loaded) { setNotice('Your library is unavailable. You can still read the example.'); return; }
-    if (drafts.current.length >= LIMITS.books) { setNotice('Your library is full. Export a backup before making room for another book.'); return; }
+    if(!canAdd())return;
     filter(initialFilters);
     change(current => [...current, bookShelfEntry(book)]); setCreating(false); open(book, next);
   }
@@ -200,6 +220,12 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     const now = new Date().toISOString();
     add({...structuredClone(source),id:uid(),title:source.title+' — copy',createdAt:now,updatedAt:now},'studio');
   }
+  const creation=creating && room && <CreateBook simple={room.simple} paused={room.paused}
+    tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={book=>{
+      if(!canAdd()){cancelCreation();return;}
+      if(destination!=='shelf')updateRoom(moveBook(room,book.id,destination));
+      add(book,'studio');
+    }}/>;
   const active = books.find(b => b.id === activeId)?.document ?? openedBook;
   return <div className={s.app} style={inStudy?{minHeight:0}:undefined}>
     <FrameProbe/>
@@ -209,16 +235,17 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
         setLocateId(undefined);updateRoom({simple:true});window.scrollTo({top:0,behavior:'instant'});
       }}
       ready={loaded} opening={opening||exampleLoading} error={loadError||issue} preview={store.loadBook} copyExample={copyExample}
-      create={(where='desk')=>{setDestination(where);setCreating(true);}} example={browseExample} guide={()=>setGuide(true)}
+      creation={creation} create={(where='desk')=>begin(where)} example={browseExample} guide={()=>setGuide(true)}
       read={(entry,edit)=>void withBook(entry,doc=>open(doc,edit?'studio':'read'))}/>}
-    {mode === 'library' && room?.simple && <LibraryCatalogue room={room} updateRoom={updateRoom} books={books}
+    {room?.simple && creation}
+    {mode === 'library' && room?.simple && !creating && <LibraryCatalogue room={room} updateRoom={updateRoom} books={books}
       filters={filters} filter={filter} action={libraryAction}
       details={(entry,title,collection)=>void withBook(entry,doc=>{
         update({...doc,title,bookmaking:{...doc.bookmaking,version:1,collection:collection||undefined}});
         filter({...initialFilters,archive:doc.archived,sort:filters.sort});
       })}
       enterRoom={book=>{setLocateId(book?.id);updateRoom({simple:false});window.scrollTo({top:0,behavior:'instant'});}}
-      create={()=>setCreating(true)} example={browseExample} guide={()=>setGuide(true)}
+      create={()=>begin()} example={browseExample} guide={()=>setGuide(true)}
       importBackup={()=>importRef.current?.click()} cloud={!!scope} loaded={loaded} opening={opening||exampleLoading}
       loadMs={profileBook()?loadMs:undefined} issue={issue} loadError={loadError} status={status}/>}
     {active && mode === 'studio' && <BookStudio key={active.id} book={active} onChange={update} status={status} cloud={!!scope}
@@ -241,14 +268,8 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
         filter({...initialFilters,sort:filters.sort,archive:filters.archive && books.some(b=>b.archived && b.id!==deleting.id)});
         setDeleting(null);
       }}/>}
-    {creating && <CreateBook onCreate={book => {
-      if(room && loaded && books.length<LIMITS.books && destination!=='shelf'){
-        updateRoom(moveBook(room,book.id,destination));
-      }
-      setDestination('shelf');add(book,'studio');
-    }} onClose={() => {setCreating(false);setDestination('shelf');}}/>}
     {guide && <BookGuide onClose={() => setGuide(false)} onExample={() => void browseExample()} onCreate={loaded ? () => {
-      setGuide(false); setCreating(true);
+      setGuide(false); begin(room?.simple?'shelf':'desk');
     } : undefined}/>}
   </div>;
 }
@@ -257,47 +278,12 @@ function BookGuide({ onClose, onExample, onCreate }: { onClose: () => void; onEx
   return <StationeryDialog className={s.guide} size="small" title="Make your first Adventure Book"
     closeLabel="Close first book guide" onClose={onClose}>
     <ol>
-      <li><strong>Give it a shape.</strong> Name the book and choose a size for each page.</li>
-      <li><strong>Make the cover yours.</strong> Open Cover Studio to add initials, a message or a ribbon.</li>
+      <li><strong>Give it a shape.</strong> Name the book and choose a shape. Page options lets you set an exact size or start with blank pages.</li>
+      <li><strong>Make the cover yours.</strong> Choose Design cover for colour and fabric. Choose Open my book to save it and begin writing.</li>
       <li><strong>Start with one memory.</strong> In Studio, choose Photographs to add a picture and Writing to tell its story.</li>
       <li><strong>Turn the page.</strong> Choose Add page to keep going, then Read my book to open the finished cover.</li>
     </ol>
     <div className={s.dialogActions}><button className="dt-tactile-secondary" onClick={onExample}>Explore the example</button>{onCreate &&
       <button className="dt-tactile-primary" onClick={onCreate}>Make a book ↗</button>}</div>
   </StationeryDialog>;
-}
-
-function CreateBook({ onCreate, onClose }: { onCreate: (book: MemoryBookDocument) => void; onClose: () => void }) {
-  const form = useRef<HTMLFormElement>(null);
-  const [step, setStep] = useState(0);
-  const [title, setTitle] = useState('Our Little Forever');
-  const [subtitle, setSubtitle] = useState('A book of moments');
-  const [width, setWidth] = useState(203.2), [height, setHeight] = useState(203.2);
-  const [unit, setUnit] = useState('mm');
-  const [format, setFormat] = useState('Classic square');
-  const [color, setColor] = useState('#643e4a');
-  const [material, setMaterial] = useState<MemoryBookDocument['cover']['material']>('linen');
-  const [blank, setBlank] = useState(false);
-  const preview = { title, subtitle, cover: { color, material } } as MemoryBookDocument;
-  function moveStep(next: number) {
-    setStep(next);
-    requestAnimationFrame(() => {
-      const element = form.current?.closest('dialog');
-      element?.querySelector('.dt-sheet-scroll')?.scrollTo(0, 0);
-      element?.querySelector('h2')?.focus({ preventScroll: true });
-    });
-  }
-  function submit(event: FormEvent) { event.preventDefault(); if (step < 2) moveStep(step + 1); else { const book = createBook(title, width, height, color, material, blank); book.subtitle = subtitle; onCreate(book); } }
-  const ratio = Math.max(100, width) / Math.max(100, height);
-  return <StationeryDialog className={s.createDialog} size="wide" closeLabel="Close book setup" onClose={onClose}
-    title={['Begin with a feeling.', 'Give your story a shape.', 'Make it yours.'][step]}
-    eyebrow={<span className={s.eyebrow}>A NEW LITTLE FOREVER · {step + 1} OF 3</span>}>
-    <form ref={form} className={s.setupForm} onSubmit={submit}>
-    <div className={s.setupFields}>
-      {step === 0 && <><label>Book title<input required maxLength={120} value={title} onChange={e => setTitle(e.target.value)}/></label><label>Subtitle (optional)<input maxLength={200} value={subtitle} onChange={e => setSubtitle(e.target.value)}/></label><div className={s.startChoices}><button className="dt-relief-card" type="button" aria-pressed={!blank} onClick={() => setBlank(false)}><span>A gentle starting layout<small>Editable words & an empty Polaroid</small></span><span className="dt-option-mark" aria-hidden="true">✓</span></button><button className="dt-relief-card" type="button" aria-pressed={blank} onClick={() => setBlank(true)}><span>A beautifully blank book<small>Room for your own beginning</small></span><span className="dt-option-mark" aria-hidden="true">✓</span></button></div></>}
-      {step === 1 && <><label>Format<select value={format} onChange={e => { const f = formats.find(v => v[0] === e.target.value)!; setFormat(f[0]); setWidth(f[1]); setHeight(f[2]); }}>{formats.map(f => <option key={f[0]}>{f[0]}</option>)}</select></label><label>Units<select value={unit} onChange={e => setUnit(e.target.value)}><option value="mm">Millimetres</option><option value="in">Inches</option></select></label><div className={s.twoFields}>{([['Width', width, setWidth], ['Height', height, setHeight]] as const).map(([name, value, setter]) => <label key={name}>{name} ({unit})<input type="number" min={unit === 'mm' ? 100 : 3.94} max={unit === 'mm' ? 320 : 12.59} step="0.01" required value={Number((value / (unit === 'in' ? 25.4 : 1)).toFixed(2))} onChange={e => { setter(Number(e.target.value) * (unit === 'in' ? 25.4 : 1)); setFormat('Custom'); }}/></label>)}</div><p className={s.help}>Dimensions describe one page. Supported: 100–320 mm per side. The canvas and reading book use these exact proportions.</p></>}
-      {step === 2 && <><label>Cover material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="linen">Woven linen</option><option value="leather">Leather inspired</option><option value="smooth">Smooth hardcover</option></select></label><label>Cover colour<input type="color" value={color} onChange={e => setColor(e.target.value)}/></label><p className={s.help}>Your book begins with two pages. Add more whenever a memory needs a home.</p></>}
-      <div className={s.dialogActions}>{step > 0 && <button className="dt-tactile-secondary" type="button" onClick={() => moveStep(step - 1)}>Back</button>}<button className="dt-tactile-primary" type="submit">{step === 2 ? 'Create & edit my book ↗' : 'Continue ↗'}</button></div>
-    </div><div className={s.setupPreview}><div style={{ aspectRatio: ratio, width: `min(100%, ${340 * ratio}px)` }}><Cover book={preview}/></div><span>{Math.round(width)} × {Math.round(height)} mm per page · 2 pages</span></div>
-  </form></StationeryDialog>;
 }

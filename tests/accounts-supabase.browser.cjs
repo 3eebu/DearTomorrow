@@ -77,9 +77,7 @@ async function signIn(page, account) {
 async function createBook(page,bookTitle,savedLabel,withPhoto=false) {
   await page.getByRole('button', {name:/Create a book/}).click();
   await page.getByLabel('Book title', {exact:true}).fill(bookTitle);
-  await page.getByRole('button', {name:/Continue/}).click();
-  await page.getByRole('button', {name:/Continue/}).click();
-  await page.getByRole('button', {name:/Create & edit my book/}).click();
+  await page.getByRole('button', {name:'Open my book',exact:true}).click();
   await page.getByRole('status').filter({hasText:savedLabel}).waitFor();
   if (withPhoto) {
     await page.getByRole('button', {name:'Photographs',exact:true}).click();

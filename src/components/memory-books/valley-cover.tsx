@@ -1,0 +1,64 @@
+'use client';
+
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import type { MemoryBookDocument } from '@/lib/memory-books';
+import s from './valley-cover.module.css';
+
+function Sprig() {
+  return <svg viewBox="0 0 96 80" aria-hidden fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.25">
+    <path d="M4 75Q10 22 85 7M14 46Q22 31 22 12M11 54Q20 43 34 44M35 25Q46 18 57 25M53 16Q62 11 65 4"/>
+    <g fill="currentColor" stroke="none">
+      <path d="M8 61Q0 56 5 47Q10 52 8 61M14 45Q5 40 10 30Q17 37 14 45M17 38Q19 26 32 26Q26 36 17 38M21 29Q10 21 16 15Q21 20 21 29M22 22Q29 13 32 14Q32 21 22 22M21 47Q25 55 33 50L21 47M41 22Q30 15 38 10Q42 15 41 22M46 20Q51 8 57 9Q54 17 46 20M52 23Q61 19 68 25L52 23M61 14Q73 11 75 19Q67 19 61 14M71 10Q76 2 81 4L71 10"/>
+      <circle cx="23" cy="9" r="2.6"/><circle cx="29" cy="7" r="1.4"/><circle cx="36" cy="44" r="2.3"/>
+      <circle cx="60" cy="27" r="1.7"/><circle cx="89" cy="6" r="2.6"/><circle cx="84" cy="12" r="1.8"/>
+    </g>
+  </svg>;
+}
+
+export function ValleyCover({book}:{book:Pick<MemoryBookDocument,'title'|'subtitle'|'cover'>}) {
+  const area=useRef<HTMLDivElement>(null);
+  const design=book.cover.design!;
+  const words=book.title.trim().split(/\s+/);
+  const accent=words.length<=5 && book.title.length<35 ? words.pop() : undefined;
+  const imprint=[design.initials,design.branding?'Dear Tomorrow':'',design.date].filter(Boolean).join(' · ');
+
+  // Fit the lettering to the actual typeface, including long unbroken names.
+  useLayoutEffect(()=>{
+    const box=area.current!;
+    function fit() {
+      if(!box.clientHeight)return;
+      box.style.removeProperty('--fit');
+      const overflows=()=>box.scrollHeight>box.clientHeight+1 || box.scrollWidth>box.clientWidth+1;
+      if(!overflows())return;
+      let lo=.05,hi=1;
+      for(let i=0;i<6;i++){
+        const size=(lo+hi)/2;
+        box.style.setProperty('--fit',String(size));
+        if(overflows())hi=size;
+        else lo=size;
+      }
+      box.style.setProperty('--fit',String(lo));
+    }
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(box);
+    document.fonts.addEventListener('loadingdone',fit);
+    return ()=>{observer.disconnect();document.fonts.removeEventListener('loadingdone',fit);};
+  },[book.title,book.subtitle,imprint]);
+
+  return <div className={s.cloth} data-ink={design.lettering} data-weave={design.fabric} data-bands={design.bands}
+    style={{backgroundColor:book.cover.color,'--ink':design.ink} as CSSProperties}>
+    <div className={s.binding} aria-hidden><i/><i/><i/></div>
+    <div className={s.frame}>
+      <Sprig/><Sprig/>
+      <div className={s.type} ref={area}>
+        <div>
+          {imprint && <div className={s.imprint}>{imprint}</div>}
+          <div className={s.name}>{words.join(' ')}{accent && <> <em>{accent}</em></>}</div>
+          {book.subtitle && <div className={s.subtitle}>{book.subtitle}</div>}
+        </div>
+      </div>
+      <div className={s.valley} aria-hidden/>
+    </div>
+  </div>;
+}

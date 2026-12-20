@@ -608,6 +608,19 @@
 .stage[data-zoom=true] .room {transform:translateX(-5%) scale(1.48)}
 .stage[data-zoom=true] .viewport {overflow:hidden}
 .stage[data-zoom=true] .album {visibility:hidden}
+/* Keep the live view through the windows while the desk comes forward. */
+.study .stage[data-zoom=true][data-creating=true] {height:auto;min-height:0}
+.stage[data-creating=true] :is(.lamp,.beam) {visibility:hidden}
+.study .stage[data-creating=true] .room {
+  /* Frame the same centre window without resizing the room mid-transition. */
+  transform:translate(calc(50vw - 56%),calc(8svh - 32.5% - min(0px,var(--room-height) - 44.4vw))) scale(1.45,.84);
+}
+@media(max-width:970px),(max-aspect-ratio:6/5) {
+  .study .stage[data-creating=true] .room {
+    min-height:355px;
+    transform:translate(calc(50vw - 54.2%),calc(4.1svh - 33.6%)) scale(1.4,.82);
+  }
+}
 .study.scenery {
   position:absolute;inset:0;
   overflow:hidden;min-height:0;pointer-events:none;

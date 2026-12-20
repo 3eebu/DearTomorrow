@@ -7,7 +7,7 @@ The library lives at `/memory-books`, linked from the existing homepage Memory B
 Working now:
 
 - Local multi-book library, title search, sort, archive/restore, duplicate, confirmed delete, project export and validated import as a separate book.
-- Three-step creation: title/subtitle, real page dimensions (presets or custom millimetres/inches), colour and linen/leather-inspired/smooth cover materials. Blank and editable starter layouts.
+- Name a book at the study desk or in the simple library. The title appears on a gold mountain cover as you type. Choose Square, Portrait or Landscape. Page options offers exact dimensions in millimetres or inches and a choice of blank or starter pages. Design cover offers a subtitle, colour and linen, leather-inspired or smooth finishes. Open my book creates the book in the chosen location and opens Studio. Leaving setup before opening creates no book.
 - Studio with free object placement, pointer dragging, resize and rotation handles, keyboard nudging and precise numeric controls. Text, personal photographs, Polaroids and a simple revealable note are supported. Typography, ink, opacity, crop position, layering, duplicate, lock, paper colour and texture controls are available.
 - Add/duplicate/delete/reorder pages; chapter labels, renaming, ordering and assigning pages to chapters. Page order remains explicit; reordering chapter labels does not silently move pages.
 - Undo/redo with one history entry per pointer drag and grouped continuous text/property edits.

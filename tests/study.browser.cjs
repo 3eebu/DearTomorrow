@@ -328,13 +328,36 @@ async function run(browser) {
   await click('Save room');
   assert.deepEqual(await state(),{...prior,fabric:'Ivory',trim:'Bare',prints:[]});
   console.log('Original study import, room previews, undo/redo, Escape, save, prints, reload and reset passed');
+  const setup=page.getByRole('region',{name:'Name your adventure.'});
+  await click('＋ Create a book');
+  await setup.waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  const cover=setup.locator('[data-ink=gold]');
+  for(const [shape,ratio] of [['Square',1],['Portrait',.75],['Landscape',1.25]]) {
+    await click(shape);
+    await page.waitForFunction(expected=>{
+      const el=document.querySelector('[data-ink=gold]');
+      return el && Math.abs(el.offsetWidth/el.offsetHeight-expected)<.02;
+    },ratio);
+  }
+  await click('Design cover');
+  await click('Pine');
+  await close();
+  assert.equal(await cover.evaluate(el=>el.style.backgroundColor),'rgb(36, 78, 64)');
+  await close();
+  await button('＋ Create a book').waitFor();
+  assert.deepEqual(await state(),{...prior,fabric:'Ivory',trim:'Bare',prints:[]});
   await click('Top left drawer');
   await click('New book');
   await page.getByLabel('Book title',{exact:true}).fill('Trip to the lake');
-  await click('Continue ↗');
-  await click('Continue ↗');
-  await click('Create & edit my book ↗');
+  assert.match(await cover.textContent(),/Trip to the lake/);
+  await click('Page options');
+  await page.getByRole('combobox',{name:'Units',exact:true}).selectOption('in');
+  assert.equal(await page.getByLabel('Width (in)').inputValue(),'10');
+  await click('Done');
+  await click('Open my book');
   await page.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
+  assert.ok(await page.locator('[data-writing]').first().evaluate(el=>el.scrollHeight<=el.clientHeight+1),'Whole starter heading fits');
   await click('Page 2');
   await click('Back to library');
   await page.reload();
@@ -410,9 +433,7 @@ async function run(browser) {
   await click('Back to library');
   await click('＋ Create a book');
   await page.getByLabel('Book title',{exact:true}).fill('Sunsets in October');
-  await click('Continue ↗');
-  await click('Continue ↗');
-  await click('Create & edit my book ↗');
+  await click('Open the cover');
   await page.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
   await click('Back to library');
   await button('View Sunsets in October on desk').waitFor();
@@ -511,6 +532,14 @@ async function run(browser) {
     await page.setViewportSize({width,height});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width));
     assert.equal(await page.evaluate(()=>document.querySelector('main').getAnimations({subtree:true}).length),0);
+    await click('＋ Create a book');
+    await setup.waitFor();
+    assert.equal(await setup.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Creating at '+width);
+    const bottom=await button('Open my book').evaluate(el=>el.getBoundingClientRect().bottom+scrollY);
+    assert.ok(bottom<=await page.evaluate(()=>document.documentElement.scrollHeight),'Reachable open button at '+width);
+    await close();
+    await button('＋ Create a book').waitFor();
     await click('Decorate');
     await click('Moonrise');
     await click('Garland');

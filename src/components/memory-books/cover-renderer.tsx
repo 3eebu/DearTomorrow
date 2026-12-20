@@ -1,6 +1,7 @@
 import { newElement, type MemoryBookDocument, type CoverSurface, type BookPage } from '@/lib/memory-books';
 import { coverDesign } from '@/lib/bookmaking';
 import { PageContent } from './page-content';
+import { ValleyCover } from './valley-cover';
 import s from './bookmaking.module.css';
 import legacy from './memory-books.module.css';
 import type {BookShelfEntry} from '@/lib/book-shelf';
@@ -33,13 +34,16 @@ export function BookSurface({ book, surface = 'front' }: { book: MemoryBookDocum
   if (inside && !book.cover.design) return <PageContent book={book}/>;
   return <div className={s.surface} data-fabric={inside ? 'paper' : design.fabric}
     data-finish={design.finish} data-lettering={inside ? 'print' : design.lettering}>
-    <PageContent book={book} page={coverPage(book, surface)}/>
+    {surface==='front' && design.motif==='valley' && !design.surfaces.front
+      ? <ValleyCover book={book}/>
+      : <PageContent book={book} page={coverPage(book, surface)}/>}
   </div>;
 }
 
 export function Cover({ book }: { book: MemoryBookDocument | BookShelfEntry }) {
   const document='pages' in book?book:book.document;
   if (document?.cover.design) return <BookSurface book={document}/>;
+  if (book.cover.design?.motif==='valley' && !book.cover.design.surfaces.front) return <ValleyCover book={book}/>;
   return <div className={`${legacy.cover} ${legacy[book.cover.material]}`} style={{ backgroundColor: book.cover.color }}>
     <div className={legacy.coverInset}>
       <small>DEAR TOMORROW</small><span className={legacy.coverOrnament}>✧</span>

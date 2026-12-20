@@ -94,7 +94,7 @@ test('Vercel requires a canonical HTTPS origin and local preview still accepts l
   assert.equal(staging.matchesHostedOrigin('other.test'),false);
 });
 
-test('the private route consumes a large upload once and streams an authorized large read',async()=>{
+test('the private route handles shelf thumbnails, single-use uploads and streamed reads',async()=>{
   const owner='9db51427-bd9a-4465-9762-7233c6641672';
   const upload=crypto.randomUUID();
   const document=crypto.randomUUID();
@@ -112,8 +112,13 @@ test('the private route consumes a large upload once and streams an authorized l
     if(name==='dt_drop_cloud_transfer')chunks.clear();
     return {data:null};
   }};
+  const shelfRows=[
+    {title:'Mountains',material:'smooth',motif:'valley',frontId:null},
+    {title:'Freeform',material:'linen',motif:'valley',frontId:'front'},
+    {title:'Legacy',material:'leather'},
+  ];
   const client={rpc:async(name,input)=>{
-    if(name==='dt_scope')return {data:{revision:2}};
+    if(name==='dt_scope')return {data:{revision:2,documents:shelfRows}};
     if(name==='dt_commit_scope') {
       assert.equal(input.expected,2);
       assert.equal(input.changes[0].payload.data,stored.data);
@@ -124,8 +129,19 @@ test('the private route consumes a large upload once and streams an authorized l
     assert.equal(input.document,document);
     return {data:{id:document,ownerId:owner,sourceId:'book',kind:'books',payload:stored}};
   }};
+  client.from=table=>{
+    assert.equal(table,'dt_documents');
+    return {select(fields){
+      assert.match(fields,/motif:payload->cover->design->>motif/);
+      assert.match(fields,/frontId:payload->cover->design->surfaces->front->>id/);
+      assert.doesNotMatch(fields,/->pages|->assets/);
+      const query={data:shelfRows,eq(){return query;}};
+      return query;
+    }};
+  };
   const transport=load('cloud-transport');
   const imports={
+    '@/lib/memory-books':require('./load-book-model.cjs')('./memory-books'),
     'next/server':{NextResponse:{json:(value,options)=>Response.json(value,options)}},
     '@/lib/accounts/server':{account:async()=>({user:{id:owner},client}),privateStorage:()=>store},
     '@/lib/accounts/config':{appOrigin:()=>origin,matchesHostedOrigin:host=>host==='staging.test'},
@@ -150,6 +166,12 @@ test('the private route consumes a large upload once and streams an authorized l
     return exports.POST(request);
   }
   const postJson=(value)=>post(JSON.stringify(value),{'Content-Type':'application/json'});
+  const shelf=await postJson({action:'scope',kind:'books',view:'book-shelf'});
+  const {books}=await shelf.json();
+  assert.equal(books[0].cover.design.motif,'valley');
+  assert.equal(books[0].cover.design.fabric,'matte');
+  assert.equal(books[1].cover.design,undefined);
+  assert.equal(books[2].cover.design,undefined);
   assert.equal((await post(uploadJson)).status,413);
   assert.equal((await postJson({action:'complete-upload',upload,parts:3})).status,409);
   for(let start=0,index=0;start<uploadJson.length;start+=transport.cloudChunkBytes,index++) {

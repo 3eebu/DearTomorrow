@@ -37,7 +37,7 @@ export type MemoryBookDocument = {
 };
 export const coverSurfaces = ['front','back','insideFront','insideBack'] as const;
 export type CoverSurface = typeof coverSurfaces[number];
-export type CoverDesign = { version: 1; fabric: 'linen'|'cotton'|'velvet'|'leather'|'pebbled'|'suede'|'matte'|'vintage'|'modern'; finish: 'matte'|'satin'|'gloss'|'textured'|'distressed'; lettering: 'print'|'gold'|'rose'|'silver'|'emboss'|'deboss'|'engraved'; ink: string; initials: string; recipient: string; date: string; branding: boolean; spineTitle: string; bands: boolean; ribbon?: string; surfaces: Partial<Record<CoverSurface,BookPage>> };
+export type CoverDesign = { version: 1; motif?: 'valley'; fabric: 'linen'|'cotton'|'velvet'|'leather'|'pebbled'|'suede'|'matte'|'vintage'|'modern'; finish: 'matte'|'satin'|'gloss'|'textured'|'distressed'; lettering: 'print'|'gold'|'rose'|'silver'|'emboss'|'deboss'|'engraved'; ink: string; initials: string; recipient: string; date: string; branding: boolean; spineTitle: string; bands: boolean; ribbon?: string; surfaces: Partial<Record<CoverSurface,BookPage>> };
 export const LIMITS = { pages: 200, elements: 100, books: 32, uploadBytes: 8 * 1024 * 1024, projectBytes: 30 * 1024 * 1024, assetBytes: 24 * 1024 * 1024, strokes: 200, points: 2000 };
 export const uid = () => crypto.randomUUID();
 export function projectBytes(book: MemoryBookDocument) {
@@ -50,6 +50,14 @@ export function shouldCompleteTurn(direction: 1 | -1, progress: number, velocity
   return !cancelled && (distance > .38 || flick);
 }
 export const fonts = { serif: 'Georgia, serif', sans: 'Arial, sans-serif', hand: '"Segoe Print", "Bradley Hand", cursive', mono: '"Courier New", monospace' };
+export function valleyDesign(title:string,material:MemoryBookDocument['cover']['material']):CoverDesign {
+  return {
+    version:1,motif:'valley',fabric:material==='smooth'?'matte':material,finish:'matte',lettering:'gold',
+    ink:'#f1dfbc',initials:'',recipient:'',date:'',branding:false,spineTitle:title.slice(0,120),
+    bands:true,ribbon:'#d59430',surfaces:{},
+  };
+}
+
 export const formats = [
   ['Small square', 152.4, 152.4], ['Classic square', 203.2, 203.2], ['Portrait keepsake', 152.4, 203.2],
   ['A5 portrait', 148, 210], ['Landscape album', 254, 203.2], ['Custom', 200, 200],
@@ -134,7 +142,7 @@ export function validateBook(input: unknown): MemoryBookDocument {
   for(const c of b.chapters) if(!optional(c.description,v=>str(v,2000))||!optional(c.color,color)) return fail();
   if(b.bookmaking !== undefined){const m=b.bookmaking;if(!m||m.version!==1||!optional(m.collection,v=>str(v,100))||!optional(m.series,v=>str(v,100))||!optional(m.volume,v=>num(v,1,999)&&Number.isInteger(v))||!optional(m.contents,v=>typeof v==='boolean'))return fail();}
   if(b.cover.design !== undefined){const d=b.cover.design;
-    if(!d||d.version!==1||!['linen','cotton','velvet','leather','pebbled','suede','matte','vintage','modern'].includes(d.fabric)||!['matte','satin','gloss','textured','distressed'].includes(d.finish)||!['print','gold','rose','silver','emboss','deboss','engraved'].includes(d.lettering)||!color(d.ink)||![d.initials,d.recipient,d.date,d.spineTitle].every(v=>str(v,120))||typeof d.branding!=='boolean'||typeof d.bands!=='boolean'||!optional(d.ribbon,color)||!d.surfaces||typeof d.surfaces!=='object'||Array.isArray(d.surfaces)||Object.keys(d.surfaces).some(k=>!(coverSurfaces as readonly string[]).includes(k)))return fail();
+    if(!d||d.version!==1||(d.motif!==undefined&&d.motif!=='valley')||!['linen','cotton','velvet','leather','pebbled','suede','matte','vintage','modern'].includes(d.fabric)||!['matte','satin','gloss','textured','distressed'].includes(d.finish)||!['print','gold','rose','silver','emboss','deboss','engraved'].includes(d.lettering)||!color(d.ink)||![d.initials,d.recipient,d.date,d.spineTitle].every(v=>str(v,120))||typeof d.branding!=='boolean'||typeof d.bands!=='boolean'||!optional(d.ribbon,color)||!d.surfaces||typeof d.surfaces!=='object'||Array.isArray(d.surfaces)||Object.keys(d.surfaces).some(k=>!(coverSurfaces as readonly string[]).includes(k)))return fail();
     for(const surface of Object.values(d.surfaces))if(!surface||surface.chapterId!==''||!page(surface))return fail();
   }
   if (b.templates !== undefined && (!Array.isArray(b.templates) || b.templates.length > 20 || !b.templates.every(t => t && str(t.id, 100) && str(t.title, 100) && page(t.page)))) return fail();

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
 import type { MemoryBookDocument } from '@/lib/memory-books';
 import { bookPlace, furniture, initial, moveBook, place, readStudy, sample, spaces, type Decoration, type StudyState, type UpdateRoom } from './study-model';
@@ -59,6 +59,7 @@ type Props = {
   preview:(book:BookShelfEntry)=>Promise<MemoryBookDocument>;
   copyExample:(doc:MemoryBookDocument)=>void;
   light:ReturnType<typeof useLight>;
+  creation:ReactNode;
 };
 const panels:Record<string,string>={
   frame:'A little picture', settings:'In the study', lamp:'Reading light',
@@ -97,7 +98,7 @@ function RoomTips({room,featured}:{room:StudyState;featured?:BookShelfEntry}) {
   </div>;
 }
 
-export function Study({room:saved,update,books,ready,opening,error,create,example,guide,read,preview,copyExample,light,displayName,status,library,locateId}:Props) {
+export function Study({room:saved,update,books,ready,opening,error,create,creation,example,guide,read,preview,copyExample,light,displayName,status,library,locateId}:Props) {
   const [panel,setPanel]=useState(locateId?'book:'+locateId:'');
   const [draft,setDraft]=useState<Partial<Decoration>>({});
   const editing=panel==='decorate'||panel==='photos';
@@ -123,7 +124,15 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
   // A visit to the example never replaces the reader's own last book.
   const resume=available.find(b=>b.id===room.lastBook) ?? (featured!==sample ? featured : undefined) ?? available[0];
   const first=ready && books.length===0;
-  const zoom=panel==='desk' && !!featured;
+  const making=!!creation;
+  const zoom=making || (panel==='desk' && !!featured);
+  useLayoutEffect(()=>{
+    const el=viewport.current;
+    if(!making || !el)return;
+    const previous=el.scrollLeft;
+    el.scrollLeft=0;
+    return ()=>{el.scrollLeft=previous;};
+  },[making]);
   const selected=volumes.find(b=>'book:'+b.id===panel);
   const location=spaces.find(space=>space.id===panel);
   const drawer=furniture.find(item=>item.id===panel);
@@ -184,7 +193,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
     setPanel(next);
   }
   useEffect(()=>{
-    if(!panel&&!tips)return;
+    if(making||(!panel&&!tips))return;
     card.current?.focus({preventScroll:true});
     function close(e:KeyboardEvent) {
       if(e.key==='Escape'&&!e.defaultPrevented){
@@ -194,7 +203,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
     }
     document.addEventListener('keydown',close);
     return ()=>document.removeEventListener('keydown',close);
-  },[panel,tips]);
+  },[panel,tips,making]);
   function travel(i:number) {
     const el=viewport.current;
     if(!el)return;
@@ -213,7 +222,7 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
     take:(book:BookShelfEntry)=>transfer(book,book===featured?'zoom':'desk')};
   return <main className={s.study} aria-label="Adventure Book" data-decorating={editing}>
     {!zoom && <a className={s.skip} href="#study-actions">{editing?'Skip to decoration controls':'Skip to book controls'}</a>}
-    <div className={s.stage} ref={stage} style={style} data-paused={paused} data-zoom={zoom}>
+    <div className={s.stage} ref={stage} style={style} data-paused={paused} data-zoom={zoom} data-creating={making}>
       <div className={s.viewport} ref={viewport} data-panorama role="region" aria-label="Illustrated study" inert={zoom}
         onScroll={e=>{
           const el=e.currentTarget;
@@ -246,16 +255,17 @@ export function Study({room:saved,update,books,ready,opening,error,create,exampl
             style={place([571,571,157,37])} onClick={()=>create()}/>
           <TableBook book={featured} inspect={()=>featured?transfer(featured,'zoom'):choose('shelf')}/>
           <Lamp room={aimPreview===undefined?room:{...room,lamp:true,aim:aimPreview}} update={update} adjust={()=>choose('lamp')}/>
-          {!room.hideCats && <StudyCats paused={paused} busy={!!panel || tips || opening} shelfFree={shelfFree} controls={cats}/>}
+          {!room.hideCats && <StudyCats paused={paused} busy={making || !!panel || tips || opening} shelfFree={shelfFree} controls={cats}/>}
           <span aria-hidden className={s.ambient}/>
-          {tips && <RoomTips room={room} featured={featured}/>}
+          {!making && tips && <RoomTips room={room} featured={featured}/>}
         </div>
       </div>
-      {zoom && <DeskView paused={paused} key={featured.id} book={featured} opening={opening} back={()=>choose('')}
+      {creation}
+      {!making && zoom && featured && <DeskView paused={paused} key={featured.id} book={featured} opening={opening} back={()=>choose('')}
         edit={doc=>doc?copyExample(doc):read(featured,true)} remember={()=>update({lastBook:featured.id})}
         preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
         shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>}
-      {title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
+      {!making && title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
         data-left={decor>=0||panel==='frame'||panel==='shelf'||(selected && bookPlace(room,selected.id).id!=='desk')||(drawer && drawer.box[0]>765)}>
         <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
         {location && available.length>0 &&

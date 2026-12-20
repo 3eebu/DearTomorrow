@@ -96,7 +96,7 @@ export function LibraryCatalogue({room,updateRoom,books,filters,filter,action,de
         <span className={s.kicker}>Adventure Book</span>
         <h1>My <em>books.</em></h1>
       </div>
-      <button className={s.primary} disabled={!loaded||opening} onClick={create}>＋ Create a book</button>
+      <button data-create-book className={s.primary} disabled={!loaded||opening} onClick={create}>＋ Create a book</button>
     </div>
     {loadError && <p role="alert">{loadError} Reload to retry. Your stored library has not been changed.</p>}
     {first && <section className={s.invitation}>
