@@ -411,7 +411,7 @@ async function run() {
       await importBackup(profile,sample(count));
       await profile.waitForFunction(total=>document.querySelectorAll('.mt-ink-leaf').length===total,count);
       const plate = count<=4?'bud':count<=14?'junior':count<=120?'young-wood':'old-wood';
-      assert.equal(await profile.locator('.mt-cherry-art image').getAttribute('href'), '/memory-tree/'+plate+'.webp');
+      assert.equal(await profile.locator('.mt-cherry-art .mt-wood').getAttribute('href'), '/memory-tree/'+plate+'.webp');
       assert.equal(await profile.locator('.mt-ink-leaf .mt-botanical').count(),count);
       assert.equal(await profile.locator('.mt-ink-leaf .mt-leaf-halo').count(),0);
       await profile.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -427,6 +427,12 @@ async function run() {
       console.log(count+' memories: '+time+' ms from backup selection to SVG paint.');
       if([1,4,5,14,15,32,120,121,500,1000,1501,2400].includes(count)) await shot(profile,'stage-'+count,'.mt-stage');
       if(count===2400) {
+        // Only the decorative backs are flattened. Every front leaf stays interactive.
+        if(await profile.evaluate(()=>'filter' in CanvasRenderingContext2D.prototype)){
+          await profile.locator('.mt-canopy-shadow image[href^="blob:"]').waitFor();
+          assert.equal(await painting(profile).locator('.mt-canopy-shadow use').count(),0);
+          assert.equal(await leaves(profile).count(),count);
+        }
         assert.equal(await profile.locator('.mt-specimen').evaluate(el=>el.getAnimations().length),0);
         await profile.emulateMedia({reducedMotion:'no-preference'});
         await profile.waitForFunction(()=>document.querySelector('.mt-specimen').getAnimations()
@@ -440,10 +446,10 @@ async function run() {
         await profile.mouse.move(tip.x+tip.width/2,tip.y+tip.height/2);
         const lift=profile.locator('.mt-lift');
         await lift.waitFor({state:'visible'});
-        const raised=await lift.locator('use').boundingBox();
+        const raised=await lift.locator('image').boundingBox();
         assert.ok(Math.abs(raised.x+raised.width/2-tip.x-tip.width/2)<tip.width/2);
         assert.ok(Math.abs(raised.y+raised.height/2-tip.y-tip.height/2)<tip.height/2);
-        assert.equal(await lift.locator('use').getAttribute('href'),
+        assert.equal(await lift.locator('image').getAttribute('href'),
           await leafAt(profile,3).locator('.mt-botanical').getAttribute('href'));
         assert.ok(await pigment.evaluate(el=>{
           const rect=el.getBoundingClientRect();
@@ -460,7 +466,7 @@ async function run() {
         await pane.waitFor();
         assert.equal(await pane.evaluate(el=>el.getAnimations().length),0);
         await profile.emulateMedia({reducedMotion:'reduce'});
-        assert.equal(await pane.locator('.mt-cherry-art image').getAttribute('href'),'/memory-tree/old-wood.webp');
+        assert.equal(await pane.locator('.mt-cherry-art .mt-wood').getAttribute('href'),'/memory-tree/old-wood.webp');
         assert.ok(await pane.evaluate(el=>el.scrollWidth>=el.querySelector('svg').getBoundingClientRect().width&&el.scrollHeight>el.clientHeight));
         const selectedInPane=()=>{
           const pane=document.querySelector('.mt-specimen').getBoundingClientRect();

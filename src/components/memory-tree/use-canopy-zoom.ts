@@ -64,7 +64,7 @@ export function useCanopyZoom(frame:RefObject<HTMLDivElement|null>,zoomed:boolea
     if(!zoomed)return ()=>flight?.cancel();
     const aspect=svg.viewBox.baseVal.width/svg.viewBox.baseVal.height;
     let goal:View|undefined,current:View|undefined,raf=0;
-    let start:View,started=0,lastFrame=0;
+    let base:View,start:View,started=0,lastFrame=0;
     let drag:Point|undefined,pinch=0,dragged=false;
     const pointers=new Map<number,Point>();
 
@@ -97,8 +97,8 @@ export function useCanopyZoom(frame:RefObject<HTMLDivElement|null>,zoomed:boolea
       current.width=goal.width+(start.width-goal.width)*remaining;
       current.x=goal.x+(start.x-goal.x)*remaining;
       current.y=goal.y+(start.y-goal.y)*remaining;
-      const dx=pane.scrollLeft-current.x,dy=pane.scrollTop-current.y;
-      svg.style.transform='translate('+dx+'px,'+dy+'px) scale('+current.width/svg.clientWidth+')';
+      const dx=base.x-current.x,dy=base.y-current.y;
+      svg.style.transform='translate('+dx+'px,'+dy+'px) scale('+current.width/base.width+')';
       raf=pointers.size?0:requestAnimationFrame(tick);
     };
     const zoom=(factor:number,point?:Point,shift:Point={x:0,y:0})=>{
@@ -106,7 +106,12 @@ export function useCanopyZoom(frame:RefObject<HTMLDivElement|null>,zoomed:boolea
       const w=pane.clientWidth,h=pane.clientHeight;
       const min=Math.max(w,h*aspect);
       const anchor=point??{x:w/2,y:h/2};
-      current??={width:svg.clientWidth,x:pane.scrollLeft,y:pane.scrollTop};
+      // The SVG width and scroll origin stay fixed until settle(). Read them
+      // once per gesture instead of forcing layout after each transform.
+      if(!current){
+        base={width:svg.clientWidth,x:pane.scrollLeft,y:pane.scrollTop};
+        current={...base};
+      }
       const old=goal??current;
       start={...current};
       started=raf ? lastFrame : performance.now();
@@ -115,7 +120,7 @@ export function useCanopyZoom(frame:RefObject<HTMLDivElement|null>,zoomed:boolea
       const scale=width/old.width;
       goal={width,x:clamp((old.x+anchor.x)*scale-anchor.x-shift.x,width-w),
         y:clamp((old.y+anchor.y)*scale-anchor.y-shift.y,width/aspect-h)};
-      pane.dataset.moving='zoom';
+      if(pane.dataset.moving!=='zoom')pane.dataset.moving='zoom';
       if(!raf)raf=requestAnimationFrame(tick);
     };
     step.current=zoom;
@@ -159,7 +164,7 @@ export function useCanopyZoom(frame:RefObject<HTMLDivElement|null>,zoomed:boolea
       if(!dragged && Math.hypot(dx,dy)<5)return;
       if(!dragged)pane.setPointerCapture(event.pointerId);
       dragged=true;
-      pane.dataset.moving='pan';
+      if(pane.dataset.moving!=='pan')pane.dataset.moving='pan';
       pane.scrollBy({left:-dx,top:-dy,behavior:'instant'});
       drag=point;
     };

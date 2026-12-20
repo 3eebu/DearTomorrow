@@ -292,11 +292,11 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
               <stop offset=".43" stopColor="#93704c"/><stop offset=".61" stopColor="#654a35"/>
               <stop offset=".83" stopColor="#4e3a2c"/><stop offset="1" stopColor="#75614a"/>
             </linearGradient>
-            {art && Array.from({length:10},(_,i)=>
+            {art && preview && Array.from({length:10},(_,i)=>
               <image key={i} id={id+'blade'+i} href={'/memory-tree/blade-'+i+'.webp'}
                 x="0" y="-18.87" width="48" height="32.93" preserveAspectRatio="none"/>
             )}
-            {art && [4,5,6,7,8,9].map(i=>
+            {art && art.limbs.length>0 && [4,5,6,7,8,9].map(i=>
               <image key={'shade'+i} className="mt-shade-blade" id={id+'shade'+i} href={'/memory-tree/blade-'+i+'.webp'}
                 x="0" y="-18.87" width="48" height="32.93" preserveAspectRatio="none"/>
             )}
@@ -334,7 +334,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
 
           {art && banyan ? <g aria-hidden="true" className="mt-cherry-art">
             <ellipse cx="421" cy="515" rx={art.width*.48} ry="22" fill={wash('soil')}/>
-            <Canopy model={banyan} id={id} preview={!!preview}/>
+            <Canopy model={banyan} id={id} preview={!!preview} autumn={activeSeason(settings,today)==='autumn'}/>
           </g> : <g aria-hidden="true">
             <ellipse cx="418" cy="512" rx={count > 4 ? 208 : 130} ry={count ? 27 : 22} fill={wash('soil')}/>
             <path d="M303 515C337 509 358 517 377 512C398 506 412 507 437 510C466 505 503 518 538 513M330 522C366 525 383 519 414 520M462 520C479 521 501 525 524 520"
@@ -377,7 +377,7 @@ export function TreeStage({ tree, today, selected, focus, matches, planted, onCh
                 <path d={model.leaves.map(leaf=>leaf.stem).join('')} strokeWidth={count > 150 ? '.42' : '1.05'} opacity={count > 150 ? '.58' : '1'}/>
               </g>
             </g>}
-            {banyan ? <Crown id={id} model={banyan} nodes={leafNodes} memories={memoryById}
+            {banyan ? <Crown model={banyan} nodes={leafNodes} memories={memoryById}
               selected={selected} matches={matches} growth={growth}/> : paintOrder.map(({ leaf,index }) => {
               const memory = memoryById.get(leaf.id)!;
               const isSelected = selected === leaf.id;

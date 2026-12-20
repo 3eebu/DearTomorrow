@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { displayDay, type Memory } from '@/lib/memory-tree';
 import type { cherryModel } from './cherry';
 
@@ -6,9 +6,87 @@ type Props = {
   model:ReturnType<typeof cherryModel>;
   id:string;
   preview:boolean;
+  autumn:boolean;
 };
 
 type Bough = Props['model']['branches'][number];
+const bladeBounds = {x:0,y:-18.87,width:48,height:32.93,preserveAspectRatio:'none'} as const;
+
+type Leaves=Props['model']['leaves'];
+function shadowPose({x,y,angle,size,wash,palette}:Leaves[number],i:number,count:number){
+  const offset=count>120 ? size*15 : 0;
+  return {
+    x:x+offset*Math.cos(angle*Math.PI/180),y:y+offset*Math.sin(angle*Math.PI/180),
+    turn:angle+35+wash*93,scale:size*(.96+wash*.33),index:palette<4 ? 4+i%4 : 8+i%2,
+  };
+}
+
+// Only the decorative backs of the leaves are static. Bake them into one
+// transparent layer so panning never has to recompose thousands of filters.
+// The painted front, individual hit paths, focus and growth stay in the SVG.
+async function paintShade(leaves:Leaves,filter:string,signal:AbortSignal){
+  const blades=await Promise.all([4,5,6,7,8,9].map(async index=>{
+    const image=new Image();
+    image.src='/memory-tree/blade-'+index+'.webp';
+    await image.decode();
+    signal.throwIfAborted();
+    const surface=document.createElement('canvas');
+    surface.width=image.naturalWidth;
+    surface.height=image.naturalHeight;
+    const ctx=surface.getContext('2d')!;
+    ctx.filter=filter;
+    ctx.drawImage(image,0,0);
+    return surface;
+  }));
+  signal.throwIfAborted();
+  const canvas=document.createElement('canvas');
+  const resolution=window.innerWidth<=760?2:4;
+  canvas.width=840*resolution;
+  canvas.height=560*resolution;
+  const ctx=canvas.getContext('2d')!;
+  ctx.scale(resolution,resolution);
+  leaves.forEach((leaf,i)=>{
+    const {x,y,turn,scale,index}=shadowPose(leaf,i,leaves.length);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(turn*Math.PI/180);
+    ctx.scale(scale,scale);
+    ctx.drawImage(blades[index-4],0,-18.87,48,32.93);
+    ctx.restore();
+  });
+  return new Promise<Blob|null>(resolve=>canvas.toBlob(resolve));
+}
+
+function CanopyShade({leaves,id}:{leaves:Leaves;id:string}){
+  const group=useRef<SVGGElement>(null);
+  const [cache,setCache]=useState<{leaves:Leaves;url:string}>();
+  useEffect(()=>{
+    if(leaves.length<500 || typeof CanvasRenderingContext2D==='undefined' ||
+      !('filter' in CanvasRenderingContext2D.prototype))return;
+    const controller=new AbortController();
+    const filter=getComputedStyle(group.current!).getPropertyValue('--mt-shade');
+    let url:string|undefined;
+    paintShade(leaves,filter,controller.signal).then(async blob=>{
+      if(!blob||controller.signal.aborted)return;
+      url=URL.createObjectURL(blob);
+      const image=new Image();
+      image.src=url;
+      await image.decode();
+      if(!controller.signal.aborted)setCache({leaves,url});
+    }).catch(()=>{/* The original SVG remains visible if a texture cannot be cached. */});
+    return ()=>{
+      controller.abort();
+      if(url)URL.revokeObjectURL(url);
+    };
+  },[leaves]);
+  return <g ref={group} className="mt-canopy-shadow">
+    {cache?.leaves===leaves ? <image href={cache.url} width="840" height="560"/> : leaves.map((leaf,i)=>{
+      const {x,y,turn,scale,index}=shadowPose(leaf,i,leaves.length);
+      return <use key={i} href={'#'+id+'shade'+index}
+        transform={'translate('+x+' '+y+') rotate('+turn+') scale('+scale+')'}/>;
+    })}
+  </g>;
+}
 
 // Project each spray onto the grass, away from the upper-left light.
 // Keep the small contact shadow under the roots even in tree-only mode.
@@ -54,7 +132,7 @@ export function LeafLift(){
     const overlay=lift.current;
     const scene=overlay?.parentElement;
     if(!overlay||!scene)return;
-    const copy=overlay.querySelector('use')!;
+    const copy=overlay.querySelector('image')!;
     let current:Element|null=null;
     const clear=()=>{
       if(!current)return;
@@ -66,7 +144,7 @@ export function LeafLift(){
       const leaf=event.target.closest('.mt-ink-leaf');
       if(leaf===current)return;
       clear();
-      const blade=leaf?.querySelector<SVGUseElement>('.mt-botanical');
+      const blade=leaf?.querySelector<SVGImageElement>('.mt-botanical');
       const matrix=blade?.getScreenCTM();
       if(!matrix||!blade)return;
       const bounds=scene.getBoundingClientRect();
@@ -89,7 +167,7 @@ export function LeafLift(){
     };
   },[]);
   return <svg ref={lift} className="mt-lift" width="48" height="33" aria-hidden="true">
-    <use transform="rotate(-7) scale(1.15)"/>
+    <image {...bladeBounds} transform="rotate(-7) scale(1.15)"/>
   </svg>;
 }
 
@@ -104,21 +182,12 @@ function Spray({branch,children}:{branch:Bough;children:ReactNode}) {
 
 // Shade is painted behind the wood. Only the memory leaves in front of
 // the branches have hit targets. A bare patch of sky never opens a memory.
-export const Canopy = memo(function Canopy({model,id,preview}:Props){
+export const Canopy = memo(function Canopy({model,id,preview,autumn}:Props){
   const {art,leaves,branches}=model;
   const wood='translate('+art.x+' '+art.y+') scale('+art.scale+')';
   return <g pointerEvents="none">
     <GroundShade model={model} id={id}/>
-    {art.limbs.length>0 && <g className="mt-canopy-shadow">
-      {leaves.map(({x,y,angle,size,wash,palette},i)=>{
-        const length=size*(.96+wash*.33);
-        const offset=leaves.length>120 ? size*15 : 0;
-        // The reverse side of a sunlit tip still catches some light.
-        const reverse=palette<4 ? 4+i%4 : 8+i%2;
-        return <use key={i} href={'#'+id+'shade'+reverse}
-          transform={'translate('+(x+offset*Math.cos(angle*Math.PI/180))+' '+(y+offset*Math.sin(angle*Math.PI/180))+') rotate('+(angle+35+wash*93)+') scale('+length+')'}/>;
-      })}
-    </g>}
+    {art.limbs.length>0 && <CanopyShade key={String(autumn)} leaves={leaves} id={id}/>}
     {leaves.length>400 && <g transform={wood} fill="none" strokeLinecap="round">
       {[[141,510,173],[181,510,112],[235,520,192],[295,513,84],[354,483,108],
         [1121,484,169],[1169,516,212],[1180,526,161],[1285,499,102],[1375,498,207],
@@ -129,7 +198,7 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
           stroke="#684729" strokeWidth={1.6+index%3} />;
       })}
     </g>}
-    <image href={'/memory-tree/'+art.name+'.webp'} preserveAspectRatio="none"
+    <image className="mt-wood" href={'/memory-tree/'+art.name+'.webp'} preserveAspectRatio="none"
       x={art.x} y={art.y} width={art.width} height={art.height}/>
     {branches.map((branch,index)=><Spray key={index} branch={branch}>
       <g transform={wood} strokeLinejoin="round">
@@ -150,7 +219,6 @@ export const Canopy = memo(function Canopy({model,id,preview}:Props){
 });
 
 type LeafProps = {
-  id:string;
   leaf:Props['model']['leaves'][number];
   index:number;
   memory:Memory;
@@ -181,9 +249,13 @@ function LeafBud(){
 
 // Keep unchanged leaves mounted when the reader opens or another leaf is
 // selected. Hit areas stay still while the painted blade turns in the wind.
-const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,selected,tabbable,muted,growing,smallTree}:LeafProps){
+const BanyanLeaf = memo(function BanyanLeaf({leaf,index,memory,nodes,selected,tabbable,muted,growing,smallTree}:LeafProps){
   const depth = (.74+.34*leaf.wash)*(Math.cos(leaf.angle*Math.PI/180)<0 ? -1 : 1);
-  const blade=<use className="mt-botanical" href={'#'+id+'blade'+leaf.palette} pointerEvents="none"/>;
+  // Direct images share the decoded WebP without a separate SVG use tree
+  // per memory. Only a growing leaf needs the extra animation groups.
+  const pose='scale(1 '+depth+')';
+  const blade=<image {...bladeBounds} className="mt-botanical" href={'/memory-tree/blade-'+leaf.palette+'.webp'}
+    transform={growing||smallTree?undefined:pose} pointerEvents="none"/>;
   return <g className="mt-ink-leaf" role="button" data-memory-id={leaf.id} data-slot={leaf.slot}
     data-index={index} data-muted={muted} tabIndex={tabbable?0:-1}
     aria-label={memory.title+', '+displayDay(memory.date)+(memory.milestone?', milestone':'')}
@@ -191,20 +263,20 @@ const BanyanLeaf = memo(function BanyanLeaf({id,leaf,index,memory,nodes,selected
     ref={node=>{if(node)nodes.current.set(leaf.id,node);else nodes.current.delete(leaf.id);}}
     transform={'translate('+leaf.x+' '+leaf.y+') rotate('+leaf.angle+') scale('+leaf.size+')'}>
     <title>{memory.title}</title>
-    <g transform={'scale(1 '+depth+')'}>
-      {growing||smallTree ? <g className="mt-ink-leaf-pose" key={growing??'leaf'} data-growing={!!growing}>
+    {growing||smallTree ? <g transform={pose}>
+      <g className="mt-ink-leaf-pose" key={growing??'leaf'} data-growing={!!growing}>
         <g className={smallTree?'mt-sapling-tip':undefined}
           style={smallTree?{'--mt-gust':(-10+leaf.x/160+leaf.wash*.28)+'s','--mt-turn':(2+leaf.wash*4)+'deg'} as CSSProperties:undefined}>{blade}</g>
-      </g> : blade}
+      </g>
       {growing&&<LeafBud/>}
-    </g>
+    </g> : blade}
     <path className="mt-leaf-pigment" d="M1 0 C10 -21 32 -23 49 -3 C34 16 12 17 1 0Z"
       transform={'translate(25.44 0) scale('+leaf.radius/24+') translate(-25.44 0)'}
       strokeWidth={smallTree?9:1} fill="transparent" stroke="transparent"/>
   </g>;
 });
 
-type CrownProps = Pick<LeafProps,'id'|'nodes'> & {
+type CrownProps = Pick<LeafProps,'nodes'> & {
   model:Props['model'];
   memories:ReadonlyMap<string,Memory>;
   selected:string;
@@ -212,12 +284,12 @@ type CrownProps = Pick<LeafProps,'id'|'nodes'> & {
   growth:{id:string;key:number}|null;
 };
 
-export const Crown = memo(function Crown({model,memories,selected,matches,growth,id,nodes}:CrownProps){
+export const Crown = memo(function Crown({model,memories,selected,matches,growth,nodes}:CrownProps){
   const {branches,leaves}=model;
   const active=leaves.findIndex(leaf=>leaf.id===selected);
   function draw(index:number) {
     const leaf=leaves[index];
-    return <BanyanLeaf key={leaf.id} id={id} leaf={leaf} index={index} nodes={nodes}
+    return <BanyanLeaf key={leaf.id} leaf={leaf} index={index} nodes={nodes}
       memory={memories.get(leaf.id)!} selected={index===active} tabbable={index===Math.max(0,active)}
       muted={Boolean(matches&&!matches.has(leaf.id))} growing={growth?.id===leaf.id?growth.key:undefined}
       smallTree={!branches.length}/>;
