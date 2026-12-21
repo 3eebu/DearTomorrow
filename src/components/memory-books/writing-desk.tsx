@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { blankPage, LIMITS, type MemoryBookDocument } from '@/lib/memory-books';
 import { BookSurface } from './cover-renderer';
+import { openAtSpine,type ClosedBook } from './desk-opening';
 import { Flyleaf } from './flyleaf';
 import { MemoryPage } from './memory-page';
 import { PageContent } from './page-content';
@@ -11,14 +12,15 @@ import room from './study/study.module.css';
 import s from './writing-desk.module.css';
 
 type Props={
-  book:MemoryBookDocument; from?:DOMRect; status:string; simple:boolean; paused:boolean; tea:boolean;
+  preparing:boolean;
+  book:MemoryBookDocument; from?:ClosedBook; opened:()=>void; status:string; simple:boolean; paused:boolean; tea:boolean;
   pour:()=>void; change:(next:MemoryBookDocument)=>void; error:(message:string)=>void;
   leave:()=>void; tools:()=>void; read:()=>void;
 };
 const narrow='(max-width:970px), (max-aspect-ratio:6/5)';
 const reduce='(prefers-reduced-motion:reduce)';
 
-export function WritingDesk({book,from,status,simple,paused,tea,pour,change,error,leave,tools,read}:Props) {
+export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea,pour,change,error,leave,tools,read}:Props) {
   const [single,setSingle]=useState(()=>matchMedia(narrow).matches);
   const [busy,setBusy]=useState(false);
   const [turn,setTurn]=useState<{direction:number;old:number;next:number}>();
@@ -36,29 +38,20 @@ export function WritingDesk({book,from,status,simple,paused,tea,pour,change,erro
   const quiet=simple||paused;
   const first=single?number:2*Math.floor(number/2);
   const last=single?first:first+1;
-  const [opening,setOpening]=useState(()=>!!from&&!quiet&&!matchMedia(reduce).matches);
+  const opening=!!from;
 
   useLayoutEffect(()=>{
     const query=matchMedia(narrow);
     const resize=()=>{setSingle(query.matches);setTurn(undefined);};
     query.addEventListener('change',resize);
-    desk.current?.focus({preventScroll:true});
+    if(!preparing)desk.current?.focus({preventScroll:true});
     return ()=>query.removeEventListener('change',resize);
-  },[]);
+  },[preparing]);
   useLayoutEffect(()=>{
     const el=binding.current;
-    if(!el||!opening||!from)return;
-    const box=el.getBoundingClientRect();
-    const pageWidth=box.width/(matchMedia(narrow).matches?1:2);
-    const dx=from.left+from.width/2-(box.right-pageWidth/2);
-    const dy=from.top+from.height/2-(box.top+box.height/2);
-    const animation=el.animate([
-      {transform:'translate('+dx+'px,'+dy+'px) rotate(-4deg) scale('+from.width/pageWidth+')'},
-      {transform:'none'}
-    ],{duration:695,easing:'cubic-bezier(.24,.72,.24,1)'});
-    const timer=window.setTimeout(()=>setOpening(false),780);
-    return ()=>{animation.cancel();window.clearTimeout(timer);};
-  },[from,opening]);
+    if(!el||!from)return;
+    return openAtSpine(from,el,matchMedia(narrow).matches,opened);
+  },[from,opened]);
   useEffect(()=>{
     if(!turn)return;
     const timer=window.setTimeout(()=>setTurn(undefined),440);
@@ -66,8 +59,8 @@ export function WritingDesk({book,from,status,simple,paused,tea,pour,change,erro
   },[turn]);
   const pageId=book.pages[Math.max(0,number-1)]?.id;
   useLayoutEffect(()=>{
-    try {if(pageId)localStorage.setItem(positionKey,pageId);} catch { /* Optional position. */ }
-  },[pageId,positionKey]);
+    try {if(!preparing&&pageId)localStorage.setItem(positionKey,pageId);} catch { /* Optional position. */ }
+  },[pageId,positionKey,preparing]);
 
   function jump(target:number) {
     const next=single?target:2*Math.floor(target/2);
@@ -118,9 +111,9 @@ export function WritingDesk({book,from,status,simple,paused,tea,pour,change,erro
     return index===0?<BookSurface book={book} surface="insideFront"/>:
       <PageContent book={book} page={book.pages[index-1]}/>;
   }
-  function sheet(index:number) {
+  function sheet(index:number,covered=false) {
     const page=book.pages[index-1];
-    return <div key={index} className={s.sheet} data-side={index%2?'right':'left'}
+    return <div key={index} inert={covered} className={s.sheet} data-inside-board={index%2?undefined:true} data-side={index%2?'right':'left'}
       onFocus={()=>setNumber(Math.min(index,book.pages.length))} onPointerDown={()=>setNumber(Math.min(index,book.pages.length))}>
       {index===0 ? book.cover.design?.surfaces.insideFront ? snapshot(0) :
         <Flyleaf book={book} write={dedication=>change({...book,dedication})}/>
@@ -134,6 +127,7 @@ export function WritingDesk({book,from,status,simple,paused,tea,pour,change,erro
     fn();
   }
   return <section ref={desk} tabIndex={-1} className={setup.creator+' '+s.desk} data-simple={simple}
+    data-preparing={preparing} inert={preparing} aria-hidden={preparing||undefined}
     style={{'--ratio':book.widthMm/book.heightMm} as CSSProperties}
     data-quiet={quiet} aria-label={'Writing in '+book.title} data-opening={opening}
     onKeyDown={e=>{
@@ -146,12 +140,9 @@ export function WritingDesk({book,from,status,simple,paused,tea,pour,change,erro
         <div ref={binding} className={s.book} inert={busy||opening} aria-hidden={opening||undefined}
           onPointerDown={start} onPointerUp={end} onPointerCancel={()=>{gesture.current=null;}}
           onClickCapture={e=>{if(suppressClick.current&&e.detail){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>
-          {sheet(first)}
-          {!single&&sheet(last)}
-          {opening && <div inert className={s.opening}>
-            <div className={s.front}><BookSurface book={book}/></div>
-            <div className={s.reverse}>{snapshot(0)}</div>
-          </div>}
+          {!single&&turn?.direction===1?sheet(turn.old-1,true):sheet(first)}
+          {!single&&(turn?.direction===-1?sheet(turn.old+1,true):sheet(last))}
+
           {turn && <div key={turn.next} inert className={s.turn} data-back={turn.direction<0}>
             <div className={s.front}>{snapshot(turn.old)}</div>
             <div className={s.reverse}>{snapshot(turn.next)}</div>

@@ -7,6 +7,7 @@ import { LIMITS, uid, validateBook, type MemoryBookDocument } from '@/lib/memory
 import { exportBook, loadLibrary, saveLibrary } from '@/lib/memory-book-storage';
 import { bookShelfEntry, type BookShelfEntry } from '@/lib/book-shelf';
 import { WritingDesk } from './writing-desk';
+import type { ClosedBook } from './desk-opening';
 import { CreateBook } from './create-book';
 import { BookStudio } from './book-studio';
 import {CoverStudio} from './cover-studio';
@@ -48,7 +49,9 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const [opening, setOpening] = useState(false);
   const pendingOpen=useRef(false);
   const [mode, setMode] = useState<'library' | 'writing' | 'studio' | 'read' | 'cover' | 'organize' | 'gift' | 'example'>('library');
-  const [coverStart,setCoverStart]=useState<DOMRect>();
+  const [coverStart,setCoverStart]=useState<ClosedBook>();
+  const [prepared,setPrepared]=useState<MemoryBookDocument>();
+  const finishOpening=useCallback(()=>setCoverStart(undefined),[]);
   const [deskTools,setDeskTools]=useState(false);
   const [readingFromDesk,setReadingFromDesk]=useState(false);
   const [readingFromLibrary,setReadingFromLibrary]=useState(false);
@@ -183,6 +186,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     window.scrollTo({top:0,behavior:'instant'});
   }
   function cancelCreation() {
+    setPrepared(undefined);
     setCreating(false);
     requestAnimationFrame(()=>{
       const target=createTrigger.current?.isConnected?createTrigger.current:
@@ -228,17 +232,20 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     add({...structuredClone(source),id:uid(),title:source.title+' — copy',createdAt:now,updatedAt:now},'studio');
   }
   const active = books.find(b => b.id === activeId)?.document ?? openedBook;
-  const creation=room && mode==='writing' && active
-    ? <WritingDesk key={active.id} book={active} from={coverStart} simple={room.simple} paused={room.paused}
-        tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} status={status} change={update} error={setNotice}
-        tools={()=>{setDeskTools(true);go('studio');}} read={()=>go('read')} leave={()=>go('library')}/>
-    : creating && room && <CreateBook simple={room.simple} paused={room.paused}
+  const writing=creating?prepared:active;
+  const creation=room && (creating||mode==='writing') && <>
+    {(creating||coverStart) && <CreateBook prepare={setPrepared} handingOff={!!coverStart} simple={room.simple} paused={room.paused}
     tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={(book,from)=>{
       if(!canAdd()){cancelCreation();return;}
+      setPrepared(undefined);
       setCoverStart(from);
       if(destination!=='shelf')updateRoom(moveBook(room,book.id,destination));
       add(book,'studio');
-    }}/>;
+    }}/>}
+    {writing && <WritingDesk key={writing.id} preparing={creating} book={writing} from={coverStart} opened={finishOpening} simple={room.simple} paused={room.paused}
+        tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} status={status} change={update} error={setNotice}
+        tools={()=>{setDeskTools(true);go('studio');}} read={()=>go('read')} leave={()=>go('library')}/>}
+  </>;
   return <div className={s.app} style={inStudy?{minHeight:0}:undefined}>
     <FrameProbe/>
     {inStudy && <Study key={scope?.owner??'guest'} room={room} update={updateRoom} books={books} light={light}

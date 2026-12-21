@@ -3,12 +3,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createBook, formats, valleyDesign, type MemoryBookDocument } from '@/lib/memory-books';
 import { BookSurface } from './cover-renderer';
+import {liftBook,type ClosedBook} from './desk-opening';
 import room from './study/study.module.css';
 import s from './create-book.module.css';
 
 type Props = {
   simple:boolean; paused:boolean; tea:boolean; pour:()=>void;
-  onCreate:(book:MemoryBookDocument,from?:DOMRect)=>void; onClose:()=>void;
+  prepare:(seed:MemoryBookDocument)=>void;
+  onCreate:(book:MemoryBookDocument,from?:ClosedBook)=>void; onClose:()=>void; handingOff:boolean;
 };
 type Panel='name'|'pages'|'design';
 type Format=typeof formats[number];
@@ -23,7 +25,7 @@ function Binding({book,canOpen}:{book:MemoryBookDocument;canOpen:boolean}) {
     <div data-new-cover className={s.volume} style={{'--ratio':ratio,'--cloth':book.cover.color} as CSSProperties}>
       <div className={s.pages} aria-hidden/>
       <div className={s.ribbon}/>
-      <div className={s.hinge} aria-hidden>
+      <div className={s.hinge} data-board aria-hidden>
         <div className={s.board}><BookSurface book={book}/></div>
       </div>
       <button type="submit" hidden={!canOpen} form="new-adventure" className={s.unseal} aria-label="Open the cover"/>
@@ -31,7 +33,7 @@ function Binding({book,canOpen}:{book:MemoryBookDocument;canOpen:boolean}) {
   </div>;
 }
 
-export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
+export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,prepare}:Props) {
   const [panel,setPanel]=useState<Panel>('name');
   const [title,setTitle]=useState(sampleTitle);
   const [subtitle,setSubtitle]=useState('');
@@ -42,6 +44,12 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
   const [unit,setUnit]=useState<'mm'|'in'>('mm');
   const [dimensions,setDimensions]=useState<number[]>([format[1],format[2]]);
   const [seed]=useState(()=>createBook(sampleTitle,format[1],format[2],colour,fabric,true));
+  useEffect(()=>{
+    if(handingOff||simple)return;
+    // Warm the paper and writing controls only after the camera has settled.
+    const timer=window.setTimeout(()=>prepare(seed),540);
+    return ()=>window.clearTimeout(timer);
+  },[seed,handingOff,prepare,simple]);
   const heading=useRef<HTMLHeadingElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const returning=useRef<HTMLButtonElement|null>(null);
@@ -88,13 +96,15 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose}:Props) {
     if(!book.title){input.current?.focus();return;}
     submitted.current=true;
     const now=new Date().toISOString();
-    const from=event.currentTarget.parentElement?.querySelector('[data-new-cover]')?.getBoundingClientRect();
-    window.scrollTo({top:0,behavior:'instant'});
-    onCreate({...book,createdAt:now,updatedAt:now},from);
+    const volume=event.currentTarget.parentElement?.querySelector<HTMLElement>('[data-new-cover]');
+    liftBook(volume,simple||paused,from=>{
+      window.scrollTo({top:0,behavior:'instant'});
+      onCreate({...book,createdAt:now,updatedAt:now},from);
+    });
   }
   const divisor=unit==='in'?25.4:1;
   const back=panel==='name'?onClose:()=>show('name');
-  return <section className={s.creator} data-simple={simple} data-quiet={simple||paused}
+  return <section className={s.creator} data-simple={simple} data-quiet={simple||paused} inert={handingOff} data-handoff={handingOff}
     aria-labelledby="book-setup-heading">
     <div className={(simple?'':room.closeup+' ')+s.workspace}>
       {!simple && <div className={room.tabletop+' '+s.wood} aria-hidden/>}

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { BookShelfEntry } from '@/lib/book-shelf';
 import type { MemoryBookDocument } from '@/lib/memory-books';
 import { BookReader } from '../book-reader';
+import {liftBook,type ClosedBook} from '../desk-opening';
 import { Cover } from '../cover-renderer';
 import { place, sample } from './study-model';
 import s from './study.module.css';
@@ -75,6 +76,8 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
   const example=book===sample;
   const [document,setDocument]=useState(book.document);
   const [reading,setReading]=useState(false);
+  const [prepared,setPrepared]=useState(false);
+  const [source,setSource]=useState<ClosedBook>();
   const [failed,setFailed]=useState(false);
   const [attempt,retry]=useState(0);
   const cover=useRef<HTMLButtonElement>(null);
@@ -83,6 +86,13 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
     if(reading)return;
     (returning.current?cover:backButton).current?.focus({preventScroll:true});
   },[reading]);
+  // Lay out just the saved spread after the desk comes to rest. Keep it inert
+  // until opened, so the click needn't synchronously shape text or size photos.
+  useEffect(()=>{
+    if(!document||reading||prepared)return;
+    const timer=window.setTimeout(()=>setPrepared(true),paused?0:480);
+    return ()=>window.clearTimeout(timer);
+  },[document,reading,prepared,paused]);
   // Resolve the exact volume once, while the camera is approaching the desk.
   useEffect(()=>{
     if(book.document)return;
@@ -97,11 +107,16 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
   function unfold(){
     if(failed){setFailed(false);retry(n=>n+1);return;}
     if(!document)return;
-    if(!example)remember();
-    setReading(true);
+    liftBook(cover.current?.parentElement,paused,from=>{
+      setSource(from);
+      if(!example)remember();
+      setReading(true);
+    });
   }
   function close(){
     returning.current=true;
+    setPrepared(false);
+    setSource(undefined);
     setReading(false);
   }
   const ratio=example?1499/1049:book.widthMm/book.heightMm;
@@ -122,9 +137,9 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
     {failed && <p className={s.status} role="alert">Couldn’t load this book. Try opening it again.</p>}
     <div className={s.focusArea} style={{'--aspect':ratio} as CSSProperties}>
       <div data-close-book className={s.volume}>
-        {example ? <div className={s.heirloom}><span>{book.title}</span></div> :
+        {example ? <div data-board className={s.heirloom}><span>{book.title}</span></div> :
           <div className={s.binding} style={{'--cloth':book.cover.color} as CSSProperties}>
-            <div inert><Cover book={document?.id===book.id?document:book}/></div>
+            <div data-board inert><Cover book={document?.id===book.id?document:book}/></div>
           </div>}
         <button ref={cover} disabled={opening||(!document&&!failed)} aria-label={'Read '+book.title} onClick={unfold}/>
       </div>
@@ -134,7 +149,7 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
     </button>
     <button className={s.deskPen} aria-label="Start a new book" title="Start a new book" onClick={create}/>
   </section>
-  {reading && document && <BookReader book={document} pauseMotion={paused} onDeskClose={close} onExit={back}
+  {(reading||prepared) && document && <BookReader book={document} preparing={!reading} source={source} pauseMotion={paused} onDeskClose={close} onExit={back}
     onEdit={()=>edit(example?document:undefined)} editLabel={example?'Make an editable copy ↗':undefined}/>}
   </>;
 }

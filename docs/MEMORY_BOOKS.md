@@ -74,3 +74,4 @@ npm run start -- --port 3001
 ```
 
 Review: `http://127.0.0.1:3001/memory-books`. This is local to the computer, not a public deployment.
+- Opening a volume in the study turns the existing front cover on its spine. After the camera settles, the study prepares the writing surface or current reading spread behind the cover. The hidden spread cannot receive input or update the saved position. Desk page turns use a two-sided sheet, with immediate navigation when motion is paused or reduced.

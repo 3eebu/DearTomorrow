@@ -137,27 +137,21 @@
 .readMenu>div nav {padding-inline:0;flex-wrap:wrap}
 .readMenu>div select {min-height:40px;font-size:16px}
 .reader[data-inline=true] .readStage {
+  perspective:3800px;
   min-height:0;min-width:0;
   padding:clamp(12px,11svh,150px) 20px 18px;
   container-type:size;
-  animation:revealPages .36s cubic-bezier(.22,.76,.26,1);
+
 }
 .reader[data-inline=true] .readStage .physicalBook {
   width:min(94cqw,calc(94cqh * var(--ratio) * 2));
+  transform:none;
 }
 .reader[data-inline=true] .singleStage .physicalBook {
   width:min(96cqw,calc(94cqh * var(--ratio)));
 }
-.reader[data-inline=true] .readStage :is(.leftPage,.stackLeft) {
-  transform-origin:right;
-  animation:unfold .29s .23s cubic-bezier(.16,.65,.29,1) backwards;
-}
-.reader[data-inline=true] .readStage :is(.hingedCover,.contact,.castShadow) {
-  animation:settleShadow .22s .25s backwards;
-}
-@keyframes revealPages {from{transform:translate(-8%,6%) rotate(-5deg) scale(.88)}}
-@keyframes unfold {from{transform:translateZ(4px) rotateY(90deg)}}
-@keyframes settleShadow {from{opacity:0}}
+.reader[data-inline=true] .readStage .opening .hingedCover {pointer-events:none}
+.reader[data-inline=true] .singleStage .physicalBook .hingedCover {visibility:hidden}
 .reader[data-inline=true] .physicalBook .bookmark {height:calc(100% + 17px)}
 .reader[data-inline=true] .readControls {margin-bottom:16px;gap:18px;font:italic 15px Georgia,serif}
 .reader[data-inline=true] .linearReader {

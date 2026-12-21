@@ -13,6 +13,15 @@ async function run(browser) {
   page.setDefaultTimeout(5000);
   const button = name=>page.getByRole('button',{name,exact:true});
   const click = name=>button(name).click();
+  async function openBoundBook(selector,action){
+    const volume=await page.locator(selector).elementHandle();
+    const board=await volume.$('[data-board]');
+    await click(action);
+    // Observe the original node, not a new copy with the same title.
+    await page.waitForFunction(el=>el.isConnected&&el.getAnimations().some(a=>
+      a.effect.getKeyframes().some(k=>k.transform?.includes('rotateY'))),board);
+    assert.ok(await volume.evaluate(el=>el.isConnected),'The binding stays in the study while opening');
+  }
   const close = ()=>page.keyboard.press('Escape');
   const fixed = hour=>page.clock.setFixedTime(new Date('2026-10-08T'+hour+':00:00+05:00'));
   const expectLighting = async (phase,night)=>{
@@ -355,7 +364,7 @@ async function run(browser) {
   await page.getByRole('combobox',{name:'Units',exact:true}).selectOption('in');
   assert.equal(await page.getByLabel('Width (in)').inputValue(),'10');
   await click('Done');
-  await click('Open my book');
+  await openBoundBook('[data-new-cover]','Open my book');
   await page.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
   const note=page.getByRole('textbox',{name:'Write a memory on page 1',exact:true});
   await note.click();
@@ -452,7 +461,7 @@ async function run(browser) {
   await page.reload();
   await click('View Trip to the lake on desk');
   await snap('real-cover');
-  await click('Read Trip to the lake');
+  await openBoundBook('[data-close-book]','Read Trip to the lake');
   await button('Close book').waitFor();
   await page.locator('[data-inline=true] header').getByText('Trip to the lake',{exact:true}).waitFor();
   await click('← Library');

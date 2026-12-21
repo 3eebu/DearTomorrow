@@ -3,13 +3,17 @@
   --ink:#522d24;
   outline:none;
 }
+.desk[data-preparing=true] {
+  position:absolute;inset:0 0 auto;visibility:hidden;opacity:0;
+}
 .desk.desk .surface {
-  bottom:var(--bar);
+  bottom:0;
   animation:none;
   isolation:isolate;
 }
+.desk.desk .surface>button {animation:none}
 .space {
-  position:absolute;inset:0 14% 4% 0;
+  position:absolute;inset:0 14% calc(var(--bar) + 3.5%) 0;
   display:grid;place-items:center;
   container-type:size;
   perspective:1800px;
@@ -161,13 +165,11 @@
 .nav span {min-width:5em;text-align:center}
 .nav button {border:1px solid #cfb18c99;border-radius:50%;font:27px/1 Georgia,serif;width:44px}
 .mobileName {display:none}
-.opening,.turn {
+.turn {
   pointer-events:none;position:absolute;width:50%;height:100%;left:50%;top:0;
   transform-style:preserve-3d;transform-origin:left;animation:unfold .72s cubic-bezier(.3,.04,.26,1) both;
 }
-.opening {z-index:3}
-.desk[data-opening=true] .sheet[data-side=left] {visibility:hidden}
-.desk[data-opening=true] .book {background:none;box-shadow:none}
+.desk[data-opening=true] .book {background:none;box-shadow:none;perspective:none}
 .desk[data-opening=true] .book:before {visibility:hidden}
 .turn {animation-duration:.43s}
 .turn[data-back=true] {left:0;transform-origin:right;animation-name:fold}
@@ -175,7 +177,7 @@
 .reverse {transform:rotateY(180deg)}
 @keyframes unfold {from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
 @keyframes fold {from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
-.desk[data-simple=true] .space {inset:0 4%}
+.desk[data-simple=true] .space {inset:0 4% var(--bar)}
 .desk[data-simple=true] .book {max-width:980px}
 @media(max-width:970px),(max-aspect-ratio:6/5) {
   .desk.desk {
@@ -188,7 +190,7 @@
     height:var(--paper);
     background:#784727;
   }
-  .desk.desk .surface .wood {height:100%}
+  .desk.desk .surface .wood {height:100%;background-size:100% 100%,cover}
   .space,.desk[data-simple=true] .space {inset:0}
   .book {
     width:min(92cqw,calc(86cqh * var(--ratio)));
@@ -196,7 +198,7 @@
     box-shadow:0 0 0 1.25cqw var(--cloth),0 1.6cqw 0 1.25cqw var(--cloth),0 3.2cqw 1.2cqw #33140a85;
   }
   .book:before {left:5%;width:5%}
-  .sheet,.opening,.turn {width:100%;left:0}
+  .sheet,.turn {width:100%;left:0}
   .desk[data-opening=true] .book {box-shadow:none}
   .desk .bar {
     position:relative;height:auto;padding:12px 6vw max(20px,env(safe-area-inset-bottom));
