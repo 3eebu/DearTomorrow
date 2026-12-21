@@ -132,7 +132,15 @@ async function run(browser) {
       const sample='Every Little Thing About Us';
       const inspect='View '+sample+' on desk';
       await snap('open-window');
+      // The furniture must stay at native size during the whole approach.
+      // Animating the panorama scaled every painting and shadow per frame.
+      const room=page.locator('[data-panorama] > div').first();
+      const width=(await room.boundingBox()).width;
+      assert.equal(await button('Open book').count(),0);
       await click(inspect);
+      assert.ok(await room.evaluate(el=>el.getAnimations().every(a=>
+        !a.effect.getKeyframes().some(frame=>frame.transform||frame.scale))));
+      assert.equal((await room.boundingBox()).width,width);
       await snap('desk-close');
       await close();
       assert.equal(await button(inspect).evaluate(el=>document.activeElement===el),true);

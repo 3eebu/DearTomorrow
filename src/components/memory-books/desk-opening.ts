@@ -13,10 +13,12 @@ export function liftBook(node:HTMLElement|null|undefined,paused:boolean,open:(bo
   // Start a compositor-only lift before React lays out the spread. The new
   // layout can take several frames with a large photograph or cold fonts.
   node.dataset.lifting='true';
-  const lift=node.animate([{translate:'0 0'},{translate:'0 -9px',offset:.43},{translate:'0 0'}],
+  node.animate([{translate:'0 0'},{translate:'0 -9px',offset:.43},{translate:'0 0'}],
     {duration:250,easing:'ease-in-out'});
-  lift.onfinish=lift.oncancel=()=>{delete node.dataset.lifting;};
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    // Guard just the handoff. A quick close and reopen can happen before
+    // the decorative lift finishes, and must accept the next click.
+    delete node.dataset.lifting;
     if(node.isConnected)open(book);
   }));
 }

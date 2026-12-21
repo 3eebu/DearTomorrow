@@ -8,6 +8,7 @@ import { place, sample } from './study-model';
 import s from './study.module.css';
 
 type Props = {
+  active:boolean;
   book: BookShelfEntry;
   opening: boolean;
   paused:boolean;
@@ -22,6 +23,17 @@ type Props = {
   preview:(book:BookShelfEntry)=>Promise<MemoryBookDocument>;
 };
 
+// The sample builds its voice track and page contents on the main thread.
+// Share that work between the resting desk and the first click. Never cache
+// a visitor's book here, and allow a failed chunk load to be retried.
+let exampleReady:Promise<MemoryBookDocument>|undefined;
+function prepareExample(){
+  return exampleReady??=import('@/lib/book-showcase').then(m=>m.newShowcase()).catch(error=>{
+    exampleReady=undefined;
+    throw error;
+  });
+}
+
 export function TableBook({book,inspect}:{book?:BookShelfEntry;inspect:()=>void}) {
   // Decode the desk paintings at low priority while the room is at rest.
   // User books already carry their own cover and never need the sample art.
@@ -29,13 +41,22 @@ export function TableBook({book,inspect}:{book?:BookShelfEntry;inspect:()=>void}
   const example=book===sample;
   useEffect(()=>{
     if(!hasBook)return;
-    const images=example?['desktop','heirloom']:['desktop'];
+    const images=['desktop','tea','pen'];
+    if(example)images.push('heirloom');
     for(const name of images){
       const image=new Image();
       image.fetchPriority='low';
       image.src='/study/'+name+'.webp';
       void image.decode().catch(()=>{/* The CSS background can retry on demand. */});
     }
+    if(!example)return;
+    const warm=()=>void prepareExample().catch(()=>{/* Retry on click. */});
+    if(typeof window.requestIdleCallback==='function'){
+      const handle=window.requestIdleCallback(warm);
+      return ()=>window.cancelIdleCallback(handle);
+    }
+    const timer=window.setTimeout(warm,350);
+    return ()=>window.clearTimeout(timer);
   },[hasBook,example]);
   if(!book)return <button className={s.vacant} style={place([277,541,208,50])}
     onClick={inspect} aria-label="Choose a book from the shelf">Choose a book</button>;
@@ -61,8 +82,11 @@ export function flyBook(from:DOMRect,to:HTMLElement,paused:boolean) {
   // Lift the album off the desktop, keeping its binding in proportion.
   const zoom=to.hasAttribute('data-close-book');
   const size=zoom ? Math.min(from.width/rect.width,1) : Math.min(from.width/rect.width,from.height/rect.height,1.25);
-  const animation=to.animate([
-    {translate:dx+'px '+dy+'px',scale:String(size),rotate:zoom?'x 53deg':'-6deg',opacity:zoom ? .94 : .1},
+  const animation=to.animate(zoom?[
+    {transform:`translate3d(${dx}px,${dy}px,0) rotateX(53deg) rotate(-5deg) scale(${size})`},
+    {transform:'translate3d(0,0,0) rotateX(0deg) rotate(-5deg) scale(1)'},
+  ]:[
+    {translate:dx+'px '+dy+'px',scale:String(size),rotate:'-6deg',opacity:.1},
     {opacity:1,offset:.26},
     {translate:'0px 0px',scale:'1',rotate:'0deg',opacity:1},
   ],{duration:430,easing:'cubic-bezier(.21,.76,.23,1)'});
@@ -71,7 +95,7 @@ export function flyBook(from:DOMRect,to:HTMLElement,paused:boolean) {
   animation.onfinish=animation.oncancel=()=>motion.removeEventListener('change',cancel);
 }
 
-export function DeskView({book,back,opening,paused,edit,remember,shelve,options,tea,pour,create,preview}:Props) {
+export function DeskView({active,book,back,opening,paused,edit,remember,shelve,options,tea,pour,create,preview}:Props) {
   const backButton=useRef<HTMLButtonElement>(null);
   const example=book===sample;
   const [document,setDocument]=useState(book.document);
@@ -83,27 +107,27 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
   const cover=useRef<HTMLButtonElement>(null);
   const returning=useRef(false);
   useLayoutEffect(()=>{
-    if(reading)return;
+    if(!active||reading)return;
     (returning.current?cover:backButton).current?.focus({preventScroll:true});
-  },[reading]);
+  },[active,reading]);
   // Lay out just the saved spread after the desk comes to rest. Keep it inert
   // until opened, so the click needn't synchronously shape text or size photos.
   useEffect(()=>{
-    if(!document||reading||prepared)return;
+    if(!active||!document||reading||prepared)return;
     const timer=window.setTimeout(()=>setPrepared(true),paused?0:480);
     return ()=>window.clearTimeout(timer);
-  },[document,reading,prepared,paused]);
+  },[active,document,reading,prepared,paused]);
   // Resolve the exact volume once, while the camera is approaching the desk.
   useEffect(()=>{
-    if(book.document)return;
+    if(!active||book.document)return;
     let cancelled=false;
-    const request=example ? import('@/lib/book-showcase').then(m=>m.newShowcase()) : preview(book);
+    const request=example ? prepareExample() : preview(book);
     request.then(doc=>{
       if(!example && doc.id!==book.id)throw new Error('Book changed');
       if(!cancelled)setDocument(doc);
     }).catch(()=>{if(!cancelled)setFailed(true);});
     return ()=>{cancelled=true;};
-  },[book,example,preview,attempt]);
+  },[active,book,example,preview,attempt]);
   function unfold(){
     if(failed){setFailed(false);retry(n=>n+1);return;}
     if(!document)return;
@@ -136,7 +160,7 @@ export function DeskView({book,back,opening,paused,edit,remember,shelve,options,
     </div>
     {failed && <p className={s.status} role="alert">Couldn’t load this book. Try opening it again.</p>}
     <div className={s.focusArea} style={{'--aspect':ratio} as CSSProperties}>
-      <div data-close-book className={s.volume}>
+      <div data-close-book={active||undefined} className={s.volume}>
         {example ? <div data-board className={s.heirloom}><span>{book.title}</span></div> :
           <div className={s.binding} style={{'--cloth':book.cover.color} as CSSProperties}>
             <div data-board inert><Cover book={document?.id===book.id?document:book}/></div>

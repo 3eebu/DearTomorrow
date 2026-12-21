@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef, type CSSProperties, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { clamp, linen, place, sunlight, type Coordinates, type StudyState, type UpdateRoom } from './study-model';
 import { Garland } from './ornaments';
 import s from './study.module.css';
@@ -82,12 +82,18 @@ export function lightStyle(room:StudyState,light:ReturnType<typeof useLight>) {
   } as CSSProperties;
 }
 
+// The desk only exposes a strip of the view. Keep the interactive study
+// mounted at its original scale and frame just the windows above the desk.
+export function DeskWindows({room,light}:{room:StudyState;light:ReturnType<typeof useLight>}) {
+  return <div className={s.room}>
+    <div className={s.backdrop}><Layers light={light}/></div>
+    <WindowSet room={room} update={()=>{}} scenery/>
+  </div>;
+}
+
 export function ReadingDesk({room,light}:{room:StudyState;light:ReturnType<typeof useLight>}) {
   return <div className={s.scenery+' '+s.study} style={lightStyle(room,light)} inert aria-hidden data-paused={room.paused}>
-    <div className={s.room}>
-      <div className={s.backdrop}><Layers light={light}/></div>
-      <WindowSet room={room} update={()=>{}}/>
-    </div>
+    <DeskWindows room={room} light={light}/>
     <div className={s.closeup}><div className={s.tabletop}/></div>
   </div>;
 }
@@ -113,7 +119,31 @@ function Drapery({room,update,index,pending,setPending}:Props & {
     if(dragged.current)setPending(clamp(start.current.value+dx/start.current.range));
   }
   const w=curtainWidth(value);
-  return <button className={s.curtain} data-side={index} data-dragging={pending!==undefined}
+  const rail=useRef<HTMLButtonElement>(null);
+  const previous=useRef(w);
+  // Lay out the fabric, rings and tie once per click. The previous visible
+  // width includes any unfinished pull interrupted by a second click.
+  useLayoutEffect(()=>{
+    const el=rail.current;
+    const before=previous.current;
+    previous.current=w;
+    if(!el || pending!==undefined || room.paused || before===w)return;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    if(motion.matches)return;
+    const scale=before/w;
+    const pull=el.animate([{transform:'scaleX('+scale+')'},{transform:'scaleX(1)'}],
+      {duration:460,easing:'cubic-bezier(.22,.74,.2,1)'});
+    const cancel=()=>pull.cancel();
+    motion.addEventListener('change',cancel);
+    return ()=>{
+      if(pull.playState==='running'){
+        previous.current=w*new DOMMatrix(getComputedStyle(el).transform).a;
+      }
+      motion.removeEventListener('change',cancel);
+      cancel();
+    };
+  },[w,pending,room.paused]);
+  return <button ref={rail} data-breeze={room.windows.some(Boolean)} className={s.curtain} data-side={index} data-dragging={pending!==undefined}
     style={place([right?1200-w:94,64,w,465])}
     aria-label={label+' curtain'} aria-pressed={value>.5}
     title={label+' curtain · Pull or click'} onPointerDown={e=>{
@@ -144,7 +174,7 @@ function Drapery({room,update,index,pending,setPending}:Props & {
   </button>;
 }
 
-export function WindowSet({room,update}:Props) {
+export function WindowSet({room,update,scenery}:Props & {scenery?:boolean}) {
   // During a pull only the windows and the projected light need to change.
   // The rest of the room and the saved preferences update on release.
   const [left,setLeft]=useState<number>();
@@ -173,8 +203,8 @@ export function WindowSet({room,update}:Props) {
     <Drapery room={room} update={update} index={0} pending={left} setPending={setLeft}/>
     <Drapery room={room} update={update} index={1} pending={right} setPending={setRight}/>
     <Garland trim={room.trim}/>
-    <WindowLight left={left??room.curtains[0]} right={right??room.curtains[1]}
-      dragging={left!==undefined||right!==undefined}/>
+    {!scenery && <WindowLight left={left??room.curtains[0]} right={right??room.curtains[1]}
+      dragging={left!==undefined||right!==undefined}/>}
   </>;
 }
 

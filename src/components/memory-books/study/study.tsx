@@ -6,7 +6,7 @@ import { ColourChoices, Decorator, decorKeys, decorNames, decorStep } from './de
 import { Prints } from './ornaments';
 import { StudyCats, type CatControls } from './cats';
 import { DeskView, flyBook, TableBook } from './desk';
-import { Lamp, Layers, lightStyle, type useLight, WindowSet } from './lighting';
+import { DeskWindows, Lamp, Layers, lightStyle, type useLight, WindowSet } from './lighting';
 import { BookOptions, Contents, StorageFronts, PhotoPicker, Shelf } from './storage';
 import s from './study.module.css';
 
@@ -126,6 +126,15 @@ export function Study({room:saved,update,books,ready,opening,error,create,creati
   const first=ready && books.length===0;
   const making=!!creation;
   const zoom=making || (panel==='desk' && !!featured);
+  // Give the browser an idle frame to paint the desk behind the opaque room.
+  // A click always takes priority, including before the idle callback runs.
+  const [staged,setStaged]=useState(false);
+  useEffect(()=>{
+    if(!ready || staged || !featured || zoom || editing)return;
+    if(typeof window.requestIdleCallback!=='function')return;
+    const id=window.requestIdleCallback(()=>setStaged(true));
+    return ()=>window.cancelIdleCallback(id);
+  },[ready,staged,featured,zoom,editing]);
   useLayoutEffect(()=>{
     const el=viewport.current;
     if(!making || !el)return;
@@ -265,10 +274,15 @@ export function Study({room:saved,update,books,ready,opening,error,create,creati
         </div>
       </div>
       {creation}
-      {!making && zoom && featured && <DeskView paused={paused} key={featured.id} book={featured} opening={opening} back={()=>choose('')}
-        edit={doc=>doc?copyExample(doc):view(featured,true)} remember={()=>update({lastBook:featured.id})}
-        preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
-        shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>}
+      {!making && !editing && (zoom || staged) && featured && <div className={s.deskScene} inert={!zoom} aria-hidden={!zoom}>
+        <div className={s.vista} inert aria-hidden>
+          <div className={s.framing}><DeskWindows light={light} room={room}/></div>
+        </div>
+        <DeskView active={zoom} paused={paused} key={featured.id+':'+zoom} book={featured} opening={opening} back={()=>choose('')}
+          edit={doc=>doc?copyExample(doc):view(featured,true)} remember={()=>update({lastBook:featured.id})}
+          preview={preview} tea={room.tea} pour={()=>update({tea:!room.tea})} create={()=>create()}
+          shelve={()=>transfer(featured,'shelf')} options={()=>choose('book:'+featured.id)}/>
+      </div>}
       {!making && title && <div className={s.panel} tabIndex={-1} key={panel} ref={card} role="region" aria-label={title}
         data-left={decor>=0||panel==='frame'||panel==='shelf'||(selected && bookPlace(room,selected.id).id!=='desk')||(drawer && drawer.box[0]>765)}>
         <div className={s.heading}><h2>{title}</h2><button onClick={()=>choose('')} aria-label="Close panel">×</button></div>
