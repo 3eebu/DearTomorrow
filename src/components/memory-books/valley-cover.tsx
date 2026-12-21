@@ -15,7 +15,24 @@ function Sprig() {
   </svg>;
 }
 
-export function ValleyCover({book}:{book:Pick<MemoryBookDocument,'title'|'subtitle'|'cover'>}) {
+type CoverBook=Pick<MemoryBookDocument,'title'|'subtitle'|'cover'>;
+
+export function lightCloth(hex:string){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  return r*.299+g*.587+b*.114>155;
+}
+
+export function BookSpine({book,vertical=false,inscription}:{book:CoverBook;vertical?:boolean;inscription?:string}) {
+  const design=book.cover.design!;
+  const text=inscription || design.spineTitle || book.title;
+  return <i className={s.spine} data-vertical={vertical} data-ink={design.lettering} data-light={lightCloth(book.cover.color)}
+    data-bands={design.bands} data-weave={design.fabric}
+    style={{'--cloth':book.cover.color,'--ink':design.ink} as CSSProperties}>
+    <b style={{'--length':Math.max(1,Array.from(text).length)} as CSSProperties}>{text}</b>
+  </i>;
+}
+
+export function ValleyCover({book}:{book:CoverBook}) {
   const area=useRef<HTMLDivElement>(null);
   const design=book.cover.design!;
   const words=book.title.trim().split(/\s+/);
@@ -46,7 +63,7 @@ export function ValleyCover({book}:{book:Pick<MemoryBookDocument,'title'|'subtit
     return ()=>{observer.disconnect();document.fonts.removeEventListener('loadingdone',fit);};
   },[book.title,book.subtitle,imprint]);
 
-  return <div className={s.cloth} data-ink={design.lettering} data-weave={design.fabric} data-bands={design.bands}
+  return <div className={s.cloth} data-ink={design.lettering} data-light={lightCloth(book.cover.color)} data-weave={design.fabric} data-bands={design.bands}
     style={{backgroundColor:book.cover.color,'--ink':design.ink} as CSSProperties}>
     <div className={s.binding} aria-hidden><i/><i/><i/></div>
     <div className={s.frame}>

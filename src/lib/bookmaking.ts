@@ -1,4 +1,4 @@
-import { blankPage, newElement, uid, LIMITS, type MemoryBookDocument, type CoverDesign } from './memory-books';
+import { blankPage, newElement, uid, LIMITS, type MemoryBookDocument, type CoverDesign, type BookPage } from './memory-books';
 import { clonePage } from './studio-content';
 
 export function coverDesign(book: MemoryBookDocument): CoverDesign {
@@ -69,5 +69,29 @@ export function divider(chapterId: string, title: string, kind: string) {
     ...newElement('photo'), x: 0, y: 0, width: 100, height: 100, text: 'Your chapter photograph',
   });
   if (kind === 'colored') page.paper = '#e6eadf';
+  return page;
+}
+
+// These stocks use the standard page fields, so the reader, Studio and
+// exported books can all reproduce the paper without a second format.
+export const deskPapers = [
+  {name:'Ivory',paper:'#f6efdf',texture:'grain'},
+  {name:'Cotton',paper:'#fffdf6',texture:'handmade'},
+  {name:'Antique',paper:'#efdbb6',texture:'vintage'},
+  {name:'Ruled',paper:'#fbf4df',texture:'lines'},
+  {name:'Dotted',paper:'#f4f0e8',texture:'dots'},
+  {name:'Squared',paper:'#eaf1ec',texture:'graph'},
+] as const;
+
+export function deskStock(page:BookPage) {
+  return deskPapers.find(stock=>stock.paper===page.paper && stock.texture===page.texture);
+}
+
+export function nextDeskPage(previous?:BookPage) {
+  const page=blankPage(previous?.chapterId);
+  if(previous && deskStock(previous)){
+    page.paper=previous.paper;
+    page.texture=previous.texture;
+  }
   return page;
 }

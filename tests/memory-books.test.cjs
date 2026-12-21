@@ -21,6 +21,23 @@ test('desk layouts survive backup and older bookmaking data remains valid', () =
   book.bookmaking.desk='unknown';
   assert.throws(()=>validateBook(book));
 });
+test('desk paper carries forward independently and survives export with the binding', () => {
+  const {deskPapers,nextDeskPage,deskStock}=require('./load-book-model.cjs')('./bookmaking');
+  for(const stock of deskPapers) {
+    const book=make();
+    book.cover.design={...sandbox.exports.valleyDesign(book.title,'linen'),
+      spineTitle:'Volume I',fabric:'velvet',lettering:'silver',bands:false,ribbon:'#ae4254'};
+    const first=book.pages[0];
+    first.texture=stock.texture;
+    first.paper=stock.paper;
+    book.pages.push(nextDeskPage(first));
+    const restored=validateBook(JSON.parse(JSON.stringify(book)));
+    assert.equal(deskStock(restored.pages[2]),stock);
+    assert.notEqual(restored.pages[2].id,first.id);
+    assert.equal(restored.pages[2].elements.length,0);
+    assert.deepEqual(restored.cover.design,JSON.parse(JSON.stringify(book.cover.design)));
+  }
+});
 test('the valley cover survives a backup and unknown motifs fail validation', () => {
   for (const material of ['linen','leather','smooth']) {
     const book=make();

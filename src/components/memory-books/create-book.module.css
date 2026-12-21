@@ -15,8 +15,8 @@
 }
 @keyframes approach {from {opacity:0;transform:translate3d(-8%,28%,0) scale(.76)}}
 .creator .workspace .wood {
-  background-size:100% 100%,117% 146%;
-  background-position:center,left bottom;
+  background-size:100% 100%,100% 100%,117% 146%;
+  background-position:center,center,left bottom;
   animation:none;
   filter:brightness(calc(.96 + var(--lamp)*.04)) saturate(.93);
 }
@@ -54,9 +54,7 @@
 .label,.shapes,.actions,.swatches {
   display:flex;align-items:center;justify-content:space-between;
 }
-.label {margin-top:clamp(10px,2.7vh,32px)}
-.creator .form .link,.creator .form .options {text-decoration:underline;text-underline-offset:.24em;text-decoration-color:#7129399c}
-.creator .form .options {font-size:.85em}
+.creator .form .link {text-decoration:underline;text-underline-offset:.24em;text-decoration-color:#7129399c}
 .shapes {align-items:stretch;gap:4%;margin-top:6px}
 .creator .shapes button {
   display:flex;flex-flow:column;align-items:center;justify-content:flex-end;
@@ -87,7 +85,7 @@
 .shapes button:hover span {transform:translateY(-3px)}
 .shapes button[aria-pressed=true] span {background:linear-gradient(135deg,#85374d,#5b172c)}
 .shapes button[aria-pressed=true] span:before {border-color:#ffe7c488}
-.actions {margin-top:clamp(20px,4.8vh,58px);gap:8px;margin-left:-3%;width:102%}
+.actions {gap:8px}
 .creator .form .primary {
   color:#fff9ea;
   border-radius:100px;
@@ -97,11 +95,14 @@
   white-space:nowrap;
 }
 .creator .form .primary:hover {color:white;background:#51142a;text-decoration:none}
-.details {display:grid;gap:clamp(10px,1.85vh,18px);font-size:.96em}
+.details {
+  display:grid;align-content:start;gap:clamp(10px,1.85vh,18px);font-size:.96em;
+  min-height:calc(3 * clamp(38px,4.7vh,52px) + 5em + 59px + 3 * clamp(8px,1.6vh,18px));
+}
 .details small {margin-top:-6px}
 .pair {display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pair label {min-width:0}
-.swatches {margin-top:-10px}
+.swatches {margin-top:0}
 .creator .swatches button {
   width:16%;display:grid;place-items:center;
 }
@@ -110,7 +111,6 @@
   background:var(--swatch);box-shadow:inset 0 2px 4px #200a0377;
 }
 .swatches button[aria-pressed=true]:before {outline:1px solid var(--wine);outline-offset:3px}
-.creator .swatches input[type=color] {width:16%;height:40px;padding:3px}
 
 /* The board turns on the binding, above a separate text block and back board. */
 .display {
@@ -124,10 +124,10 @@
 @keyframes arrive {from{opacity:0;transform:translate3d(2%,8%,0) rotate(3deg)}}
 .volume {
   position:relative;
-  width:min(81cqw,calc(71.04cqh * var(--ratio)));
-  height:min(74cqh,calc(81cqw / var(--ratio) / .96));
+  width:calc(min(81cqw,71.04cqh * var(--ratio)) * var(--size));
+  aspect-ratio:calc(var(--ratio) * .96);
   transform:translateY(-4%) rotate(-4deg);
-  transition:width .41s cubic-bezier(.24,.78,.18,1),height .41s cubic-bezier(.24,.78,.18,1),transform .68s cubic-bezier(.25,.72,.22,1);
+  transition:transform .32s cubic-bezier(.25,.72,.22,1);
   transform-style:preserve-3d;
   background:var(--cloth);
   border-radius:5% 1.25% 1.25% 4%;
@@ -158,8 +158,8 @@
 .ribbon {
   position:absolute;left:8%;width:4.7%;height:19%;bottom:-13%;
   clip-path:polygon(10% 0,100% 0,87% 100%,49% 84%,0 100%);
-  background:repeating-linear-gradient(57deg,#fff3 0 1px,transparent 1px 2px),
-    linear-gradient(#502000 14%,transparent 68%),linear-gradient(90deg,#9b4707,#ffcb67 9%,#b5560b 16%,#f6a537 68%,#bd570b 86%,#ffcd73 94%,#6e2803);
+  background-image:repeating-linear-gradient(57deg,#fff3 0 1px,transparent 1px 2px),
+    linear-gradient(#502000 14%,transparent 68%),linear-gradient(90deg,#3d0e0788,#fff5 9%,#34100444 16%,transparent 68%,#49140b44 86%,#fff6 94%,#2a0a0c66);
   transform:skew(-4deg);
 }
 .hinge,.board {position:absolute;inset:0;border-radius:5% 1.3% 1.3% 4%}
@@ -187,13 +187,11 @@
 .creator[data-simple=true] .form {left:8%;width:31%}
 .creator[data-simple=true] .display {left:44%;width:50%;height:85%;top:7.5%}
 .creator[data-simple=true] .volume {transform:none;box-shadow:0 5px 13px #43211130}
-.creator[data-simple=true] .ribbon {display:none}
 
 @media(min-width:901px) and (max-width:1150px) {
   .creator {font-size:15px}
   .creator .form {width:23%;left:3%}
   .creator .form .primary {padding:.72em .82em}
-  .creator .form .actions {width:105%;margin-left:-4%}
   .creator .shapes button {font-size:.9em}
 }
 @media(min-width:971px) and (max-height:780px) {
@@ -215,8 +213,8 @@
   }
   .creator .workspace {position:relative;inset:auto;padding-top:var(--preview);background:#642e18}
   .creator .workspace .wood {
-    background-size:100% 100%,183% 100%;
-    background-position:center,right top;
+    background-size:100% 100%,100% 100%,183% 100%;
+    background-position:center,center,right top;
     height:calc(var(--preview) + 36px);
   }
   .creator .workspace>button {display:none}
@@ -237,13 +235,11 @@
   }
   .creator .form h1 {font-size:clamp(27px,8.6vw,50px);margin:2px 0 13px}
   .creator .form .title input {font-size:clamp(20px,5.4vw,28px)}
-  .label {margin-top:3px}
   .shapes {justify-content:space-around;margin-top:0}
   .creator .shapes button {min-width:24%}
   .shapes span {height:clamp(38px,12vw,66px)}
   .shapes button:nth-child(1) span {height:clamp(34px,11vw,60px)}
   .shapes button:nth-child(2) span {height:clamp(43px,14vw,76px)}
-  .actions {width:100%;margin:clamp(14px,2.15vh,26px) 0 0;justify-content:space-evenly}
   .creator .form .primary {padding:.82em 1.35em}
   .creator[data-simple=true] {--preview:clamp(190px,32svh,380px)}
   .creator[data-simple=true] .workspace,.creator[data-simple=true] .form {background:#f7f3ec;clip-path:none}
@@ -253,4 +249,127 @@
   .creator .form .primary {padding:.74em .85em}
   .creator .shapes button {font-size:14px}
   .shapes {gap:0}
+}
+
+/* Keep the binding tools on the linen, leaving the painted desk clear. */
+.form[data-designing=true] h1 {font-size:min(3.04vw,5.9svh);margin:.16em 0 .32em;white-space:nowrap}
+.sections {
+  display:flex;justify-content:space-between;gap:2px;
+  border-bottom:1px solid #75422f59;
+  margin:0 0 clamp(14px,2.3vh,24px);
+}
+.creator .form .sections button {
+  font-size:.92em;position:relative;min-width:40px;
+}
+.creator .form .sections button[aria-pressed=true] {color:var(--wine);font-weight:bold}
+.sections button[aria-pressed=true]:after {
+  content:"";position:absolute;inset:auto 0 -1px;height:2px;
+  background:var(--wine);border-radius:40%;
+}
+.creator .details label {display:flex;flex-direction:column;min-width:0}
+.creator .details :is(select,input:not([type=color],[type=checkbox])) {
+  border:0;border-bottom:1px solid #764a37a3;border-radius:4px 4px 0 0;
+  min-width:0;width:100%;padding:.45em .5em;height:clamp(38px,4.7vh,52px);
+  font:inherit;background-color:#fff9ee90;
+}
+.creator .details input::placeholder {color:#755342}
+.creator .details .check {flex-direction:row;gap:10px;align-items:center;cursor:pointer;min-height:38px}
+.creator .check input {width:19px;height:19px;margin:0;accent-color:var(--wine);cursor:pointer}
+.details small {color:#684537;line-height:1.35}
+.summary {font-style:italic;color:#662337}
+.stocks {display:grid;grid-template-columns:repeat(3,1fr);gap:.65em;margin-top:-.25em}
+.creator .form .stocks button {font-size:.9em}
+.stocks span {
+  display:block;position:relative;container-type:size;
+  height:clamp(34px,5.7svh,64px);margin:4px 3px .45em;
+  box-shadow:1px 2px 3px #34190c50,0 0 0 1px #68442e38;
+}
+.stocks i {position:absolute;inset:0}
+/* Keep the ruling legible at swatch scale, even on a narrow phone. */
+.stocks :is([data-stock=lines],[data-stock=dots],[data-stock=graph]):after {content:"";position:absolute;inset:0;background-color:inherit}
+.stocks [data-stock=lines]:after {background-image:repeating-linear-gradient(transparent 0 7px,#866b5244 7px 8px)}
+.stocks [data-stock=dots]:after {background-image:radial-gradient(#745c50a1 .8px,transparent 1px);background-size:8px 8px}
+.stocks [data-stock=graph]:after {background-image:linear-gradient(90deg,#47736730 1px,transparent 1px),linear-gradient(#47736730 1px,transparent 1px);background-size:9px 9px}
+.stocks button[aria-pressed=true] span {outline:2px solid var(--wine);outline-offset:2px}
+.stocks button[aria-pressed=true] {font-weight:bold;color:var(--wine)}
+.swatches button:before {width:68%}
+.creator .swatches input[type=color] {
+  border:1px solid #885d4d80;
+  background:transparent;border-radius:5px;padding:1px 3px;
+  cursor:pointer;width:13%;height:clamp(32px,2.6vw,45px);
+}
+.creator .form .primary {width:100%;margin-top:clamp(12px,2vh,24px)}
+.creator .form .primary span {margin-left:.4em}
+.creator .form .actions {margin:clamp(9px,1.7vh,22px) 0 0;width:100%;justify-content:space-between}
+.creator .form .link {font-size:.95em}
+.creator .form .label {margin-top:clamp(14px,2.7vh,32px)}
+.display[data-preview=spine] .volume {transform:translateY(-15%) rotate(-4deg) scale(.8)}
+.inscription {
+  position:absolute;bottom:6%;left:11%;width:78%;height:11%;
+  transform:rotate(-4deg);
+  box-shadow:.2cqw .6cqw 1cqw #200701a6;
+  animation:arrive .26s ease-out both;
+}
+.creator[data-simple=true] .display[data-preview=spine] .volume {transform:translateY(-15%) scale(.8)}
+.creator[data-simple=true] .inscription {transform:none}
+.display[data-preview=paper] .hinge {visibility:hidden}
+.proof {
+  position:absolute;inset:2.3% 2% 5% 5%;overflow:hidden;container-type:size;
+  border-radius:1% 2% 2% 1%;box-shadow:0 .35cqh .3cqh #240b0880;
+}
+.proof:after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,#51291966,#b1885525 3%,transparent 11%,transparent 96%,#68421d14);
+  box-shadow:inset 0 0 1.4cqw #7b55292e;
+}
+.proof small {position:absolute;bottom:4%;right:7%;font:italic 4cqmin Georgia;color:#805038}
+.mount {
+  display:grid;place-items:center;position:absolute;inset:8% 12% 41%;color:#895d43a6;
+  border:1px dashed #8251377a;background:#fff9e75e;
+  box-shadow:inset 1px 2px 3px #50220010;
+}
+.mount:before {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(135deg,#af7547,#fae3b9 44%,#ae6a3b) top left,
+    linear-gradient(45deg,#b47843,#efd0a1,#ae6a3b) top right,
+    linear-gradient(45deg,#c99156,#fae3b9,#ae6a3b) bottom left,
+    linear-gradient(135deg,#bc8046,#fae3b9,#ae6a3b) bottom right;
+  background-size:50% 50%;background-repeat:no-repeat;
+  clip-path:polygon(0 0,4cqmin 0,0 4cqmin,0 calc(100% - 4cqmin),4cqmin 100%,calc(100% - 4cqmin) 100%,100% calc(100% - 4cqmin),100% 4cqmin,calc(100% - 4cqmin) 0,100% 0,100% 100%,0 100%);
+}
+.mount svg {width:15%;height:20%}
+@container (aspect-ratio < .85) {.proof .mount {bottom:49%}}
+@media(min-width:971px) and (min-aspect-ratio:6/5) {
+  .creator .form .details {gap:clamp(8px,1.6vh,18px)}
+  .creator .form {font-size:clamp(15px,min(1.25vw,2.2vh),22px)}
+  .creator .form h1 {font-size:min(4vw,6.6svh)}
+  .creator .form[data-designing=true] h1 {font-size:min(3vw,5.3svh)}
+}
+@media(min-width:971px) and (max-height:780px) {
+  .creator .form .details {gap:8px;min-height:calc(5em + 197px)}
+  .creator .form .label {margin-top:12px}
+  .creator .form .actions {margin-top:5px}
+  .creator .form .primary {margin-top:9px}
+  .sections {margin-bottom:10px}
+}
+@media(max-width:970px),(max-aspect-ratio:6/5) {
+  .creator .form[data-designing=true] h1 {font-size:clamp(27px,8.6vw,44px);margin:0 0 3px}
+  .creator:has(.form[data-designing=true]) {--preview:clamp(162px,min(57vw,26svh),390px)}
+  .creator .form .actions {margin-top:8px}
+  .creator .form .label {margin-top:10px}
+  .creator .form .details {font-size:16px;gap:10px;min-height:calc(3 * clamp(38px,4.7vh,52px) + 169px)}
+  .sections {margin-bottom:12px}
+  .creator .form .sections button {font-size:1em}
+  .creator .form .primary {margin-top:10px}
+  .creator .display .inscription {left:16%;width:68%;height:13%}
+  .creator .swatches button:before {max-width:36px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .creator .inscription {animation:none}
+}
+@media(max-width:520px) {
+  .creator:has(.form[data-designing=true]) {--preview:clamp(150px,24svh,255px)}
+  .creator .form[data-designing=true] h1 {font-size:clamp(27px,7.8vw,36px)}
+  .creator .form .details {gap:7px;min-height:calc(3 * clamp(38px,4.7vh,52px) + 160px)}
+  .creator .form .sections {margin-bottom:8px}
 }

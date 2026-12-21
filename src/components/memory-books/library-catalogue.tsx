@@ -56,7 +56,7 @@ export function LibraryCatalogue({room,updateRoom,books,filters,filter,action,de
     const meta=book.bookmaking;
     if(location && place.id!==location)return false;
     if(collection && meta?.collection?.trim()!==collection)return false;
-    const index=match([book.title,book.subtitle,room.spineTitles[book.id],meta?.collection,meta?.series,place.name].join(' '));
+    const index=match([book.title,book.subtitle,book.cover.design?.spineTitle,room.spineTitles[book.id],meta?.collection,meta?.series,place.name].join(' '));
     return words.every(word=>index.includes(word));
   }).sort((a,b)=>{
     if(sort==='title')return a.title.localeCompare(b.title,undefined,{numeric:true});

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { blankPage, LIMITS, type MemoryBookDocument } from '@/lib/memory-books';
+import { nextDeskPage } from '@/lib/bookmaking';
+import { LIMITS, type MemoryBookDocument } from '@/lib/memory-books';
 import { BookSurface } from './cover-renderer';
 import { openAtSpine,type ClosedBook } from './desk-opening';
 import { Flyleaf } from './flyleaf';
@@ -77,7 +78,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
   }
   function add() {
     if(book.pages.length>=LIMITS.pages){error('This book has reached 200 pages.');return;}
-    const next=blankPage(book.pages.at(-1)?.chapterId);
+    const next=nextDeskPage(book.pages.at(-1));
     change({...book,pages:[...book.pages,next]});
     jump(book.pages.length+1);
   }
@@ -136,7 +137,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
     }}>
     <div className={(simple?'':room.closeup+' ')+setup.workspace+' '+s.surface}>
       {!simple && <div className={room.tabletop+' '+setup.wood} aria-hidden/>}
-      <div className={s.space} style={{'--cloth':book.cover.color} as CSSProperties}>
+      <div className={s.space} data-ribbon={!!book.cover.design?.ribbon} style={{'--cloth':book.cover.color,'--ribbon':book.cover.design?.ribbon} as CSSProperties}>
         <div ref={binding} className={s.book} inert={busy||opening} aria-hidden={opening||undefined}
           onPointerDown={start} onPointerUp={end} onPointerCancel={()=>{gesture.current=null;}}
           onClickCapture={e=>{if(suppressClick.current&&e.detail){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>

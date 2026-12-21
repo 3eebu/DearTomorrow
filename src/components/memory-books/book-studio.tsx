@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react';
 import { StationeryDialog } from '@/components/stationery-dialog';
+import { nextDeskPage } from '@/lib/bookmaking';
 import { blankPage, LIMITS, newElement, uid, stickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
 import { constrain, outside, resizeObject, snapPosition, alignObjects, transformSelection, strokeHit } from '@/lib/studio-geometry';
@@ -147,7 +148,7 @@ export function BookStudio({ book, onChange, status, onRead, onDone, onError, on
   function addPage(copy = false, content?: BookPage) { if(surfaceMode){onError("Cover surfaces are single canvases. Choose another surface in Cover Studio.");return;}
     const current = latest.current, source = current.pages.find(p => p.id === page.id) || current.pages[0];
     if (current.pages.length >= LIMITS.pages) { onError('This book supports 200 pages. Export a backup and start another volume.'); return; }
-    const next = content || (copy ? clonePage(source) : blankPage(source.chapterId));
+    const next = content || (copy ? clonePage(source) : book.bookmaking?.desk ? nextDeskPage(source) : blankPage(source.chapterId));
     const pages = [...current.pages]; pages.splice(pages.findIndex(p => p.id === source.id) + 1, 0, next); commit({ ...current, pages }); setPageId(next.id); setSelectedIds([]); setInline(null);
   }
   async function upload(files: File[], replacement = replaceTarget.current) {

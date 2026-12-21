@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
 import { bookPlace, furniture, moveBook, place, sample, spaces, spines, type StudyState, type UpdateRoom } from './study-model';
+import { BookSpine } from '../valley-cover';
 import { Layers } from './lighting';
 import type { sunlight } from './study-model';
 import s from './study.module.css';
@@ -17,7 +18,9 @@ export function StorageFronts({open,select,light,books,room}:{
       title={name+(count?' · '+count:'')} aria-label={name}
       style={place(box)} onClick={()=>select(id)}>
       <span className={s.inside} aria-hidden>
-        {stored.slice(0,4).map(book=><i key={book.id} style={{backgroundImage:'url(/study/'+binding(room,book)+'.webp)'}}/>)}
+        {stored.slice(0,4).map(book=>matched(room,book)
+          ? <i key={book.id}><BookSpine vertical book={book} inscription={room.spineTitles[book.id]}/></i>
+          : <i key={book.id} style={{backgroundImage:'url(/study/'+binding(room,book)+'.webp)'}}/>)}
         {notes.slice(0,2).map(m=><b key={m.id} style={m.photo?{backgroundImage:'url('+m.photo+')'}:undefined}/>)}
       </span>
       <span className={s.frontPanel}>
@@ -65,6 +68,10 @@ type Props={
   choose:(id:string)=>void; create:()=>void; read:(entry:BookShelfEntry,edit?:boolean)=>void;
 };
 
+function matched(room:StudyState,book:BookShelfEntry) {
+  return book.cover.design?.motif==='valley' && room.bindings[book.id]===undefined;
+}
+
 function binding(room:StudyState,book:BookShelfEntry){
   const index=room.bindings[book.id]??(book===sample?0:book.id.charCodeAt(0)%spines.length);
   return spines[index]??spines[0];
@@ -90,12 +97,18 @@ export function BookOptions({book,room,update,read,choose,take}:Omit<Props,'book
     </div>
     <label>Spine inscription
       <input key={book.id} defaultValue={room.spineTitles[book.id]??''} maxLength={24}
-        placeholder={book.title} onBlur={e=>update({spineTitles:{...room.spineTitles,[book.id]:e.target.value.trim()}})}
+        placeholder={book.cover.design?.spineTitle||book.title} onBlur={e=>update({spineTitles:{...room.spineTitles,[book.id]:e.target.value.trim()}})}
         onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/>
     </label>
     <p>Spine design</p>
     <div className={s.spines}>
-      {spines.map((name,i)=><button key={name} aria-label={name+' spine'} aria-pressed={name===binding(room,book)}
+      {book.cover.design?.motif==='valley' && <button aria-label="Match book cover" title="Match book cover"
+        aria-pressed={matched(room,book)} onClick={()=>{
+          const bindings={...room.bindings};
+          delete bindings[book.id];
+          update({bindings});
+        }}><BookSpine book={book} vertical/></button>}
+      {spines.map((name,i)=><button key={name} aria-label={name+' spine'} aria-pressed={!matched(room,book)&&name===binding(room,book)}
         style={{backgroundImage:'url(/study/'+name+'.webp)'}} onClick={()=>update({bindings:{...room.bindings,[book.id]:i}})}/>)}
     </div>
     <small>Placement and spine stay in this browser. Taking out a book returns the last one to the shelf.</small>
@@ -167,15 +180,16 @@ export function Shelf({room,books,choose,guide,create}:Pick<Props,'room'|'books'
     <button data-shelf className={s.shelf} aria-label="Bookshelf" title="Browse shelf" onClick={()=>choose('shelf')} style={place([1210,170,392,329])}/>
     {[...entries,...tools].slice(0,7).map((b,i)=>{
       const tool='action' in b;
+      const original=!tool && matched(room,b);
       const spine=tool?(b.action===guide?'sun':'north'):binding(room,b);
       const height=i<4?[145,158,153,142][i]:108;
       return <button className={s.spine} key={tool?b.title:b.id} title={b.title} aria-label={b.title}
         data-spine={tool?undefined:b.id}
         onClick={tool?b.action:()=>choose('book:'+b.id)}
         style={{...place([1223+(i%4)*58,(i<4?342:497)-height,60,height]),
-          backgroundImage:'url(/study/'+spine+'.webp)'} as CSSProperties}>
-        {!tool && <span style={{maxWidth:(height-18)/16.72+'cqw'}}>
-          {room.spineTitles[b.id]||(b===sample?'Little Things':b.title)}
+          backgroundImage:original?'none':'url(/study/'+spine+'.webp)'} as CSSProperties}>
+        {original ? <BookSpine vertical book={b} inscription={room.spineTitles[b.id]}/> : !tool && <span style={{maxWidth:(height-18)/16.72+'cqw'}}>
+          {room.spineTitles[b.id]||b.cover.design?.spineTitle||(b===sample?'Little Things':b.title)}
         </span>}
       </button>;
     })}

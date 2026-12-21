@@ -2,6 +2,8 @@
 
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { newElement, uid, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
+import { deskStock } from '@/lib/bookmaking';
+import { PaperBackground } from './creative-objects';
 import { insertPhoto } from '@/lib/studio-document';
 import { readPhoto } from '@/lib/memory-book-storage';
 import { StationeryDialog } from '@/components/stationery-dialog';
@@ -72,7 +74,7 @@ export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
   const text=writing??{...newElement('text','pending'),...shape.writing,text:'',italic:true,color:'#502d28'};
   const frame=photo??{...newElement('photo','pending'),...shape.photo,text:''};
   // A freeform page belongs to Studio. Never flatten its layers into a template.
-  const custom=page.backgroundAssetId || page.gradient || page.texture!=='grain' || page.paper!=='#f6efdf' ||
+  const custom=page.backgroundAssetId || page.gradient || !deskStock(page) ||
     page.elements.some(e=>e===photo ? !e.id.startsWith('mount-') || !matches(e,shape.photo)
       : e!==writing || !e.id.startsWith('line-') || !matches(e,shape.writing));
   if(custom)return <>
@@ -102,6 +104,7 @@ export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
   }
   const choose=()=>{setAdjust(false);file.current?.click();};
   return <>
+    <PaperBackground page={page} book={book}/>
     <input hidden ref={file} type="file" accept="image/jpeg,image/png,image/webp" aria-label={'Choose photo for page '+number}
       onChange={e=>{const picked=e.target.files?.[0];e.target.value='';if(picked)void upload(picked);}}/>
     <button className={blank?s.addSmall:s.mount} aria-label={(photo?'Adjust photo':'Add a photo')+' on page '+number}
@@ -113,7 +116,7 @@ export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
         </svg>{uploading?'Preparing…':'Add a photo'}</span>}
       {!blank && <><i/><i/><i/><i/></>}
     </button>
-    <textarea className={s.writing} aria-label={'Write a memory on page '+number} data-writing
+    <textarea className={s.writing} aria-label={'Write a memory on page '+number} data-writing data-ruled={["lines","graph","dots"].includes(page.texture)}
       style={{...elementStyle(text),'--rule':text.fontSize*(text.lineHeight??1.55)+'cqw'} as CSSProperties}
       placeholder="Write a memory…" value={text.text} maxLength={20000} onChange={e=>write(e.target.value)}/>
     <span className={s.number}>{number}</span>

@@ -5,6 +5,7 @@ import { BookReader } from '../book-reader';
 import {liftBook,type ClosedBook} from '../desk-opening';
 import { Cover } from '../cover-renderer';
 import { place, sample } from './study-model';
+import setup from '../create-book.module.css';
 import s from './study.module.css';
 
 type Props = {
@@ -65,6 +66,7 @@ export function TableBook({book,inspect}:{book?:BookShelfEntry;inspect:()=>void}
   return <button data-desk-book className={s.album} aria-label={'View '+book.title+' on desk'}
     title={'Look closer · '+book.title} style={place([379-width/2,513,width,100])} onClick={inspect}>
     {book===sample?<span className={s.miniature}/>:<div className={s.smallBinding}>
+      {book.cover.design?.ribbon && <i className={setup.ribbon} style={{backgroundColor:book.cover.design.ribbon}}/>}
       <div inert><Cover book={book}/></div>
     </div>}
   </button>;
@@ -160,9 +162,10 @@ export function DeskView({active,book,back,opening,paused,edit,remember,shelve,o
     </div>
     {failed && <p className={s.status} role="alert">Couldn’t load this book. Try opening it again.</p>}
     <div className={s.focusArea} style={{'--aspect':ratio} as CSSProperties}>
-      <div data-close-book={active||undefined} className={s.volume}>
+      <div data-close-book={active||undefined} data-ribbon={!!book.cover.design?.ribbon} className={s.volume}>
         {example ? <div data-board className={s.heirloom}><span>{book.title}</span></div> :
           <div className={s.binding} style={{'--cloth':book.cover.color} as CSSProperties}>
+            {book.cover.design?.ribbon && <i className={setup.ribbon} style={{backgroundColor:book.cover.design.ribbon}}/>}
             <div data-board inert><Cover book={document?.id===book.id?document:book}/></div>
           </div>}
         <button ref={cover} disabled={opening||(!document&&!failed)} aria-label={'Read '+book.title} onClick={unfold}/>

@@ -1,6 +1,8 @@
-.cloth {
+.cloth,.spine {
   --metal:#ffc563;
   --foil:linear-gradient(167deg,#ffdf92 4%,#de9346 24%,#ffe8a7 38%,#e79b46 58%,#ffde8e 80%,#dfa04f);
+}
+.cloth {
   position:relative;
   container-type:size;
   width:100%;height:100%;
@@ -8,16 +10,58 @@
   background-image:linear-gradient(120deg,#ffffff18,transparent 50%,#22040a51),linear-gradient(90deg,#1300074d,transparent 13%);
   box-shadow:inset .5px 1px 1px #fff6,inset -1px -1px 2px #12060ac7;
 }
-.cloth[data-weave=linen]:before {
+:is(.cloth,.spine)[data-weave=linen]:before {
   content:"";position:absolute;inset:0;
   background-image:repeating-linear-gradient(87deg,#fff2 0 .7px,#11000539 1.2px 1.7px,transparent 2.1px 3px),
     repeating-linear-gradient(172deg,#25081042 0 .8px,#ffffef12 1px 1.8px,transparent 2px 2.8px);
 }
-.cloth[data-ink=silver] {--metal:#dedde0;--foil:linear-gradient(165deg,#fff,#b8b7c3,#fcfcff,#a7a4ae)}
-.cloth[data-ink=rose] {--metal:#fbb6a2;--foil:linear-gradient(165deg,#ffe2d1,#da9174,#ffe6d5,#ed9c93)}
-.cloth:is([data-ink=print],[data-ink=emboss],[data-ink=deboss],[data-ink=engraved]) {
+:is(.cloth,.spine)[data-ink=silver] {--metal:#dedde0;--foil:linear-gradient(165deg,#fff,#b8b7c3,#fcfcff,#a7a4ae)}
+:is(.cloth,.spine)[data-ink=rose] {--metal:#fbb6a2;--foil:linear-gradient(165deg,#ffe2d1,#da9174,#ffe6d5,#ed9c93)}
+:is(.cloth,.spine):is([data-ink=print],[data-ink=emboss],[data-ink=deboss],[data-ink=engraved]) {
   --metal:var(--ink);--foil:linear-gradient(var(--ink),var(--ink));
 }
+:is(.cloth,.spine):is([data-weave=velvet],[data-weave=leather],[data-weave=vintage]):before {
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  background:url(/desk/grain.webp),linear-gradient(135deg,#ffeed929,transparent 42%,#16051055);
+}
+:is(.cloth,.spine)[data-weave=velvet]:before {
+  background:url(/desk/grain.webp),linear-gradient(113deg,#1802118f,#fff4 32%,transparent 49%,#21041785 76%,#ffdcd037);
+}
+:is(.cloth,.spine)[data-weave=leather]:before {
+  background:radial-gradient(ellipse at 30% 42%,#20050435,transparent 60%) 0 0 / 4px 3px,
+    url(/desk/grain.webp),linear-gradient(117deg,#2e14072e,#ffebd51a 38%,#1e071444 93%);
+}
+.cloth[data-ink=emboss] :is(.name,.subtitle,.valley) {
+  filter:drop-shadow(-.13cqmin -.19cqmin .1cqmin #fff9) drop-shadow(.16cqmin .34cqmin .14cqmin #1c0619dd);
+}
+.cloth[data-ink=engraved] :is(.name,.subtitle,.valley) {
+  filter:drop-shadow(0 -.22cqmin .1cqmin #130302d4) drop-shadow(0 .2cqmin .08cqmin #fff7);
+}
+/* One spine for the workbench, shelf and cabinet. The rounded cloth and
+   tooling rotate with the inscription when a book is standing upright. */
+.spine {
+  --angle:180deg;
+  display:grid;place-items:center;position:absolute;inset:0;container-type:size;
+  background:linear-gradient(var(--angle),#1808086b,#fff3 18%,transparent 43%,#0601085c 89%,#ffe6b438),var(--cloth);
+  box-shadow:inset 0 0 3px #260b09c9,inset 0 1px #ffe4a383,0 2px 3px #18030099;
+  border-radius:1.2% / 12%;
+  color:var(--metal);overflow:hidden;
+}
+.spine[data-vertical=true] {--angle:90deg;border-radius:12% / 4%}
+.spine[data-bands=true]:after {
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(calc(var(--angle) - 90deg),transparent 5%,currentColor 5% 5.6%,transparent 5.6% 7%,currentColor 7% 7.3%,
+    transparent 7.3% 92.7%,currentColor 92.7% 93%,transparent 93% 94.4%,currentColor 94.4% 95%,transparent 95%);
+}
+.spine b {
+  position:absolute;width:81cqmax;text-align:center;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+  font:italic 500 min(49cqmin,max(2.2cqmax,124cqmax / var(--length)))/1.22 'Playfair Display',Georgia,serif;
+  text-shadow:0 1px 1px #1604058c;
+}
+.spine[data-vertical=true] b {transform:rotate(-90deg);font-size:min(41cqmin,max(8cqmax,124cqmax / var(--length)))}
+.spine[data-ink=engraved] b {text-shadow:0 -1px #190413,0 1px #ffffff55}
+.spine[data-ink=emboss] b {text-shadow:0 1px 2px #190413,0 -1px #ffffff55}
 .binding {
   position:absolute;inset:0 92% 0 0;
   background:linear-gradient(90deg,#19000494,#ffffff30 23%,transparent 52%,#18030e95 76%,#ffd7b81d 88%,transparent);
@@ -68,4 +112,13 @@
 }
 @media (forced-colors:active) {
   .name,.subtitle,.imprint {color:CanvasText;filter:none}
+}
+:is(.cloth,.spine)[data-light=true][data-ink=gold] {
+  --metal:#805018;--foil:linear-gradient(165deg,#562d0b,#966019 35%,#5e320c 70%,#906024);
+}
+:is(.cloth,.spine)[data-light=true][data-ink=silver] {
+  --metal:#454252;--foil:linear-gradient(165deg,#2e2e3c,#625f71 35%,#303345 70%,#666379);
+}
+:is(.cloth,.spine)[data-light=true][data-ink=rose] {
+  --metal:#813f32;--foil:linear-gradient(165deg,#572e2b,#98534b 35%,#692b2f 70%,#994745);
 }
