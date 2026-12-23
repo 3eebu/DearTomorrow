@@ -350,6 +350,9 @@ async function run(browser) {
   await setup.waitFor();
   assert.equal(await page.locator('dialog[open]').count(),0);
   const cover=setup.locator('[data-ink=gold]');
+  const material=el=>getComputedStyle(el).backgroundImage;
+  assert.match(await cover.evaluate(material),/hide\.webp/);
+  assert.equal(await cover.locator('[data-foil-light]').count(),2);
   for(const [shape,ratio] of [['Square',1],['Portrait',.75],['Landscape',1.25]]) {
     await click(shape);
     await page.waitForFunction(expected=>{
@@ -358,6 +361,10 @@ async function run(browser) {
     },ratio);
   }
   await click('Design cover');
+  const finish=page.getByRole('combobox',{name:'Lettering'});
+  await finish.selectOption('print');
+  assert.equal(await page.locator('[data-new-cover] [data-foil-light]').count(),0);
+  await finish.selectOption('gold');
   await click('Pine');
   await close();
   assert.equal(await cover.evaluate(el=>el.style.backgroundColor),'rgb(36, 78, 64)');
@@ -380,6 +387,7 @@ async function run(browser) {
   await page.getByRole('combobox',{name:'Binding'}).selectOption('plain');
   await click('Rose');
   assert.equal(await page.locator('[data-vertical=false]').innerText(),'A summer away');
+  assert.match(await page.locator('[data-vertical=false]').evaluate(material),/nap\.webp/);
   await click('Paper');
   await click('Antique');
   await click('Done');
@@ -488,6 +496,10 @@ async function run(browser) {
   await page.reload();
   await click('View Trip to the lake on desk');
   await page.locator('[data-close-book] '+customCover).waitFor();
+  const boundCover=page.locator('[data-close-book] '+customCover);
+  assert.match(await boundCover.evaluate(material),/nap\.webp/);
+  const ratio=el=>el.offsetWidth/el.offsetHeight;
+  assert.ok(Math.abs(await boundCover.evaluate(ratio)-1.25)<.02,'The board keeps its designed proportions on the desk');
   await snap('real-cover');
   await openBoundBook('[data-close-book]','Read Trip to the lake');
   await button('Close book').waitFor();

@@ -13,6 +13,8 @@ import { profileBook } from '@/lib/book-perf';
 import { GiftActions, WrappedCover, useGiftPresentation } from './gift-presentation';
 import giftStyles from './gift-presentation.module.css';
 import s from './book-reader.module.css';
+import details from './binding.module.css';
+import { BookSpine } from './valley-cover';
 
 import {ReaderEnvironment,ReadingAtmosphere,useEnvironment} from './reader-environment';
 import { Cover, BookSurface } from './cover-renderer';
@@ -337,7 +339,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
       if (updated.size > 500) updated.delete(updated.keys().next().value!);
       return updated;
     }),
-  }}><div className={`${s.reader} ${environment.world}`} data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} style={preparing?{visibility:"hidden",opacity:0}:undefined} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
+  }}><div className={`${s.reader} ${environment.world}`} data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
       if (active.current) commands.current.cancel();
       else if (backPreview) setBackPreview(false);
       else if (menu.current?.open) {menu.current.open=false; menu.current.querySelector('summary')?.focus();}
@@ -360,7 +362,15 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
         <div className={s.groundShadow} aria-hidden="true"/>
         <div ref={volume} className={`${s.physicalBook} ${opened ? s.bookOpened : ''} ${opening ? s.opening : ''}`} data-material={book.cover.material} data-turning={turn !== null} style={{ '--open': openAmount.current, '--cover-shadow': Math.sin(Math.PI * openAmount.current), '--ratio': book.widthMm / book.heightMm, '--cover-color': book.cover.color, '--depth': `${thickness}px`, '--page-count': book.pages.length } as CSSProperties}>
           <div data-binding-detail className={s.contact} aria-hidden="true"/>
-          <div className={s.backBoard} aria-hidden="true"/><div className={s.spine} aria-hidden="true">{book.cover.design?.bands!==false&&<><i/><i/><i/></>}{book.pages.length>=20&&<span className={making.spineText}>{book.cover.design?.spineTitle||book.title}</span>}</div>{book.cover.design?.ribbon&&<div className={making.ribbon+' '+s.bookmark} style={{"--ribbon":book.cover.design.ribbon} as CSSProperties}/>}
+          <div className={s.backBoard} aria-hidden="true"/>
+          <div className={s.spine} aria-hidden="true">
+            {book.cover.design?.motif==='valley' ? <BookSpine book={book} vertical/> : <>
+              {book.cover.design?.bands!==false && <><i/><i/><i/></>}
+              {book.pages.length>=20 && <span className={making.spineText}>{book.cover.design?.spineTitle||book.title}</span>}
+            </>}
+          </div>
+          {book.cover.design?.ribbon && <div className={details.ribbon+' '+details.readerRibbon+' '+s.bookmark}
+            style={{'--ribbon':book.cover.design.ribbon} as CSSProperties}/>}
           <div data-binding-detail className={`${s.pageStack} ${s.stackLeft}`} aria-hidden="true"/><div className={`${s.pageStack} ${s.stackRight}`} aria-hidden="true"/>
           {!single && <div data-inside-board className={s.leftPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[leftIndex]?<PageContent book={book} page={book.pages[leftIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideFront"/>}</div>}
           <div className={s.rightPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[rightIndex]?<PageContent book={book} page={book.pages[rightIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideBack"/>}</div>

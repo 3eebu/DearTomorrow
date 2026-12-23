@@ -8,6 +8,7 @@ import { BookSpine, lightCloth } from './valley-cover';
 import { BookSurface } from './cover-renderer';
 import {liftBook,type ClosedBook} from './desk-opening';
 import room from './study/study.module.css';
+import binding from './binding.module.css';
 import s from './create-book.module.css';
 
 type Props = {
@@ -42,8 +43,8 @@ function Binding({book,panel}:{book:MemoryBookDocument;panel:Panel}) {
   const size=Math.min(1.08,.58+Math.max(book.widthMm,book.heightMm)/605);
   return <div className={s.display} data-preview={panel}>
     <div data-new-cover className={s.volume} style={{'--ratio':ratio,'--size':size,'--cloth':book.cover.color} as CSSProperties}>
-      <div className={s.pages} aria-hidden/>
-      {ribbon && <div className={s.ribbon} style={{backgroundColor:ribbon}}/>}
+      <div className={binding.block} style={{'--stock':book.pages[0]?.paper} as CSSProperties} aria-hidden/>
+      {ribbon && <div className={binding.ribbon} style={{'--ribbon':ribbon} as CSSProperties}/>}
       <div className={s.hinge} data-board aria-hidden>
         <div className={s.board}><BookSurface book={book}/></div>
       </div>
@@ -67,7 +68,7 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
   const [panel,setPanel]=useState<Panel>('name');
   const [title,setTitle]=useState(sampleTitle);
   const [subtitle,setSubtitle]=useState('');
-  const [fabric,setFabric]=useState<CoverDesign['fabric']>('linen');
+  const [fabric,setFabric]=useState<CoverDesign['fabric']>('leather');
   const [lettering,setLettering]=useState<CoverDesign['lettering']>('gold');
   const [spine,setSpine]=useState('');
   const [bands,setBands]=useState(true);

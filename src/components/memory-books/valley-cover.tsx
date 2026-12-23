@@ -37,6 +37,8 @@ export function ValleyCover({book}:{book:CoverBook}) {
   const design=book.cover.design!;
   const words=book.title.trim().split(/\s+/);
   const accent=words.length<=5 && book.title.length<35 ? words.pop() : undefined;
+  const title=<>{words.join(' ')}{accent && <> <em>{accent}</em></>}</>;
+  const foil=['gold','silver','rose'].includes(design.lettering);
   const imprint=[design.initials,design.branding?'Dear Tomorrow':'',design.date].filter(Boolean).join(' · ');
 
   // Fit the lettering to the actual typeface, including long unbroken names.
@@ -66,16 +68,21 @@ export function ValleyCover({book}:{book:CoverBook}) {
   return <div className={s.cloth} data-ink={design.lettering} data-light={lightCloth(book.cover.color)} data-weave={design.fabric} data-bands={design.bands}
     style={{backgroundColor:book.cover.color,'--ink':design.ink} as CSSProperties}>
     <div className={s.binding} aria-hidden><i/><i/><i/></div>
+    {design.fabric==='leather' && <div className={s.seam} aria-hidden/>}
     <div className={s.frame}>
       <Sprig/><Sprig/>
       <div className={s.type} ref={area}>
         <div>
           {imprint && <div className={s.imprint}>{imprint}</div>}
-          <div className={s.name}>{words.join(' ')}{accent && <> <em>{accent}</em></>}</div>
+          <div className={s.stamp}>
+            <div className={s.name}>{title}</div>
+            {foil && <div className={s.name} data-foil-light aria-hidden>{title}</div>}
+          </div>
           {book.subtitle && <div className={s.subtitle}>{book.subtitle}</div>}
         </div>
       </div>
-      <div className={s.valley} aria-hidden/>
+      <div className={s.valley} aria-hidden>{foil && <i data-foil-light/>}</div>
     </div>
+    {design.fabric==='leather' && <div className={s.guards} aria-hidden><i/><i/></div>}
   </div>;
 }

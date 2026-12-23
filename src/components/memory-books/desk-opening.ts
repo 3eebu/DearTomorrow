@@ -66,6 +66,11 @@ export function openAtSpine(source:ClosedBook,spread:HTMLElement,single:boolean,
     {...origin,transform:'perspective(3800px) rotateY(0deg)',easing:'cubic-bezier(.44,0,.75,.55)'},
     {...origin,transform:'perspective(3800px) rotateY(-90deg)'}
   ],half,align);
+  // The angle of the foil changes with the board. Fade a pre-painted reflection
+  // rather than repainting gradients and masks for each frame of the turn.
+  for(const glint of board.querySelectorAll<HTMLElement>('[data-foil-light]')){
+    animate(glint,[{opacity:0},{opacity:1,offset:.53},{opacity:0}],half,align);
+  }
   // Reveal the right sheet underneath the cover, then roll the inside face
   // down from the same vertical spine at the instant the board is edge-on.
   const endTurn=animate(spread,[

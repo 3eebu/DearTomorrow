@@ -1,82 +1,143 @@
+/* These tiles encode relief around middle grey. The same dye and relief wrap
+   the front board, the curved spine and the small volume on the shelf. */
 .cloth,.spine {
-  --metal:#ffc563;
-  --foil:linear-gradient(167deg,#ffdf92 4%,#de9346 24%,#ffe8a7 38%,#e79b46 58%,#ffde8e 80%,#dfa04f);
+  --metal:#edc073;
+  --glint:#fff5c3;
+  --foil:linear-gradient(126deg,#a96129 1%,#f1bb65 13%,#ffedac 22%,#da9644 32%,#ffdc88 46%,#fff2be 50%,#edb654 56%,#c68334 69%,#ffdf86 81%,#fff0ac 87%,#d89541);
+  --grain:none;
+  --scale:262px;
+  --polish:.13;
+  --body:linear-gradient(118deg,#fff0dc13,transparent 48%,#13050b38);
+  --sun:calc((1 - var(--curtains,0)) * (1 - var(--night,0)));
+  --beam:calc(12% + var(--aim,.4)*85%);
+  --sky:calc(42% - var(--cast,0)*34%);
+  --relief:0 .09cqmin .09cqmin #190509a6;
+  color:var(--metal);
+  background-image:var(--grain);
+  background-size:min(var(--scale),60%);
+  background-blend-mode:overlay;
+}
+:is(.cloth,.spine)[data-weave=leather] {
+  --grain:url(/study/hide.webp);
+  --scale:282px;
+  --polish:.23;
+  --body:radial-gradient(ellipse at 51% 43%,transparent 50%,#300b0d42 88%,#2302089c),
+    linear-gradient(138deg,#e5a2631a,transparent 32%,#26000835 71%,#a1533017);
+}
+:is(.cloth,.spine)[data-weave=linen] {--grain:url(/study/weave.webp);--scale:224px}
+:is(.cloth,.spine)[data-weave=vintage] {
+  --grain:url(/study/pulp.webp);
+  --polish:.09;
+  --body:radial-gradient(ellipse at 56% 41%,#ffdb9626,transparent 47%,#49190f66);
+}
+:is(.cloth,.spine)[data-weave=velvet] {
+  --grain:url(/study/nap.webp);
+  --polish:.26;
+  --body:linear-gradient(115deg,#14031275,#18000d21 14%,#ffe4d22b 29%,#faf7ff0d 37%,#1c041260 68%,#0f021584 86%,#ffdabc1c);
 }
 .cloth {
   position:relative;
   container-type:size;
   width:100%;height:100%;
-  color:var(--metal);
-  background-image:linear-gradient(120deg,#ffffff18,transparent 50%,#22040a51),linear-gradient(90deg,#1300074d,transparent 13%);
-  box-shadow:inset .5px 1px 1px #fff6,inset -1px -1px 2px #12060ac7;
+  overflow:hidden;
 }
-:is(.cloth,.spine)[data-weave=linen]:before {
-  content:"";position:absolute;inset:0;
-  background-image:repeating-linear-gradient(87deg,#fff2 0 .7px,#11000539 1.2px 1.7px,transparent 2.1px 3px),
-    repeating-linear-gradient(172deg,#25081042 0 .8px,#ffffef12 1px 1.8px,transparent 2px 2.8px);
+.cloth:before,.spine:before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--curve,linear-gradient(transparent,transparent)),
+    radial-gradient(ellipse 52% 80% at var(--beam) 22%,rgb(255 195 91 / calc(var(--lamp,0)*var(--polish)*.85)),transparent),
+    radial-gradient(ellipse 75% 85% at var(--sky) -9%,rgb(255 238 221 / calc(var(--sun)*var(--polish))),transparent),
+    var(--body);
 }
-:is(.cloth,.spine)[data-ink=silver] {--metal:#dedde0;--foil:linear-gradient(165deg,#fff,#b8b7c3,#fcfcff,#a7a4ae)}
-:is(.cloth,.spine)[data-ink=rose] {--metal:#fbb6a2;--foil:linear-gradient(165deg,#ffe2d1,#da9174,#ffe6d5,#ed9c93)}
+.cloth:before {
+  box-shadow:inset .18cqmin .26cqmin .26cqmin #fff0d553,inset -.26cqmin -.44cqmin .36cqmin #13030c9e,
+    inset 0 0 1.1cqmin .34cqmin #18020c57;
+}
+:is(.cloth,.spine)[data-ink=silver] {
+  --metal:#d6d4da;--glint:#fff;
+  --foil:linear-gradient(126deg,#9b99a4,#e2e2e9 14%,#fff 22%,#aeafc0 33%,#fff 50%,#d9d8de 56%,#9e9eae 69%,#fefeff 86%,#afadbb);
+}
+:is(.cloth,.spine)[data-ink=rose] {
+  --metal:#f9b398;--glint:#ffe8d9;
+  --foil:linear-gradient(126deg,#ae664b,#edab8d 14%,#ffe0ce 22%,#ca8069 32%,#ffe4d2 50%,#eead8a 56%,#c9795b 69%,#ffddc1 86%,#d9846e);
+}
 :is(.cloth,.spine):is([data-ink=print],[data-ink=emboss],[data-ink=deboss],[data-ink=engraved]) {
   --metal:var(--ink);--foil:linear-gradient(var(--ink),var(--ink));
 }
-:is(.cloth,.spine):is([data-weave=velvet],[data-weave=leather],[data-weave=vintage]):before {
-  content:'';position:absolute;inset:0;border-radius:inherit;
-  background:url(/desk/grain.webp),linear-gradient(135deg,#ffeed929,transparent 42%,#16051055);
+:is(.cloth,.spine)[data-ink=print] {--relief:0 0 transparent}
+:is(.cloth,.spine)[data-ink=emboss] {
+  --relief:-.12cqmin -.2cqmin .12cqmin #ffedd4a8;
+  --foil:linear-gradient(175deg,color-mix(in srgb,var(--ink),white 22%),var(--ink) 40%,color-mix(in srgb,var(--ink),#47210e 28%));
 }
-:is(.cloth,.spine)[data-weave=velvet]:before {
-  background:url(/desk/grain.webp),linear-gradient(113deg,#1802118f,#fff4 32%,transparent 49%,#21041785 76%,#ffdcd037);
+:is(.cloth,.spine):is([data-ink=engraved],[data-ink=deboss]) {
+  --relief:0 -.29cqmin .17cqmin #16030de3;
+  --foil:linear-gradient(178deg,color-mix(in srgb,var(--ink),#321405 38%),var(--ink) 74%);
 }
-:is(.cloth,.spine)[data-weave=leather]:before {
-  background:radial-gradient(ellipse at 30% 42%,#20050435,transparent 60%) 0 0 / 4px 3px,
-    url(/desk/grain.webp),linear-gradient(117deg,#2e14072e,#ffebd51a 38%,#1e071444 93%);
-}
-.cloth[data-ink=emboss] :is(.name,.subtitle,.valley) {
-  filter:drop-shadow(-.13cqmin -.19cqmin .1cqmin #fff9) drop-shadow(.16cqmin .34cqmin .14cqmin #1c0619dd);
-}
-.cloth[data-ink=engraved] :is(.name,.subtitle,.valley) {
-  filter:drop-shadow(0 -.22cqmin .1cqmin #130302d4) drop-shadow(0 .2cqmin .08cqmin #fff7);
-}
-/* One spine for the workbench, shelf and cabinet. The rounded cloth and
-   tooling rotate with the inscription when a book is standing upright. */
+.cloth[data-ink=emboss] :is(.type,.valley) {filter:drop-shadow(.18cqmin .4cqmin .2cqmin #190511cc)}
+.cloth:is([data-ink=engraved],[data-ink=deboss]) :is(.type,.valley) {filter:drop-shadow(.05cqmin .2cqmin .09cqmin #ffead482)}
+/* The tooling follows the rounded back when the volume stands upright. */
 .spine {
   --angle:180deg;
+  background-size:var(--scale);
+  --curve:linear-gradient(var(--angle),#2106049c,#ffefcc36 7%,#fff3df21 18%,transparent 42%,#14050cab 91%,#ffe6b439);
   display:grid;place-items:center;position:absolute;inset:0;container-type:size;
-  background:linear-gradient(var(--angle),#1808086b,#fff3 18%,transparent 43%,#0601085c 89%,#ffe6b438),var(--cloth);
+  background-color:var(--cloth);
   box-shadow:inset 0 0 3px #260b09c9,inset 0 1px #ffe4a383,0 2px 3px #18030099;
-  border-radius:1.2% / 12%;
-  color:var(--metal);overflow:hidden;
+  border-radius:1.2% / 12%;overflow:hidden;
 }
-.spine[data-vertical=true] {--angle:90deg;border-radius:12% / 4%}
+.spine[data-vertical=true] {--angle:90deg;border-radius:12% / 4%;background-size:auto min(var(--scale),80%)}
 .spine[data-bands=true]:after {
   content:'';position:absolute;inset:0;
-  background:linear-gradient(calc(var(--angle) - 90deg),transparent 5%,currentColor 5% 5.6%,transparent 5.6% 7%,currentColor 7% 7.3%,
-    transparent 7.3% 92.7%,currentColor 92.7% 93%,transparent 93% 94.4%,currentColor 94.4% 95%,transparent 95%);
+  background:var(--curve),linear-gradient(calc(var(--angle) - 90deg),
+    transparent 4%,#13030775 4.4%,#ffd6a536 4.7%,currentColor 5% 5.3%,transparent 5.3% 7%,currentColor 7% 7.3%,#13030777 7.7%,transparent 8%,
+    transparent 92%,#13030777 92.3%,currentColor 92.7% 93%,transparent 93% 94.7%,currentColor 94.7% 95%,#ffd6a536 95.3%,#13030775 95.6%,transparent 96%);
+  mask:linear-gradient(calc(var(--angle) - 90deg),#000 8%,transparent 8% 92%,#000 92%);
 }
 .spine b {
   position:absolute;width:81cqmax;text-align:center;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;
   font:italic 500 min(49cqmin,max(2.2cqmax,124cqmax / var(--length)))/1.22 'Playfair Display',Georgia,serif;
-  text-shadow:0 1px 1px #1604058c;
+  background:var(--foil);background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px .5px #1604059e);
 }
 .spine[data-vertical=true] b {transform:rotate(-90deg);font-size:min(41cqmin,max(8cqmax,124cqmax / var(--length)))}
-.spine[data-ink=engraved] b {text-shadow:0 -1px #190413,0 1px #ffffff55}
-.spine[data-ink=emboss] b {text-shadow:0 1px 2px #190413,0 -1px #ffffff55}
+.spine:is([data-ink=engraved],[data-ink=deboss]) b {filter:drop-shadow(0 -1px #190413) drop-shadow(0 1px #ffffff55)}
+.spine[data-ink=emboss] b {filter:drop-shadow(0 1px 2px #190413) drop-shadow(0 -1px #ffffff55)}
 .binding {
-  position:absolute;inset:0 92% 0 0;
-  background:linear-gradient(90deg,#19000494,#ffffff30 23%,transparent 52%,#18030e95 76%,#ffd7b81d 88%,transparent);
+  position:absolute;inset:0 91% 0 0;
+  background:linear-gradient(90deg,#16080db3,#5e251738 9%,#ffe8d541 23%,#fff2dc1c 37%,#2201098a 64%,#18020dc2 69%,#19020a4d 73%,#ffe9bf33 79%,transparent 98%);
 }
 .cloth[data-bands=true] .binding i {
-  position:absolute;left:3%;width:75%;height:3.2%;top:15%;
-  background:linear-gradient(90deg,#58211299,transparent 30%,#45210666),var(--foil);
-  clip-path:polygon(0 12%,40% 0,100% 0,100% 25%,40% 25%,0 37%,0 76%,40% 62%,100% 62%,100% 87%,40% 87%,0 100%);
+  position:absolute;left:1%;width:68%;height:4%;top:13%;border-radius:18%;
+  background:linear-gradient(90deg,#2f140887,#ffe9bb19 22%,#38110e11 50%,#3612058c),
+    linear-gradient(#22030c6e,#ffdfa144 13%,transparent 48%,#14040881 91%,#180312a3);
+  box-shadow:0 .32cqmin .42cqmin #1e020699,0 -.12cqmin .22cqmin #24030666;
 }
-.cloth .binding i:nth-child(2){top:38%}
-.cloth .binding i:nth-child(3){top:77%}
+.cloth[data-bands=true] .binding i:before,.cloth[data-bands=true] .binding i:after {
+  position:absolute;content:'';inset:17% 1% 73%;background:var(--foil);box-shadow:0 .18cqmin .08cqmin #31120899;
+}
+.cloth[data-bands=true] .binding i:after {inset:70% 1% 20%}
+.cloth .binding i:nth-child(2){top:36%}
+.cloth .binding i:nth-child(3){top:81%}
+.seam {
+  position:absolute;inset:2.2% 1.85% 2.2% 8.4%;border-radius:1cqmin;
+  border:.24cqmin dashed #ffdda85c;
+  box-shadow:0 1px 1px #ffcf9e40,inset 0 1px 1px #23000599;
+}
+.guards {position:absolute;inset:0;pointer-events:none}
+.guards i {
+  position:absolute;right:0;top:0;width:8.6cqmin;height:8.6cqmin;
+  clip-path:polygon(0 0,100% 0,100% 100%,88% 91%,84% 72%,73% 56%,44% 27%,28% 16%,9% 12%);
+  background:radial-gradient(circle at 78% 22%,#fff8da 1%,#c78f43 4%,#6e3714 6%,#fce1a3 7%,transparent 9%),
+    linear-gradient(45deg,#42210b 41%,#f6d390 44%,#93531f 46%,transparent 48% 52%,#502305 53%,#ffe6ab 55%,transparent 56%),
+    linear-gradient(128deg,#a46629,#ffe29c 21%,#b37835 49%,#ffe4a2 76%,#76421b);
+  box-shadow:inset -.3cqmin .25cqmin .22cqmin #722a0670;
+}
+.guards i+i {top:auto;bottom:0;transform:scaleY(-1)}
 .frame {
   position:absolute;inset:5.5% 5% 6% 10.5%;
-  border:max(.65px,.2cqmin) solid currentColor;
-  box-shadow:0 1px 1px #10030466,inset 0 1px 1px #10030466;
+  border:max(.65px,.22cqmin) solid currentColor;
+  border-image:var(--foil) 1;
+  box-shadow:0 .23cqmin .13cqmin #16030d88,inset 0 .16cqmin .19cqmin #16030d88;
 }
 .frame svg {position:absolute;left:1%;top:1%;width:15%;height:16%}
 .frame svg+svg {left:auto;right:1%;transform:scaleX(-1)}
@@ -90,8 +151,9 @@
 }
 .name,.subtitle,.imprint {
   background:var(--foil);background-clip:text;color:transparent;
-  filter:drop-shadow(0 .24cqmin .09cqmin #1c0018a8);
+  filter:drop-shadow(var(--relief));
 }
+.stamp {position:relative}
 .name {font:400 1em/1.13 'Playfair Display',Georgia,serif;letter-spacing:-.04em;text-wrap:balance;padding:0 .08em .12em}
 .name em {display:block;font:italic 1.22em/1.1 'Playfair Display',Georgia,serif}
 .subtitle {font:italic .44em/1.2 Georgia,serif;text-wrap:balance}
@@ -101,6 +163,16 @@
   mask:url(/study/valley.svg) center/100% 100% no-repeat;
   background:var(--foil);
 }
+.cloth [data-foil-light] {
+  position:absolute;inset:0;opacity:var(--cover-shadow,0);pointer-events:none;
+  background:linear-gradient(115deg,transparent 6%,var(--glint) 27%,transparent 39% 57%,var(--glint) 78%,transparent 92%);
+}
+/* Siblings keep the moving reflection out of the base text's clipping mask. */
+.cloth .name[data-foil-light] {background-clip:text;user-select:none;filter:none}
+@media (prefers-reduced-motion:no-preference) {
+  :is([data-new-cover],[data-close-book]) .cloth [data-foil-light] {will-change:opacity}
+}
+.cloth[data-light=true] [data-foil-light] {--glint:#0004}
 @container (aspect-ratio < 1) {
   .type {bottom:40%;top:9%}
   .valley {top:60%}
@@ -111,7 +183,8 @@
   .type {bottom:28%}
 }
 @media (forced-colors:active) {
-  .name,.subtitle,.imprint {color:CanvasText;filter:none}
+  .name,.subtitle,.imprint,.spine b {color:CanvasText;filter:none}
+  .cloth [data-foil-light] {display:none}
 }
 :is(.cloth,.spine)[data-light=true][data-ink=gold] {
   --metal:#805018;--foil:linear-gradient(165deg,#562d0b,#966019 35%,#5e320c 70%,#906024);

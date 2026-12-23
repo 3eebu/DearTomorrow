@@ -34,9 +34,10 @@ export function BookSurface({ book, surface = 'front' }: { book: MemoryBookDocum
   const inside = surface.startsWith('inside');
   if (inside && !book.cover.design) return <PageContent book={book}/>;
   if (surface==='insideFront' && book.bookmaking?.desk && !design.surfaces.insideFront) return <Flyleaf book={book}/>;
-  return <div className={s.surface} data-fabric={inside ? 'paper' : design.fabric}
+  const valley=surface==='front' && design.motif==='valley' && !design.surfaces.front;
+  return <div className={s.surface} data-fabric={inside ? 'paper' : valley ? undefined : design.fabric}
     data-finish={design.finish} data-lettering={inside ? 'print' : design.lettering}>
-    {surface==='front' && design.motif==='valley' && !design.surfaces.front
+    {valley
       ? <ValleyCover book={book}/>
       : <PageContent book={book} page={coverPage(book, surface)}/>}
   </div>;

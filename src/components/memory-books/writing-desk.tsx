@@ -9,6 +9,7 @@ import { Flyleaf } from './flyleaf';
 import { MemoryPage } from './memory-page';
 import { PageContent } from './page-content';
 import setup from './create-book.module.css';
+import details from './binding.module.css';
 import room from './study/study.module.css';
 import s from './writing-desk.module.css';
 
@@ -137,10 +138,11 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
     }}>
     <div className={(simple?'':room.closeup+' ')+setup.workspace+' '+s.surface}>
       {!simple && <div className={room.tabletop+' '+setup.wood} aria-hidden/>}
-      <div className={s.space} data-ribbon={!!book.cover.design?.ribbon} style={{'--cloth':book.cover.color,'--ribbon':book.cover.design?.ribbon} as CSSProperties}>
+      <div className={s.space} style={{'--cloth':book.cover.color,'--ribbon':book.cover.design?.ribbon} as CSSProperties}>
         <div ref={binding} className={s.book} inert={busy||opening} aria-hidden={opening||undefined}
           onPointerDown={start} onPointerUp={end} onPointerCancel={()=>{gesture.current=null;}}
           onClickCapture={e=>{if(suppressClick.current&&e.detail){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}}>
+          {book.cover.design?.ribbon && <i aria-hidden className={details.ribbon+' '+s.bookmark}/>}
           {!single&&turn?.direction===1?sheet(turn.old-1,true):sheet(first)}
           {!single&&(turn?.direction===-1?sheet(turn.old+1,true):sheet(last))}
 

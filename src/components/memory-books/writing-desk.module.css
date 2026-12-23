@@ -4,8 +4,12 @@
   outline:none;
 }
 .desk[data-preparing=true] {
-  position:absolute;inset:0 0 auto;visibility:hidden;opacity:0;
+  /* Prepare the inert first spread behind the desk once the camera rests.
+     visibility:hidden would postpone its first paint until the cover lifts. */
+  position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;
 }
+.desk[data-preparing=true] .book {will-change:opacity}
+.desk[data-preparing=true] [data-inside-board] {will-change:transform}
 .desk.desk .surface {
   bottom:0;
   animation:none;
@@ -33,17 +37,10 @@
   touch-action:pan-y pinch-zoom;
   perspective:1900px;
 }
-.space[data-ribbon=true] .book:before {
-  content:'';position:absolute;top:98%;width:3.2%;height:17%;left:48%;
-  background:repeating-linear-gradient(60deg,#fff2 0 .7px,transparent 1px 2px),
-    linear-gradient(#451605 0%,transparent 55%),linear-gradient(90deg,#39100377,#fff5 10%,#34081825 20%,transparent 76%,#20040455 91%,#fff6 95%),var(--ribbon);
-  transform:rotate(4deg);
-  clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);
-}
+.space .bookmark {top:98%;bottom:auto;width:3.2%;height:17%;left:48%}
 .sheet,.front,.reverse,.flyleaf {
   background-color:#fff3dd;
   background-image:url(/desk/grain.webp),radial-gradient(ellipse at 45% 50%,#fff9e9,#ffeacc);
-  background-blend-mode:multiply;
 }
 .sheet {
   position:relative;width:50%;height:100%;container-type:size;
@@ -171,7 +168,7 @@
   transform-style:preserve-3d;transform-origin:left;animation:unfold .72s cubic-bezier(.3,.04,.26,1) both;
 }
 .desk[data-opening=true] .book {background:none;box-shadow:none;perspective:none}
-.desk[data-opening=true] .book:before {visibility:hidden}
+.desk[data-opening=true] .bookmark {visibility:hidden}
 .turn {animation-duration:.43s}
 .turn[data-back=true] {left:0;transform-origin:right;animation-name:fold}
 .front,.reverse {position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;border-radius:2%;box-shadow:0 .5cqw 1cqw #43181559}
@@ -198,7 +195,7 @@
     aspect-ratio:var(--ratio);transform-origin:50% 50%;
     box-shadow:0 0 0 1.25cqw var(--cloth),0 1.6cqw 0 1.25cqw var(--cloth),0 3.2cqw 1.2cqw #33140a85;
   }
-  .book:before {left:5%;width:5%}
+  .space .bookmark {left:5%;width:5%}
   .sheet,.turn {width:100%;left:0}
   .desk[data-opening=true] .book {box-shadow:none}
   .desk .bar {

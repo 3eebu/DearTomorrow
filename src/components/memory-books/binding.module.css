@@ -1,0 +1,36 @@
+/* The paper projects past the bottom of the front board. Group the sheets
+   into signatures of slightly different depths, with a darker hollow at the joint. */
+.block {
+  position:absolute;inset:1.3% .75% 1.1% 2.2%;
+  border-radius:3% .9% .9% 3%;
+  overflow:hidden;
+  box-shadow:0 2px 3px #1e0a0977,inset 0 -1px #6a381866;
+  background:linear-gradient(90deg,#412214ce,#9e6d4270 4%,transparent 12%,#fff6c930 52%,transparent 85%,#642d1552),
+    linear-gradient(0deg,#6537134d,transparent 1%,#380e0466 4%,transparent 12%),
+    repeating-linear-gradient(0deg,#976a4959 0 .7px,transparent 1px 2.8px,#684b3245 3px 3.5px,transparent 4px 5.1px,#fff7d8b3 6px,#83513385 7px,transparent 7.5px 9px),
+    var(--stock,#f2dfba);
+}
+.ribbon {
+  position:absolute;left:8%;width:4.7%;height:19%;bottom:-13%;
+  pointer-events:none;
+  transform:rotate(4deg);
+  transform-origin:top;
+  --cut:polygon(5% 0,98% 0,100% 44%,91% 70%,93% 100%,48% 85%,0 100%,3% 66%,7% 44%);
+}
+.ribbon:before,.ribbon:after {
+  content:'';position:absolute;inset:0;
+  clip-path:var(--cut);
+}
+.ribbon:before {
+  transform:translate(14%,2%) skewX(-2deg);
+  background:linear-gradient(#200905bd,#2009053b);
+}
+.ribbon:after {
+  background:linear-gradient(177deg,#260606c9 7%,#3614003d 33%,#fff1c538 44%,transparent 57%,#3908122e 73%,transparent 92%),
+    linear-gradient(90deg,#38160661,#fff3c458 10%,#18071029 15%,transparent 26%,#fffada24 49%,#4d181029 84%,#fff6d474 89%,#37120b63),
+    repeating-linear-gradient(54deg,#fff0d42b 0 .7px,#3400021c 1px 1.8px),var(--ribbon);
+}
+.readerRibbon {
+  top:96%;bottom:auto;left:48.5%;width:clamp(10px,3%,25px);height:12%;
+  transform:translateZ(1px) rotate(4deg);
+}
