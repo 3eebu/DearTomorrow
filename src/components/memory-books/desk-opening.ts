@@ -4,23 +4,13 @@ export type ClosedBook = { node:HTMLElement; box:DOMRect; angle:number };
 
 export function liftBook(node:HTMLElement|null|undefined,paused:boolean,open:(book?:ClosedBook)=>void) {
   if(!node||paused || matchMedia('(prefers-reduced-motion: reduce)').matches){open();return;}
-  if(node.dataset.lifting)return;
   const box=node.getBoundingClientRect();
   if(!box.width||!box.height||box.bottom<=0||box.top>=innerHeight){open();return;}
   const transform=getComputedStyle(node).transform;
   const matrix=transform==='none'?new DOMMatrixReadOnly():new DOMMatrixReadOnly(transform);
-  const book={node,box,angle:Math.atan2(matrix.b,matrix.a)};
-  // Start a compositor-only lift before React lays out the spread. The new
-  // layout can take several frames with a large photograph or cold fonts.
-  node.dataset.lifting='true';
-  node.animate([{translate:'0 0'},{translate:'0 -9px',offset:.43},{translate:'0 0'}],
-    {duration:250,easing:'ease-in-out'});
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    // Guard just the handoff. A quick close and reopen can happen before
-    // the decorative lift finishes, and must accept the next click.
-    delete node.dataset.lifting;
-    if(node.isConnected)open(book);
-  }));
+  // The spread is already prepared behind the closed book. Hand it over in
+  // this click so the first frame moves directly towards the resting spine.
+  open({node,box,angle:Math.atan2(matrix.b,matrix.a)});
 }
 
 export function openAtSpine(source:ClosedBook,spread:HTMLElement,single:boolean,done:()=>void) {
@@ -45,8 +35,9 @@ export function openAtSpine(source:ClosedBook,spread:HTMLElement,single:boolean,
   const startY=box.top+box.height/2-y-Math.sin(angle)*node.offsetWidth*scale/2;
   const move='translate('+ (spine-x)+'px,'+(end.top+end.height/2-y+(node.offsetHeight-height)*end.height/height/2)+'px)';
   const fit='scale('+pageWidth/width+','+end.height/height+')';
-  const align=250, half=230;
-  const left=spread.querySelector<HTMLElement>('[data-inside-board]');
+  const align=215, half=260;
+  const duration=align+half+(single?70:half);
+  const left=single?null:spread.querySelector<HTMLElement>('[data-inside-board]');
   const finishTransform=left?getComputedStyle(left).transform:'none';
   const animations:Animation[]=[];
   function animate(el:HTMLElement,frames:Keyframe[],duration:number,delay=0) {
@@ -54,17 +45,20 @@ export function openAtSpine(source:ClosedBook,spread:HTMLElement,single:boolean,
     animations.push(a);
     return a;
   }
-  const origin={transformOrigin:'left center',visibility:'visible'};
-  // Keep the binding and page block flat on the table. Only the board lifts.
+  // Keep visibility separate from transform so the cover can ride the
+  // compositor even when the closed page block hands over to the real pages.
   const rest=move+' rotate(0rad) '+fit;
+  const start='translate('+startX+'px,'+startY+'px) rotate('+angle+'rad) scale('+scale+','+scale+')';
+  const pin={transformOrigin:'left center'};
   animate(node,[
-    {...origin,transform:'translate('+startX+'px,'+startY+'px) rotate('+angle+'rad) scale('+scale+','+scale+')',easing:'cubic-bezier(.22,.62,.26,1)'},
-    {...origin,transform:rest,offset:.999},
-    {...origin,transform:rest,visibility:'hidden'}
+    {...pin,transform:start,easing:'cubic-bezier(.24,.53,.32,1)'},
+    {...pin,transform:rest}
   ],align);
-  const cover=animate(board,[
-    {...origin,transform:'perspective(3800px) rotateY(0deg)',easing:'cubic-bezier(.44,0,.75,.55)'},
-    {...origin,transform:'perspective(3800px) rotateY(-90deg)'}
+  animate(node,[{visibility:'visible'},{visibility:'hidden'}],align);
+  animate(board,[{visibility:'visible'},{visibility:'hidden'}],align+half);
+  animate(board,[
+    {...pin,transform:'perspective(3800px) rotateY(0deg)',easing:'cubic-bezier(.39,.015,.7,.54)'},
+    {...pin,transform:'perspective(3800px) rotateY(-90deg)'}
   ],half,align);
   // The angle of the foil changes with the board. Fade a pre-painted reflection
   // rather than repainting gradients and masks for each frame of the turn.
@@ -74,17 +68,31 @@ export function openAtSpine(source:ClosedBook,spread:HTMLElement,single:boolean,
   // Reveal the right sheet underneath the cover, then roll the inside face
   // down from the same vertical spine at the instant the board is edge-on.
   const endTurn=animate(spread,[
-    {opacity:0},{opacity:0,offset:(align-42)/(align+2*half)},
-    {opacity:1,offset:align/(align+2*half)},{opacity:1}
-  ],align+2*half);
-  if(!single&&left) {
+    {opacity:0},{opacity:0,offset:(align-40)/duration},
+    {opacity:1,offset:align/duration},{opacity:1}
+  ],duration);
+  const shadow=spread.querySelector<HTMLElement>('[data-cover-shadow]');
+  if(shadow){
+    animate(shadow,[
+      {transform:'scaleX(1.15)',opacity:.58},
+      {transform:'scaleX(1.12)',opacity:.5,offset:.46},
+      {transform:'scaleX(.89)',opacity:.39,offset:.65},
+      {transform:'scaleX(.32)',opacity:.22,offset:.84},
+      {transform:'scaleX(.04)',opacity:0}
+    ],half+60,align);
+  }
+  if(left) {
+    const flat=finishTransform==='none'?'':' '+finishTransform;
     animate(left,[
-      {transformOrigin:'right center',transform:'perspective(3800px) rotateY(90deg)',easing:'cubic-bezier(.25,.45,.48,1)'},
-      {transformOrigin:'right center',transform:finishTransform==='none'?'perspective(3800px) rotateY(0deg)':finishTransform}
+      {transformOrigin:'right center',transform:'perspective(3800px) rotateY(90deg)'+flat,easing:'cubic-bezier(.3,.46,.61,.985)'},
+      {transformOrigin:'right center',transform:'perspective(3800px) rotateY(0deg)'+flat}
     ],half,align+half);
   }
   for(const el of spread.querySelectorAll<HTMLElement>('[data-binding-detail]')){
-    animate(el,[{opacity:0},{opacity:1}],105,align+2*half-105);
+    animate(el,[{opacity:0},{opacity:1}],120,duration-120);
+  }
+  for(const el of spread.closest('[data-book-desk]')?.querySelectorAll<HTMLElement>('[data-book-tools]')??[]){
+    animate(el,[{opacity:0},{opacity:1}],200,align);
   }
   function cancel(){
     endTurn.onfinish=null;
@@ -93,7 +101,6 @@ export function openAtSpine(source:ClosedBook,spread:HTMLElement,single:boolean,
     motion.removeEventListener('change',finish);
   }
   function finish(){cancel();done();}
-  cover.onfinish=()=>cover.cancel();
   endTurn.onfinish=finish;
   window.addEventListener('resize',finish,{once:true});
   motion.addEventListener('change',finish,{once:true});

@@ -11,7 +11,7 @@ import { ElementContent, PageContent, elementStyle } from './page-content';
 import s from './writing-desk.module.css';
 
 type Props={
-  book:MemoryBookDocument; page:BookPage; number:number;
+  book:MemoryBookDocument; page:BookPage; number:number; strip?:[number,number];
   update:(book:MemoryBookDocument)=>void; busy:(value:boolean)=>void;
   tools:()=>void; error:(message:string)=>void;
 };
@@ -62,7 +62,7 @@ function PhotoEditor({photo,book,save,close,replace,remove}:{
   </StationeryDialog>;
 }
 
-export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
+export function MemoryPage({book,page,number,strip,update,busy,tools,error}:Props) {
   const file=useRef<HTMLInputElement>(null);
   const [adjust,setAdjust]=useState(false);
   const [uploading,setUploading]=useState(false);
@@ -78,7 +78,7 @@ export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
     page.elements.some(e=>e===photo ? !e.id.startsWith('mount-') || !matches(e,shape.photo)
       : e!==writing || !e.id.startsWith('line-') || !matches(e,shape.writing));
   if(custom)return <>
-    <div inert className={s.custom}><PageContent page={page} book={book}/></div>
+    <div inert className={s.custom}><PageContent page={page} book={book} strip={strip}/></div>
     <button className={s.customEdit} onClick={tools}>Edit layout in Studio ↗</button>
   </>;
 
@@ -105,9 +105,9 @@ export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
   const choose=()=>{setAdjust(false);file.current?.click();};
   return <>
     <PaperBackground page={page} book={book}/>
-    <input hidden ref={file} type="file" accept="image/jpeg,image/png,image/webp" aria-label={'Choose photo for page '+number}
-      onChange={e=>{const picked=e.target.files?.[0];e.target.value='';if(picked)void upload(picked);}}/>
-    <button className={blank?s.addSmall:s.mount} aria-label={(photo?'Adjust photo':'Add a photo')+' on page '+number}
+    {!strip && <input hidden ref={file} type="file" accept="image/jpeg,image/png,image/webp" aria-label={'Choose photo for page '+number}
+      onChange={e=>{const picked=e.target.files?.[0];e.target.value='';if(picked)void upload(picked);}}/>}
+    <button className={blank?s.addSmall:s.mount} aria-label={strip?undefined:(photo?'Adjust photo':'Add a photo')+' on page '+number}
       style={blank?undefined:elementStyle(frame)} onClick={()=>photo?setAdjust(true):choose()}>
       {photo ? <ElementContent element={photo} book={book}/> :
         <span><svg viewBox="0 0 42 33" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -116,7 +116,7 @@ export function MemoryPage({book,page,number,update,busy,tools,error}:Props) {
         </svg>{uploading?'Preparing…':'Add a photo'}</span>}
       {!blank && <><i/><i/><i/><i/></>}
     </button>
-    <textarea className={s.writing} aria-label={'Write a memory on page '+number} data-writing data-ruled={["lines","graph","dots"].includes(page.texture)}
+    <textarea className={s.writing} readOnly={!!strip} aria-label={strip?undefined:'Write a memory on page '+number} data-writing={strip?undefined:true} data-ruled={["lines","graph","dots"].includes(page.texture)}
       style={{...elementStyle(text),'--rule':text.fontSize*(text.lineHeight??1.55)+'cqw'} as CSSProperties}
       placeholder="Write a memory…" value={text.text} maxLength={20000} onChange={e=>write(e.target.value)}/>
     <span className={s.number}>{number}</span>

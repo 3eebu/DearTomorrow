@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { nextDeskPage } from '@/lib/bookmaking';
 import { LIMITS, type MemoryBookDocument } from '@/lib/memory-books';
 import { BookSurface } from './cover-renderer';
 import { openAtSpine,type ClosedBook } from './desk-opening';
 import { Flyleaf } from './flyleaf';
 import { MemoryPage } from './memory-page';
-import { PageContent } from './page-content';
+import { bindPage, TurningPage } from './turning-page';
 import setup from './create-book.module.css';
 import details from './binding.module.css';
 import room from './study/study.module.css';
@@ -26,6 +26,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
   const [single,setSingle]=useState(()=>matchMedia(narrow).matches);
   const [busy,setBusy]=useState(false);
   const [turn,setTurn]=useState<{direction:number;old:number;next:number}>();
+  const paper=useRef<HTMLDivElement>(null);
   const binding=useRef<HTMLDivElement>(null);
   const desk=useRef<HTMLElement>(null);
   const gesture=useRef<{x:number;y:number;corner:boolean}|null>(null);
@@ -54,11 +55,21 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
     if(!el||!from)return;
     return openAtSpine(from,el,matchMedia(narrow).matches,opened);
   },[from,opened]);
-  useEffect(()=>{
-    if(!turn)return;
-    const timer=window.setTimeout(()=>setTurn(undefined),440);
-    return ()=>window.clearTimeout(timer);
-  },[turn]);
+  useLayoutEffect(()=>{
+    if(!turn||!paper.current)return;
+    const leaf=bindPage(paper.current);
+    const reverse=!single&&turn.direction<0;
+    const motion=matchMedia(reduce);
+    const finish=()=>setTurn(undefined);
+    leaf.settle(reverse?1:0,reverse?0:1,.65,quiet||motion.matches?0:540,finish);
+    motion.addEventListener('change',finish);
+    window.addEventListener('resize',finish);
+    return ()=>{
+      leaf.cancel();
+      motion.removeEventListener('change',finish);
+      window.removeEventListener('resize',finish);
+    };
+  },[turn,single,quiet]);
   const pageId=book.pages[Math.max(0,number-1)]?.id;
   useLayoutEffect(()=>{
     try {if(!preparing&&pageId)localStorage.setItem(positionKey,pageId);} catch { /* Optional position. */ }
@@ -78,6 +89,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
     if(direction<0&&first>0)jump(first-1);
   }
   function add() {
+    if(busy||opening||turn)return;
     if(book.pages.length>=LIMITS.pages){error('This book has reached 200 pages.');return;}
     const next=nextDeskPage(book.pages.at(-1));
     change({...book,pages:[...book.pages,next]});
@@ -109,26 +121,24 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
       move(drag.x<box.left+box.width/2?-1:1);
     }
   }
-  function snapshot(index:number) {
-    return index===0?<BookSurface book={book} surface="insideFront"/>:
-      <PageContent book={book} page={book.pages[index-1]}/>;
-  }
-  function sheet(index:number,covered=false) {
+  function sheet(index:number,covered=false,strip?:[number,number]) {
     const page=book.pages[index-1];
     return <div key={index} inert={covered} className={s.sheet} data-inside-board={index%2?undefined:true} data-side={index%2?'right':'left'}
       onFocus={()=>setNumber(Math.min(index,book.pages.length))} onPointerDown={()=>setNumber(Math.min(index,book.pages.length))}>
-      {index===0 ? book.cover.design?.surfaces.insideFront ? snapshot(0) :
-        <Flyleaf book={book} write={dedication=>change({...book,dedication})}/>
-        : page ? <MemoryPage book={book} page={page} number={index} update={change} busy={setBusy} tools={tools} error={error}/>
+      {index===0 ? book.cover.design?.surfaces.insideFront ? <BookSurface book={book} surface="insideFront"/> :
+        <Flyleaf book={book} write={strip?undefined:dedication=>change({...book,dedication})}/>
+        : page ? <MemoryPage book={book} page={page} number={index} strip={strip} update={change} busy={setBusy} tools={tools} error={error}/>
         : <button className={s.another} onClick={add}>＋ Add a page</button>}
+      {!strip&&(single||index%2===1)&&<i aria-hidden data-cover-shadow className={details.coverShadow}/>}
     </div>;
   }
+  const reverse=turn && !single && turn.direction<0;
   const range=single?(number?'Page '+number:'Title page'):first===0?'Page 1':last>book.pages.length?'Page '+first:'Pages '+first+'–'+last;
   function navigate(fn:()=>void) {
     window.scrollTo({top:0,behavior:'instant'});
     fn();
   }
-  return <section ref={desk} tabIndex={-1} className={setup.creator+' '+s.desk} data-simple={simple}
+  return <section ref={desk} data-book-desk tabIndex={-1} className={setup.creator+' '+s.desk} data-simple={simple}
     data-preparing={preparing} inert={preparing} aria-hidden={preparing||undefined}
     style={{'--ratio':book.widthMm/book.heightMm} as CSSProperties}
     data-quiet={quiet} aria-label={'Writing in '+book.title} data-opening={opening}
@@ -146,10 +156,9 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
           {!single&&turn?.direction===1?sheet(turn.old-1,true):sheet(first)}
           {!single&&(turn?.direction===-1?sheet(turn.old+1,true):sheet(last))}
 
-          {turn && <div key={turn.next} inert className={s.turn} data-back={turn.direction<0}>
-            <div className={s.front}>{snapshot(turn.old)}</div>
-            <div className={s.reverse}>{snapshot(turn.next)}</div>
-          </div>}
+          {turn && <TurningPage sheet={paper} single={single} backwards={turn.direction<0}
+            front={reverse?turn.next:turn.old} back={reverse?turn.old:turn.next}
+            render={(index,strip)=>sheet(index,true,strip)}/>}
         </div>
       </div>
       {!simple&&<>
@@ -161,7 +170,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
         }}/>
       </>}
     </div>
-    <div className={s.bar} inert={busy||opening} aria-hidden={opening||undefined}>
+    <div data-book-tools className={s.bar} inert={busy||opening} aria-hidden={opening||undefined}>
       <button className={s.back} aria-label="Back to library" onClick={()=>navigate(leave)}>← {simple?'Library':'Back to study'}</button>
       <span className={s.status} role="status">{busy?'Preparing photo…':status}</span>
       <div className={s.nav}>
@@ -174,7 +183,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
         <svg viewBox="0 0 24 24" aria-hidden width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 21l1-5L17 3q2-2 4 0t0 4L8 20zM15 5l4 4M4 16l4 4"/></svg>
         More tools
       </button>
-      <button className={s.add} onClick={add} aria-label="Add page">＋ Add page</button>
+      <button className={s.add} disabled={!!turn} onClick={add} aria-label="Add page">＋ Add page</button>
       <button className={s.read} onClick={()=>navigate(read)}>Read my book →</button>
     </div>
   </section>;

@@ -23,6 +23,18 @@ async function run(browser) {
     assert.ok(await volume.evaluate(el=>el.isConnected),'The binding stays in the study while opening');
   }
   const close = ()=>page.keyboard.press('Escape');
+  const turningPage=page.locator('[data-paper-turn]');
+  async function checkBend(){
+    await page.waitForFunction(()=>document.querySelector('[data-segment]')?.getAnimations().length);
+    const leaf=await turningPage.elementHandle();
+    assert.ok(await leaf.evaluate(root=>{
+      const strips=Array.from(root.querySelectorAll('[data-segment]'));
+      const angles=strips.map(strip=>strip.getAnimations()[0]?.effect.getKeyframes()
+        .find(frame=>frame.computedOffset===.5)?.transform?.split('rotateY')[1]);
+      return root.inert && angles.length>1 && angles.every(Boolean) && new Set(angles).size===angles.length;
+    }),'One inert sheet bends at a different angle across its width');
+    await turningPage.waitFor({state:'detached'});
+  }
   const fixed = hour=>page.clock.setFixedTime(new Date('2026-10-08T'+hour+':00:00+05:00'));
   const expectLighting = async (phase,night)=>{
     const time=await page.evaluate(()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
@@ -417,6 +429,7 @@ async function run(browser) {
   assert.ok(Number(savedCrop)>50,'Dragging left shifts the photo crop');
   await click('Done');
   await click('Next page');
+  await checkBend();
   await page.getByLabel('Write a memory on page 2').fill('A second day');
   await click('Back to library');
   await page.reload();
@@ -438,6 +451,7 @@ async function run(browser) {
   await click('Back to library');
   await click('Continue reading');
   await click('Next →');
+  await checkBend();
   await page.getByText('Page 2 of 2',{exact:true}).waitFor();
   await page.waitForFunction(id=>JSON.parse(localStorage.getItem('dt-reading:'+id))?.last,(await state()).lastBook);
   await click('← Library');
@@ -504,6 +518,20 @@ async function run(browser) {
   await openBoundBook('[data-close-book]','Read Trip to the lake');
   await button('Close book').waitFor();
   await page.locator('[data-inline=true] header').getByText('Trip to the lake',{exact:true}).waitFor();
+  const previous=button('Turn previous page — drag or press Enter');
+  const edge=await previous.boundingBox();
+  await page.mouse.move(edge.x+edge.width/2,edge.y+edge.height/2);
+  await page.mouse.down();
+  await page.mouse.move(edge.x+edge.width*2,edge.y+edge.height/2,{steps:4});
+  await turningPage.waitFor();
+  await close();
+  await page.mouse.up();
+  await turningPage.waitFor({state:'detached'});
+  await page.getByText('Page 2 of 2',{exact:true}).waitFor();
+  await previous.press('Enter');
+  await page.getByText('Page 1 of 2',{exact:true}).waitFor();
+  await button('Turn next page — drag or press Enter').press('Enter');
+  await page.getByText('Page 2 of 2',{exact:true}).waitFor();
   await click('← Library');
   await click('View Trip to the lake on desk');
   await click('Edit book');
@@ -642,6 +670,10 @@ async function run(browser) {
       await click('Open book');
       await button('Close book').waitFor();
       await snap('mobile-read');
+      await click('Next →');
+      assert.equal(await turningPage.count(),0);
+      await page.getByText('Page 2 of 2',{exact:true}).waitFor();
+      await click('← Previous');
       await click('← Library');
       await click('View Sunsets in October on desk');
       await click('Return to shelf');

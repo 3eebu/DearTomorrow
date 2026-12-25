@@ -38,7 +38,7 @@
   perspective:1900px;
 }
 .space .bookmark {top:98%;bottom:auto;width:3.2%;height:17%;left:48%}
-.sheet,.front,.reverse,.flyleaf {
+.sheet,.flyleaf {
   background-color:#fff3dd;
   background-image:url(/desk/grain.webp),radial-gradient(ellipse at 45% 50%,#fff9e9,#ffeacc);
 }
@@ -163,18 +163,9 @@
 .nav span {min-width:5em;text-align:center}
 .nav button {border:1px solid #cfb18c99;border-radius:50%;font:27px/1 Georgia,serif;width:44px}
 .mobileName {display:none}
-.turn {
-  pointer-events:none;position:absolute;width:50%;height:100%;left:50%;top:0;
-  transform-style:preserve-3d;transform-origin:left;animation:unfold .72s cubic-bezier(.3,.04,.26,1) both;
-}
+.book [data-paper-turn] .sheet {width:100%;box-shadow:none}
 .desk[data-opening=true] .book {background:none;box-shadow:none;perspective:none}
 .desk[data-opening=true] .bookmark {visibility:hidden}
-.turn {animation-duration:.43s}
-.turn[data-back=true] {left:0;transform-origin:right;animation-name:fold}
-.front,.reverse {position:absolute;inset:0;backface-visibility:hidden;overflow:hidden;border-radius:2%;box-shadow:0 .5cqw 1cqw #43181559}
-.reverse {transform:rotateY(180deg)}
-@keyframes unfold {from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
-@keyframes fold {from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
 .desk[data-simple=true] .space {inset:0 4% var(--bar)}
 .desk[data-simple=true] .book {max-width:980px}
 @media(max-width:970px),(max-aspect-ratio:6/5) {
@@ -196,7 +187,7 @@
     box-shadow:0 0 0 1.25cqw var(--cloth),0 1.6cqw 0 1.25cqw var(--cloth),0 3.2cqw 1.2cqw #33140a85;
   }
   .space .bookmark {left:5%;width:5%}
-  .sheet,.turn {width:100%;left:0}
+  .sheet {width:100%;left:0}
   .desk[data-opening=true] .book {box-shadow:none}
   .desk .bar {
     position:relative;height:auto;padding:12px 6vw max(20px,env(safe-area-inset-bottom));

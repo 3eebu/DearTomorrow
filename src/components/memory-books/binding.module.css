@@ -34,3 +34,11 @@
   top:96%;bottom:auto;left:48.5%;width:clamp(10px,3%,25px);height:12%;
   transform:translateZ(1px) rotate(4deg);
 }
+
+/* Occlusion on the first exposed sheet contracts towards the hinge. */
+.coverShadow {
+  pointer-events:none;
+  position:absolute;inset:0;z-index:1;
+  transform-origin:left;opacity:0;
+  background:linear-gradient(90deg,#301509,#4c2415db 54%,#5c311e99 81%,transparent);
+}

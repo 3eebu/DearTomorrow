@@ -21,6 +21,29 @@ test('sheet endpoints are flat, with continuous, fixed-length segments and a pin
     }
   }
 });
+test('turning back mirrors the forward bend and keeps the free edge above the desk', () => {
+  for (const p of [0,.12,.35,.5,.8,.91,1]) for (const corner of [-1,0,1]) {
+    const forward=paperSurface(p,8,corner);
+    const reverse=paperSurface(1-p,8,corner,false,true);
+    if (p===.5) assert.ok(Math.abs(forward[0].angle-forward[7].angle) > 1);
+    forward.forEach((part,i)=>{
+      assert.ok(Math.abs(part.x+reverse[i].x)<1e-9);
+      assert.ok(Math.abs(part.z-reverse[i].z)<1e-9);
+      assert.ok(part.z>=-1e-9);
+      assert.ok(Math.abs(part.angle+reverse[i].angle+Math.PI)<1e-9);
+    });
+  }
+});
+test('a single-page backward swipe is pinned at the right edge throughout', () => {
+  for(const p of [0,.1,.3,.5,.75,1]){
+    const n=6, forward=paperSurface(p,n,.65), back=paperSurface(p,n,.65,true,true);
+    back.forEach(({x,z,angle},i)=>{
+      const opposite=forward[n-i-1];
+      assert.ok(Math.abs(x+Math.cos(angle)/n-(1-opposite.x))<1e-9);
+      assert.ok(Math.abs(z-Math.sin(angle)/n-opposite.z)<1e-9);
+    });
+  }
+});
 test('every document page is visible once in resting spreads, including even and odd final pages', () => {
   for(const pages of [1,2,3,20,21,100,200]) for(const single of [false,true]) {
     const seen=[];for(let i=0;i<=lastSpread(pages,single);i+=single?1:2) seen.push(...visiblePages(i,pages,single));

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { type MemoryBookDocument } from '@/lib/memory-books';
 import { clamp, lastSpread, motionDuration, paperSurface, releaseTurn, turnPages, visiblePages } from '@/lib/book-physics';
 import { openAtSpine,type ClosedBook } from './desk-opening';
+import { TurningPage, bindPage } from './turning-page';
 import { PageContent, ElementContent } from './page-content';
 import { ReadingInteractions, SimpleSurprise } from './paper-surprise';
 import type { Interaction } from '@/lib/book-surprises';
@@ -46,8 +47,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   const progress = useRef(0), corner = useRef(0), frame = useRef(0), coverFrame = useRef(0), openAmount = useRef(atDesk ? 1 : 0);
   const active = useRef<Direction | null>(null), drag = useRef<Gesture | null>(null), queued = useRef<Direction | null>(null);
   const reduced = useRef(false), hover = useRef(false);
-  // A two-sided leaf avoids rendering dozens of copies of each photograph at the desk.
-  const count = atDesk ? 1 : single ? 10 : 16, step = single ? 1 : 2, last = lastSpread(book.pages.length, single);
+  const count = single ? 10 : 16, step = single ? 1 : 2, last = lastSpread(book.pages.length, single);
   const pageWidth = useRef(350);
   const timing = useRef<{ previous: number; intervals: number[]; costs: number[] }>({ previous: 0, intervals: [], costs: [] });
   const thickness = Math.max(2.2, book.pages.length * .22); // Visual stock allowance in CSS px, including scrapbook inserts.
@@ -67,7 +67,8 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     };
   },[inline,preparing]);
   const coverTarget = useRef(atDesk);
-  const settling=useRef<Animation|null>(null);
+  const pageMotion = useRef<ReturnType<typeof bindPage> | null>(null);
+  const settling = useRef(false);
   useLayoutEffect(()=>{
     const el=volume.current;
     if(!source||!el)return;
@@ -77,14 +78,17 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   useLayoutEffect(() => {
     const media = matchMedia('(max-width: 700px)'), motion = matchMedia('(prefers-reduced-motion: reduce)');
     const resize = () => {
-      settling.current?.cancel();settling.current=null;
+      settling.current=false;hover.current=false;
       cancelAnimationFrame(frame.current); active.current = null; drag.current = null; queued.current = null; setTurn(null);
       setSingle(media.matches); setIndex(i => media.matches ? Math.min(i, book.pages.length - 1) : Math.ceil(i / 2) * 2);
     };
-    const preference = () => { reduced.current = pauseMotion || motion.matches; };
+    const preference = () => {
+      reduced.current = pauseMotion || motion.matches;
+      if (reduced.current && active.current) resize();
+    };
     if (!CSS.supports('transform-style', 'preserve-3d')) { setAdvancedAvailable(false); setLinear(true); }
     resize(); preference(); media.addEventListener('change', resize); motion.addEventListener('change', preference);
-    return () => { settling.current?.cancel();cancelAnimationFrame(frame.current); cancelAnimationFrame(coverFrame.current); media.removeEventListener('change', resize); motion.removeEventListener('change', preference); };
+    return () => { cancelAnimationFrame(frame.current); cancelAnimationFrame(coverFrame.current); media.removeEventListener('change', resize); motion.removeEventListener('change', preference); };
   }, [book.pages.length, pauseMotion]);
 
   function stacks(cursor: number) {
@@ -95,9 +99,6 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   }
   useLayoutEffect(() => { stacks(index); }, [index, single, book.pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function leafAngle(value:number) {
-    return 'rotateY('+ (single&&active.current===-1?180:-180)*value +'deg)';
-  }
   function paint(value: number) {
     const began = performance.now();
     if (timing.current.previous) timing.current.intervals.push(began - timing.current.previous);
@@ -105,8 +106,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     progress.current = clamp(value);
     const isBack = single && active.current === -1;
     if(atDesk){
-      const leaf=strips.current[0];
-      if(leaf)leaf.style.transform=leafAngle(progress.current);
+      pageMotion.current?.paint(progress.current, corner.current);
       return;
     }
     const surface = paperSurface(progress.current, count, corner.current, isBack);
@@ -126,12 +126,18 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     timing.current.costs.push(performance.now() - began);
   }
   useLayoutEffect(() => {
+    if (turn !== null && atDesk && sheet.current) {
+      const motion = bindPage(sheet.current);
+      pageMotion.current = motion;
+      motion.paint(progress.current, corner.current);
+      return () => { motion.cancel(); pageMotion.current = null; };
+    }
     if (turn !== null) {
       pageWidth.current = sheet.current?.clientWidth || 350;
       sheet.current?.style.setProperty('--page-width', `${pageWidth.current}px`);
       paint(progress.current);
     }
-  }, [turn, count]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [turn, count, atDesk]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function finish(complete: boolean) {
     // Development-only measurements describe actual animation callbacks, not a claimed FPS target.
@@ -142,7 +148,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
         p95: values[Math.floor(values.length * .95)] || 0, over33ms: values.filter(v => v > 33.4).length,
         meanPaintMs: costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : 0 });
     }
-    settling.current?.cancel();settling.current=null;
+    settling.current=false;
     const direction = active.current;
     if (direction && complete) setIndex(i => clamp(i + direction * step, 0, last));
     else stacks(index);
@@ -151,21 +157,21 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   }
   function settle(complete: boolean, velocity = 0) {
     if (!active.current) return;
-    const direction = active.current, from = progress.current;
+    const direction = active.current;
+    const from = pageMotion.current?.interrupt(corner.current) ?? progress.current;
+    progress.current = from;
     const to = single || direction === 1 ? (complete ? 1 : 0) : (complete ? 0 : 1);
     let started: number | undefined;
     const duration = motionDuration(reduced.current, Math.max(180, Math.abs(to - from) * 840 / (1 + Math.min(1.6, Math.abs(velocity)) * .35)));
     cancelAnimationFrame(frame.current);
     if(atDesk){
-      // Keyboard and toolbar turns mount the sheet on the next frame.
-      settling.current?.cancel();settling.current=null;
-      frame.current=requestAnimationFrame(()=>{
-        const leaf=strips.current[0];
-        if(!leaf||!duration){finish(complete);return;}
-        const animation=leaf.animate([{transform:leafAngle(from)},{transform:leafAngle(to)}],
-          {duration:Math.max(115,duration*.62),easing:'cubic-bezier(.32,.08,.23,1)',fill:'forwards'});
-        settling.current=animation;
-        animation.onfinish=()=>{if(settling.current===animation)finish(complete);};
+      if (!duration) { finish(complete); return; }
+      settling.current = true;
+      // Keyboard turns and pointer taps can arrive before the sheet mounts.
+      frame.current = requestAnimationFrame(() => {
+        const leaf = pageMotion.current;
+        if (!leaf) { finish(complete); return; }
+        leaf.settle(from, to, corner.current, Math.max(120, duration * .68), () => finish(complete));
       });
       return;
     }
@@ -184,6 +190,10 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   function start(direction: Direction, event?: PointerEvent<HTMLButtonElement>) {
     if (!opened || opening || (direction === -1 ? index === 0 : index >= last)) return;
     if(settling.current && event)return;
+    if(atDesk && reduced.current && !event) {
+      setIndex(i => clamp(i + direction * step, 0, last));
+      return;
+    }
     if (active.current && hover.current && !event) {
       hover.current = false;
       if (active.current === direction) settle(true);
@@ -220,6 +230,8 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     corner.current = clamp(d.corner + (event.clientY - d.y) / d.height * .6, -1, 1);
     const distance = (d.x - event.clientX) / (d.width * (single ? 1 : 2));
     const value = single && active.current === -1 ? d.initial - distance : d.initial + distance;
+    progress.current = clamp(value); // A release can arrive before the paint callback.
+    if (atDesk && reduced.current) return;
     cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(() => paint(value));
   }
   function release(cancel = false) {
@@ -266,9 +278,10 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     window.addEventListener('keydown', keyboard); return () => window.removeEventListener('keydown', keyboard);
   }, [preparing]);
 
-  const mapping = turnPages(index, turn || 1, single);
-  const leftIndex = turn === -1 && !single ? mapping.under : index - 1;
-  const rightIndex = turn === 1 || (single && turn === -1) ? mapping.under : index;
+  const moving = atDesk && reduced.current ? null : turn;
+  const mapping = turnPages(index, moving || 1, single);
+  const leftIndex = moving === -1 && !single ? mapping.under : index - 1;
+  const rightIndex = moving === 1 || (single && moving === -1) ? mapping.under : index;
   const visible = visiblePages(index, book.pages.length, single);
   function jumpToPage(id: string) {
     const target = book.pages.findIndex(page => page.id === id);
@@ -339,12 +352,12 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
       if (updated.size > 500) updated.delete(updated.keys().next().value!);
       return updated;
     }),
-  }}><div className={`${s.reader} ${environment.world}`} data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
+  }}><div className={`${s.reader} ${environment.world}`} data-book-desk data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
       if (active.current) commands.current.cancel();
       else if (backPreview) setBackPreview(false);
       else if (menu.current?.open) {menu.current.open=false; menu.current.querySelector('summary')?.focus();}
       else if (!document.fullscreenElement) onDeskClose?.(); } }}>
-    <header className={s.readerTop}>
+    <header data-book-tools className={s.readerTop}>
       <button onClick={onExit}>{exitLabel}</button><span>{book.title}</span>
       {inline ? <>
         <button onClick={onDeskClose}>Close book</button>
@@ -363,30 +376,35 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
         <div ref={volume} className={`${s.physicalBook} ${opened ? s.bookOpened : ''} ${opening ? s.opening : ''}`} data-material={book.cover.material} data-turning={turn !== null} style={{ '--open': openAmount.current, '--cover-shadow': Math.sin(Math.PI * openAmount.current), '--ratio': book.widthMm / book.heightMm, '--cover-color': book.cover.color, '--depth': `${thickness}px`, '--page-count': book.pages.length } as CSSProperties}>
           <div data-binding-detail className={s.contact} aria-hidden="true"/>
           <div className={s.backBoard} aria-hidden="true"/>
-          <div className={s.spine} aria-hidden="true">
+          {!inline && <div className={s.spine} aria-hidden="true">
             {book.cover.design?.motif==='valley' ? <BookSpine book={book} vertical/> : <>
               {book.cover.design?.bands!==false && <><i/><i/><i/></>}
               {book.pages.length>=20 && <span className={making.spineText}>{book.cover.design?.spineTitle||book.title}</span>}
             </>}
-          </div>
+          </div>}
           {book.cover.design?.ribbon && <div className={details.ribbon+' '+details.readerRibbon+' '+s.bookmark}
             style={{'--ribbon':book.cover.design.ribbon} as CSSProperties}/>}
           <div data-binding-detail className={`${s.pageStack} ${s.stackLeft}`} aria-hidden="true"/><div className={`${s.pageStack} ${s.stackRight}`} aria-hidden="true"/>
           {!single && <div data-inside-board className={s.leftPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[leftIndex]?<PageContent book={book} page={book.pages[leftIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideFront"/>}</div>}
-          <div className={s.rightPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[rightIndex]?<PageContent book={book} page={book.pages[rightIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideBack"/>}</div>
-          <div className={s.gutter} aria-hidden="true"/><div className={s.castShadow} aria-hidden="true"/>
-          <button data-binding-detail className={s.hingedCover} aria-label={opened ? 'Close the cover' : `Open ${book.title}`} aria-hidden={gift.wrapped || undefined} onClick={() => { if (!gift.wrapped) openCover(!coverTarget.current); }} tabIndex={opened || gift.wrapped ? -1 : 0}>
+          <div className={s.rightPage} aria-hidden={!opened || opening || turn !== null}>{book.pages[rightIndex]?<PageContent book={book} page={book.pages[rightIndex]} interactive={opened && !opening && !turn}/>:<BookSurface book={book} surface="insideBack"/>}{inline&&<i aria-hidden data-cover-shadow className={details.coverShadow}/>}</div>
+          <div className={s.gutter} aria-hidden="true"/>{!inline && <div className={s.castShadow} aria-hidden="true"/>}
+          {!inline && <button data-binding-detail className={s.hingedCover} aria-label={opened ? 'Close the cover' : `Open ${book.title}`} aria-hidden={gift.wrapped || undefined} onClick={() => { if (!gift.wrapped) openCover(!coverTarget.current); }} tabIndex={opened || gift.wrapped ? -1 : 0}>
             <div className={s.coverFront}><Cover book={book}/><i className={s.coverLight}/></div><div className={s.coverBack}><BookSurface book={book} surface="insideFront"/></div><i className={s.boardEdge}/><i className={s.boardBottom}/>
-          </button>
+          </button>}
           {gift.wrapped && book.gift && <WrappedCover gift={book.gift} releasing={gift.releasing} unwrap={gift.unwrap}/>}
-          {turn !== null && <div ref={sheet} className={s.turnSheet} aria-hidden="true">{Array.from({ length: count }, (_, i) => <div key={i} ref={el => { strips.current[i] = el; }} className={s.strip} style={{transformOrigin:atDesk&&single&&turn===-1?'right center':undefined, width: `${100 / count + .035}%` }}>
+          {turn !== null && atDesk && !reduced.current &&
+            <TurningPage sheet={sheet} single={single} backwards={turn === -1}
+              front={mapping.front} back={mapping.back}
+              render={(i, strip) => book.pages[i] ? <PageContent book={book} page={book.pages[i]} strip={strip}/> :
+                <BookSurface book={book} surface={i<0?'insideFront':'insideBack'}/>}/>}
+          {turn !== null && !atDesk && <div ref={sheet} className={s.turnSheet} aria-hidden="true">{Array.from({ length: count }, (_, i) => <div key={i} ref={el => { strips.current[i] = el; }} className={s.strip} style={{width: `${100 / count + .035}%` }}>
             <div className={s.stripFace}><div className={s.stripContent} style={{ width: 'var(--page-width)', left: `calc(var(--page-width) * ${-i / count})` }}><PageContent book={book} page={book.pages[mapping.front]} strip={[i / count * 100, (i + 1) / count * 100]}/></div><i className={s.surfaceLight}/></div>
             <div className={`${s.stripFace} ${s.stripBack}`}><div className={s.stripContent} style={{ width: 'var(--page-width)', left: `calc(var(--page-width) * ${-(count - i - 1) / count})` }}><PageContent book={book} page={book.pages[mapping.back]} strip={[(count - i - 1) / count * 100, (count - i) / count * 100]}/></div><i className={s.surfaceLight}/></div>
           </div>)}</div>}
           {opened && !opening && <>{edge(-1)}{edge(1)}</>}
         </div>
       </Area>
-      {gift.wrapped ? <GiftActions releasing={gift.releasing} unwrap={gift.unwrap} skip={gift.skip}/> : <div className={s.readControls}>{opened ? <><button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button><span aria-live="polite">{label}</span><button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button></> : <p>A story made to be opened. Tap the cover.</p>}</div>}
+      {gift.wrapped ? <GiftActions releasing={gift.releasing} unwrap={gift.unwrap} skip={gift.skip}/> : <div data-book-tools className={s.readControls}>{opened ? <><button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button><span aria-live="polite">{label}</span><button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button></> : <p>A story made to be opened. Tap the cover.</p>}</div>}
       {opened && !inline && <footer className={s.readerFoot}><button onClick={() => openCover(false)}>Close book</button>{chapters}<small>Drag a page edge · Arrow keys to turn · Escape to let go</small></footer>}
     </>}
   </div></ReadingInteractions.Provider></VoicePlayer>;
