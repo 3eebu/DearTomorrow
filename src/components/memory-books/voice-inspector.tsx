@@ -16,19 +16,10 @@ function stopTracks(recording?: Recording) {
   recording.stream.getTracks().forEach(track => track.stop());
 }
 
-export function VoiceInspector({ element, book, onChange, onRecording, cloud }: {
-  cloud: boolean;
-  element: BookElement; book: MemoryBookDocument;
-  onChange: (patch: Partial<BookElement>, group?: string) => void;
-  onRecording: (asset?: VoiceAsset) => void;
-}) {
-  const voice = element.voice!;
-  const asset = voice.assetId ? book.voiceAssets?.[voice.assetId] : undefined;
-  const input = useRef<HTMLInputElement>(null);
+export function useVoiceCapture(onRecording: (asset: VoiceAsset) => void) {
   const capture = useRef<Recording>(undefined);
   const job = useRef(0);
   const [phase, setPhase] = useState<Phase>('idle');
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
 
@@ -105,6 +96,36 @@ export function VoiceInspector({ element, book, onChange, onRecording, cloud }: 
     }
   }
 
+  function stop() {
+    const current = capture.current;
+    if (!current || current.recorder.state !== 'recording') return;
+    current.recorder.stop();
+    stopTracks(current);
+    setPhase('preparing');
+  }
+  function reset() {
+    cancel();
+    setError('');
+    setPhase('idle');
+  }
+  function upload(file: File) {
+    setError('');
+    void prepare(file, file.name, ++job.current);
+  }
+  return { start, stop, reset, upload, phase, elapsed, error, setError };
+}
+
+export function VoiceInspector({ element, book, onChange, onRecording, cloud }: {
+  cloud: boolean;
+  element: BookElement; book: MemoryBookDocument;
+  onChange: (patch: Partial<BookElement>, group?: string) => void;
+  onRecording: (asset?: VoiceAsset) => void;
+}) {
+  const voice = element.voice!;
+  const asset = voice.assetId ? book.voiceAssets?.[voice.assetId] : undefined;
+  const input = useRef<HTMLInputElement>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const { start, stop, reset, upload, phase, elapsed, error, setError } = useVoiceCapture(onRecording);
   const patch = (values: Partial<VoiceDesign>, group?: string) =>
     onChange({ voice: { ...voice, ...values } }, group && `${element.id}:voice:${group}`);
   return <div className={s.voiceEditor}>
@@ -117,14 +138,8 @@ export function VoiceInspector({ element, book, onChange, onRecording, cloud }: 
     </select></label>
     <div>
       {phase !== 'recording' && <button type="button" disabled={phase !== 'idle' || element.locked} onClick={() => void start()}>Record voice</button>}
-      {phase === 'recording' && <button type="button" onClick={() => {
-        const current = capture.current;
-        if (!current || current.recorder.state !== 'recording') return;
-        current.recorder.stop();
-        stopTracks(current);
-        setPhase('preparing');
-      }}>Stop and keep recording</button>}
-      {phase !== 'idle' && <button type="button" onClick={() => { cancel(); setPhase('idle'); }}>Cancel</button>}
+      {phase === 'recording' && <button type="button" onClick={stop}>Stop and keep recording</button>}
+      {phase !== 'idle' && <button type="button" onClick={reset}>Cancel</button>}
       <button type="button" disabled={phase !== 'idle' || element.locked} onClick={() => input.current?.click()}>
         {asset ? 'Replace with audio file' : 'Upload audio file'}
       </button>
@@ -132,7 +147,7 @@ export function VoiceInspector({ element, book, onChange, onRecording, cloud }: 
     <input ref={input} type="file" hidden accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm" onChange={event => {
       const file = event.target.files?.[0];
       event.target.value = '';
-      if (file) { setError(''); void prepare(file, file.name, ++job.current); }
+      if (file) upload(file);
     }}/>
     <p>{cloud ? "Recordings save with this book in My Space." : "Recordings save with this book in this browser."}</p>
     <p role="status">{{

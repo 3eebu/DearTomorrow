@@ -7,15 +7,15 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Adventure Book** at `/memory-books` on [`3eebu/DearTomorrow` · `staging`](https://github.com/3eebu/DearTomorrow/tree/staging) |
-| Last completed product stage | **21J.2** · [Tactile stationery and washi tape](https://github.com/3eebu/DearTomorrow/commit/82966754cb27e35ac05137784b7fa29fd5abec70) |
-| Next proposed task | **21K.1A · Music and voice concepts**. Show the artwork for review before implementing players. |
+| Last completed product stage | **21K.1B** · [Sound drawer, recording, extraction and review](src/components/memory-books/sound-tools.tsx) |
+| Next proposed task | **21K.1C · Illustrated players and customisation**. Start with vinyl and the folded voice letter. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md and MASTER_CONTEXT.md in 3eebu/DearTomorrow on staging. Check the latest changes and open the four 21J.2 reference images. Continue Stage 21K.1A only. Show me the seven music player concepts and how music and voice fit the existing Adventure Book on desktop and mobile. Recommend the strongest direction and explain why. Stop for visual review. Leave the site and Git history unchanged.
+> Read AGENTS.md and MASTER_CONTEXT.md in 3eebu/DearTomorrow on staging. Inspect the latest implementation and the three approved 21K.1A references. Continue Stage 21K.1C using the existing 21K.1B audio workflow. Start with the vinyl and folded voice letter. Preserve old books, touch and keyboard controls, reduced motion, audio replacement and transcripts. Verify editor and reader on desktop and mobile. Keep production and main untouched.
 
 ## What the book looks like today
 
@@ -28,13 +28,13 @@ These are captures of the working editor with fictional guest content. Use them 
 
 To reproduce the starting point, open **Adventure Book → Create a book → Open my book → Creative Studio → Media**. Use a separate guest profile and fictional content for review. The illustrated study and **Simple library** are two ways into the same collection.
 
-## Stage 21K.1A · Concept brief
+## Stage 21K.1A · Approved visual direction
+
+[Seven player designs](docs/review/21k1a-board.png) · [Desktop spread](docs/review/21k1a-desktop.png) · [Mobile editor and listening views](docs/review/21k1a-mobile.png)
 
 Music and voice belong together under **Media**. A reader should see something the author left on the paper, understand how to play it and stay in the book. The author should be able to change the player without reimporting their recording.
 
-1. **Compare seven original player designs** on one sheet at comparable scale. Show the resting appearance and indicate what moves during playback. Keep the comparison sheet outside the actual UI.
-2. **Show the strongest design in context** on the desktop spread and the phone page above. Show how an author adds sound and how a reader plays it. Include a voice memory and demonstrate a visible pause control. Use the existing drawer, dock and book dimensions.
-3. **Give a recommendation** based on recognisability, touch use and how much room the memory has left. Show concept artwork for approval. No application edits, data changes or deployments in this step.
+The artwork above is a design reference. Implement each moving part separately. Keep a single player on the page for each sound and put alternatives in a style picker. Match the working editor's dimensions. The actual Sound drawer combines the two upload actions in the concepts.
 
 | Player | Detail to explore |
 | --- | --- |
@@ -48,7 +48,7 @@ Music and voice belong together under **Media**. A reader should see something t
 
 **First direction to try.** Pair a vinyl single with a folded voice letter. A small handwritten line like “We missed the turn. You turned up the radio.” gives the record a reason to be there. Try a recorder, labelled cassette, waveform or photo with a voice note as alternatives. Keep the seven choices in the style picker. One chosen object belongs on the page.
 
-The proposed audio actions are **Add music**, **Record your voice**, **Upload audio** and **Extract audio from video**. Keep the first choice easy to understand. Reveal colour, artwork, handwritten labels and dedications after selection. Playback should begin with a reader action. Tie animation to actual playback and keep play, pause, seek and transcript controls usable without motion.
+The Sound drawer offers **Upload audio**, **Record your voice** and **Extract audio from video**. During review, uploaded and extracted sounds can become songs or voice memories. Reveal colour, artwork, handwritten labels and dedications after selection. Playback should begin with a reader action. Tie animation to actual playback and keep play, pause, seek and transcript controls usable without motion.
 
 ## Design decisions to carry forward
 
@@ -86,11 +86,11 @@ For implementation work, check [document operations](src/lib/studio-document.ts)
 
 Guest data lives in browser IndexedDB for that origin. A different laptop, browser profile or local port can show a different guest library. Export a backup before moving guest work. Configured Supabase accounts have a separate [My Space flow](docs/ACCOUNTS.md). Git carries source and approved demo assets only. Keep secrets, personal media, private stories and real account data out of the repository.
 
-## Proposed work after visual approval
+## Remaining work
 
 | Stage | Intended work |
 | --- | --- |
-| 21K.1B–D | Extend importing and recording with audio extraction. Build approved players and customisation. Explore a page or book soundtrack, trim, volume, loops and fades. |
+| 21K.1C–D | Build approved players and customisation. Explore a page or book soundtrack, trim, volume, loops and fades. |
 | 21K.2A–C | Cinematic video concepts, then thumbnails, captions, trim and expansion back into the same page. Coordinate playback so music softens during voice or film. Check mobile battery use. |
 | 21L–O | Refine layouts and templates, paper physics, gift wrapping and the recipient experience, then mobile performance and polish. Several of these systems already have working foundations. |
 
@@ -101,5 +101,5 @@ These are plans. Release readiness also depends on the [open verification list](
 1. Open the existing repository from the latest `staging` base. Check the branch, remote, status and recent commits per [AGENTS.md](AGENTS.md). Coordinate one owner per area when sessions overlap. Use separate task branches for parallel edits and review against `staging`. A task branch becomes available on `staging` only after integration.
 2. Use Node 22 and `npm ci` in a fresh checkout. For a local guest session run `npm run dev -- --hostname 127.0.0.1 --port 3172` and visit `/memory-books` on that server. A loopback address belongs to the machine running it.
 3. After edits, run `npm run typecheck`, `npm run lint` and `npm run build`. For Adventure Book changes run `node --test tests/studio.test.cjs tests/memory-books.test.cjs tests/book-physics.test.cjs tests/accounts-media.test.cjs`.
-4. For browser checks, set `STUDY_URL` to the local origin. Run [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The media test also needs FFmpeg. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
+4. For browser checks, set `STUDY_URL` to the local origin. Run [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
 5. At a milestone, refresh **Pick up here** and the starter prompt with the last completed work, any unresolved issues and the next agreed step. Record implementation evidence in [progress](docs/PROGRESS.md). Share the branch, commit or review link, checks and any verified preview. Distinguish a GitHub push from a tested deployment.

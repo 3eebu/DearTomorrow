@@ -1,5 +1,6 @@
 export const songTypes = ['audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm'];
 export const movieTypes = ['video/mp4','video/webm'];
+export const CLIP_BYTES = 6_000_000;
 
 export function validClip(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 8000030) return false;
@@ -17,7 +18,7 @@ export function validClip(value: unknown): value is string {
 }
 
 export async function readClip(file: File, video: boolean) {
-  if (!file.size || file.size > 6000000) throw Error('Choose a nonempty file up to 6 MB.');
+  if (!file.size || file.size > CLIP_BYTES) throw Error('Choose a nonempty file up to 6 MB.');
   const mime = file.type === 'audio/x-wav' ? 'audio/wav' : file.type === 'audio/x-m4a' ? 'audio/mp4' : file.type;
   if (!(video ? movieTypes : songTypes).includes(mime)) throw Error(video ? 'Choose MP4 or WebM video.' : 'Choose an MP3, M4A, WAV, Ogg or WebM song.');
   const data = await new Promise<string>((resolve,reject)=>{

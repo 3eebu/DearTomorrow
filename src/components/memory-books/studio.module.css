@@ -37,7 +37,8 @@
 }
 
 .studio .mediaChoice {display:block;width:100%;text-align:left;padding:14px;margin:9px 0;border-radius:9px;font:18px Georgia,serif;background:#f3e6cf;color:#582238}
-.studio .mediaChoice + .mediaChoice {background:#e6ead9;color:#36432c}
+.studio .collection[data-tool=media] .tabs {gap: clamp(12px,1.5vw,24px);}
+.studio .collection[data-tool=media] .tabs button {font-size: clamp(16px,1.18vw,20px); min-height: 40px;}
 .mediaChoice small {display:block;font:10px/1.5 system-ui;margin-top:4px}
 .lookbook {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(122px,100%),1fr));gap:12px}
 .studio .lookbook button {border:0;color:#602437;font:14px Georgia,serif;padding:10px 6px;border-radius:8px;background:#f4ebdc}

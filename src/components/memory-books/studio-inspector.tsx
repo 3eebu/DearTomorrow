@@ -6,6 +6,8 @@ import { useRef } from 'react';
 import type { SurpriseKind } from '@/lib/book-surprises';
 import { SurpriseInspector } from './surprise-inspector';
 import { VoiceInspector } from './voice-inspector';
+import { SoundTools } from './sound-tools';
+import { placeSound } from '@/lib/studio-document';
 import type { VoiceAsset } from '@/lib/book-voice';
 import s from './studio.module.css';
 
@@ -48,6 +50,9 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
         {book.clips?.[e.clipId]?.startsWith('data:video/') ?
           <video key={e.clipId} style={{width:'100%'}} src={book.clips[e.clipId]} playsInline controls preload="metadata"/> :
           <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
+        {!e.locked && book.clips?.[e.clipId]?.startsWith('data:audio/') &&
+          <SoundTools key={e.id} cloud={cloud} replacing={{title:e.text}}
+            onAdd={sound => commit(placeSound(book, page.id, sound, e.id).next)}/>}
       </>}
       {e.voice && <><div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>
         <VoiceInspector cloud={cloud} key={e.id} element={e} book={book} onChange={patch} onRecording={onVoice}/></>}

@@ -18,6 +18,41 @@ const magic = load('src/lib/book-surprises.ts');
 const voice = load('src/lib/book-voice.ts');
 const stationery = load('src/lib/stationery.ts');
 
+test('adding a voice is one reversible edit and preserves the recorded sound in a backup', () => {
+  const b=make(), page=b.pages[0], history=new StudioHistory();
+  const asset=voice.voiceWav(new Float32Array(320),'Hello');
+  const {next,id}=doc.placeSound(b,page.id,{kind:'voice',title:'Listen',asset});
+  history.record(b,next);
+  const undone=history.undo(next);
+  assert.equal(undone.voiceAssets,undefined);
+  assert.equal(undone.pages[0].elements.length,page.elements.length);
+  const restored=JSON.parse(JSON.stringify(history.redo(undone)));
+  model.validateBook(restored);
+  const card=restored.pages[0].elements.find(e=>e.id===id);
+  assert.equal(card.voice.title,'Listen');
+  assert.equal(restored.voiceAssets[card.voice.assetId].data,asset.data);
+});
+
+test('replacing music preserves placement, shared files and previous revisions', () => {
+  const b=make(), page=b.pages[0];
+  const song={kind:'song',title:'Snow',data:voice.voiceWav(new Float32Array(320),'A').data};
+  const first=doc.placeSound(b,page.id,song);
+  const second=doc.placeSound(first.next,page.id,song);
+  assert.equal(Object.keys(second.next.clips).length,1);
+  const replace={...song,data:voice.voiceWav(new Float32Array(640),'B').data};
+  const changed=doc.placeSound(second.next,page.id,replace,first.id).next;
+  const original=first.next.pages[0].elements.at(-1);
+  const card=changed.pages[0].elements.find(e=>e.id===first.id);
+  assert.deepEqual({...card,clipId:original.clipId},{...original});
+  assert.equal(changed.clips[card.clipId],replace.data);
+  assert.equal(changed.clips[original.clipId],song.data);
+  const final=doc.placeSound(changed,page.id,replace,second.id).next;
+  assert.equal(Object.keys(final.clips).length,1);
+  assert.throws(()=>doc.placeSound(changed,page.id,{...song,data:'bad'},first.id));
+  assert.throws(()=>doc.placeSound(b,page.id,song,'missing'));
+  assert.equal(Object.keys(changed.clips).length,2);
+});
+
 test('stationery fits narrow and wide books, survives export and uses only local art', () => {
   const book=make();
   assert.equal(Object.keys(stationery.collections).length,8);

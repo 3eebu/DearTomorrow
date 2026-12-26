@@ -3,12 +3,13 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react';
 import { StationeryDialog } from '@/components/stationery-dialog';
-import { movieTypes, readClip, songTypes } from '@/lib/book-clips';
+import { movieTypes, readClip } from '@/lib/book-clips';
+import { SoundTools } from './sound-tools';
 import { nextDeskPage } from '@/lib/bookmaking';
 import { fonts, blankPage, LIMITS, newElement, uid, classicStickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
 import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit, pullTape } from '@/lib/studio-geometry';
-import { copyObjects, insertPhoto, moveObjects, placeNewObject, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
+import { copyObjects, insertPhoto, moveObjects, placeNewObject, placeSound, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
 import { surpriseKinds, surpriseNames, type SurpriseKind } from '@/lib/book-surprises';
 import { StudioHistory } from '@/lib/studio-history';
 import { clonePage, editText, templateNames, templatePage, textStyles } from '@/lib/studio-content';
@@ -74,7 +75,8 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const history = useRef(new StudioHistory()), clipboard = useRef<BookElement[]>([]), photoInput = useRef<HTMLInputElement>(null), replaceTarget = useRef<PhotoTarget | null>(null);
   const clipboardClips = useRef<MemoryBookDocument['clips']>(undefined);
   const [preparingClip,setPreparingClip]=useState(false);
-  const movieInput=useRef<HTMLInputElement>(null), songInput=useRef<HTMLInputElement>(null);
+  const movieInput=useRef<HTMLInputElement>(null);
+  const [film, setFilm] = useState(false);
   const clipboardVoice = useRef<MemoryBookDocument['voiceAssets']>(undefined);
   const canvas = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), draft = useRef<SVGPathElement>(null), guides = useRef<HTMLDivElement>(null);
   const frame = useRef(0), gesture = useRef<Gesture | null>(null), drawing = useRef<DrawingStroke | null>(null), erased = useRef(new Set<string>()), layerDrag = useRef('');
@@ -96,6 +98,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   function chooseTool(next:Tool) {
     if(collection && (tool===next || next===activeDock)){closeDrawer();return;}
     setTool(next);setProperties(false);setCollection(true);setSearch('');
+    if (next==='media') setFilm(false);
     if(next==='draw'||next==='pan')setSelectedIds([]);
   }
   function inspect(){
@@ -206,19 +209,19 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       else setProperties(true);
     } else if(kind==='text'||kind==='note'||kind==='polaroid') inspect();
   }
-  async function attachClip(file: File, video: boolean) {
+  async function attachFilm(file: File) {
     setPreparingClip(true);
     try {
-      const data=await readClip(file,video);
+      const data=await readClip(file,true);
       if (!canvas.current) return;
       const current=latest.current;
       const dest=current.pages.find(p=>p.id===page.id);
       if (!dest || dest.elements.length>=LIMITS.elements) throw Error('Choose an available page with fewer than 100 objects.');
       const clipId=Object.keys(current.clips??{}).find(id=>current.clips?.[id]===data) ?? uid();
       const title=file.name.replace(/\.[^.]+$/,'').slice(0,100);
-      const card=placeNewObject({...newElement('clip'),clipId,name:video?'Film':'Song',text:title,
+      const card=placeNewObject({...newElement('clip'),clipId,name:'Film',text:title,
         x:20,y:35,width:60,height:Math.min(42,15*current.widthMm/current.heightMm),
-        background:video?'#efe1c6':'#e4e6cf',color:video?'#602437':'#34412e',font:'serif'},dest.elements);
+        background:'#efe1c6',color:'#602437',font:'serif'},dest.elements);
       const next={...current,clips:{...current.clips,[clipId]:data},
         pages:current.pages.map(p=>p!==dest?p:{...p,elements:[...p.elements,card]})};
       validateBook(next);
@@ -502,8 +505,9 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           {book.pages.map((p,i)=><PageThumbnail key={p.id} book={book} page={p} current={p.id===page.id} index={i} onClick={()=>go(p.id)}/>)}
         </nav>}
         {(tool==='media'||tool==='surprises') && <div className={s.tabs}>
-          <button aria-pressed={tool==='media'} onClick={()=>setTool('media')}>Sound &amp; film</button>
-          <button aria-pressed={tool==='surprises'} onClick={()=>setTool('surprises')}>Little Surprises</button>
+          <button aria-pressed={tool==='media'&&!film} onClick={()=>{setFilm(false);setTool('media');}}>Sound</button>
+          <button aria-pressed={tool==='media'&&film} onClick={()=>{setFilm(true);setTool('media');}}>Film</button>
+          <button aria-pressed={tool==='surprises'} onClick={()=>setTool('surprises')}>Surprises</button>
         </div>}
         {tool === 'surprises' && surpriseKinds.map(kind => <button key={kind} className={s.template} onClick={() => {
           const element = surpriseElement(kind);
@@ -511,13 +515,18 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           setCollection(false);
           setProperties(true);
         }}>＋ {surpriseNames[kind]}</button>)}
-        {tool==='media' && <>
-          <p className={s.help}>Leave a sound or a scene on this page. Tap the card while reading to play it.</p>
+        {tool==='media' && !film && <SoundTools key={page.id} cloud={cloud} onAdd={sound => {
+          const result = placeSound(latest.current, page.id, sound);
+          commit(result.next);
+          setSelectedIds([result.id]);
+          inspect();
+        }}/>}
+        {tool==='media' && film && <>
+          <p className={s.help}>Leave a scene on this page. Tap the card while reading to play it.</p>
           <button className={s.mediaChoice} disabled={preparingClip} onClick={()=>movieInput.current?.click()}>Add video<small>MP4 · WebM</small></button>
-          <button className={s.mediaChoice} disabled={preparingClip} onClick={()=>songInput.current?.click()}>Add song<small>MP3 · M4A · WAV · Ogg · WebM</small></button>
           <p className={s.help}>Up to 6 MB each · 30 MB per book including encoded files. {cloud?'Saved with your book in My Space.':'Stored in this browser. Export a backup to keep a copy.'}</p>
         </>}
-        {(tool === 'surprises' || tool === 'media') && <button className={s.template} onClick={() => {
+        {tool === 'surprises' && <button className={s.template} onClick={() => {
           addElement('voice', voiceElement());
           setCollection(false);
           setProperties(true);
@@ -547,8 +556,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           <button onClick={closeDrawer}>Done</button>
         </>}
       </aside>}
-      <input hidden ref={movieInput} aria-label="Video file" type="file" accept={movieTypes.join(',')} onChange={ev=>{const file=ev.target.files?.[0];ev.target.value='';if(file)void attachClip(file,true);}}/>
-      <input hidden ref={songInput} aria-label="Song file" type="file" accept={songTypes.join(',')} onChange={ev=>{const file=ev.target.files?.[0];ev.target.value='';if(file)void attachClip(file,false);}}/>
+      <input hidden ref={movieInput} aria-label="Video file" type="file" accept={movieTypes.join(',')} onChange={ev=>{const file=ev.target.files?.[0];ev.target.value='';if(file)void attachFilm(file);}}/>
       <section className={s.center} aria-label="Page workbench">
         {surfaceMode && zoomControls}
         {showSelection && (!surfaceMode && selected.length>0 ?

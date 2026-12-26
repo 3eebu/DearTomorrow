@@ -1,0 +1,72 @@
+.sources {
+  color: #633042;
+  padding-bottom: 6px;
+}
+.sources.sources > button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 3px;
+  text-align: left;
+  font: italic clamp(16px,1.28vw,21px)/1.22 Georgia, serif;
+  color: var(--wine, #601b30);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule, #dac6b1);
+  border-radius: 0;
+}
+.sources.sources > button:hover {background: #7726400b;}
+.sources svg {
+  width: 21px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sources p {margin: 15px 0; font: 13px/1.5 'DM Sans',sans-serif; color: #65483d;}
+.review {display: grid; gap: 16px; grid-template-columns: minmax(0,1fr);}
+.sources summary {cursor: pointer; padding: 12px 0; font: 14px/1.5 'DM Sans',sans-serif;}
+.sheet.sheet::backdrop {backdrop-filter: none;}
+.sheet.sheet h2 {color: #601b30; font-style: italic;}
+.sheet.sheet h2:focus {outline: none;}
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #601b30;
+  font: 15px Georgia,serif;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 0;
+  border-block: 1px solid #dac6b1;
+}
+.transport button {
+  display: grid;
+  place-items: center;
+  background: #601b30;
+  color: #fff8ef;
+  border-radius: 50%;
+  border: none;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  cursor: pointer;
+}
+.transport input[type=range] {flex: 1; min-width: 0; height: 44px; accent-color: #601b30; cursor: pointer;}
+.review p {margin: 0; line-height: 1.5;}
+.review p[role=alert] {color: #8b1a35;}
+.review fieldset {border: 0; margin: 0; padding: 0; min-width: 0;}
+.review fieldset label {display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-right: 18px; cursor: pointer;}
+.review input[type=radio] {accent-color: #601b30; width: 17px; height: 17px;}
+.review :global(.dt-sheet-actions) {flex-wrap: wrap; margin: 0;}
+@media(max-width:900px) {
+  .sources.sources > button {min-height: 45px; font-size: 17px;}
+  .sources p {margin: 10px 0;}
+}
+@media(max-width:500px) {
+  .review :global(.dt-sheet-actions) {display: grid; grid-template-columns: 1fr 1fr;}
+  .review :global(.dt-sheet-actions) button:last-child:nth-child(3) {grid-column: 1 / -1;}
+}

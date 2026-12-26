@@ -1,4 +1,4 @@
-import { LIMITS, uid, newElement, projectBytes, type BookElement, type MemoryBookDocument } from './memory-books';
+import { LIMITS, uid, newElement, projectBytes, validateBook, type BookElement, type MemoryBookDocument } from './memory-books';
 import { newSurprise, surpriseNames, type SurpriseKind } from './book-surprises';
 import { VOICE_BOOK_LIMIT, VOICE_COUNT_LIMIT, validVoiceAsset, type VoiceAsset } from './book-voice';
 
@@ -62,6 +62,39 @@ export function setVoiceAsset(book: MemoryBookDocument, pageId: string, elementI
   }
   if (projectBytes(next) > LIMITS.projectBytes) throw new Error('The recording would put this book over its 30 MB backup limit.');
   return next;
+}
+
+export type Sound = { title: string } & ({ kind: 'song'; data: string } | { kind: 'voice'; asset: VoiceAsset });
+
+export function placeSound(book: MemoryBookDocument, pageId: string, sound: Sound, replaceId?: string) {
+  if (sound.kind === 'song' && !sound.data.startsWith('data:audio/')) throw Error('Choose an audio file.');
+  const page = book.pages.find(p => p.id === pageId);
+  if (!page || (!replaceId && page.elements.length >= LIMITS.elements)) throw Error('Choose a page with room for another memory.');
+  const old = page.elements.find(e => e.id === replaceId);
+  if (replaceId && (!old?.clipId || old.locked || sound.kind !== 'song' || !book.clips?.[old.clipId]?.startsWith('data:audio/'))) {
+    throw Error('Select an unlocked song before replacing the audio.');
+  }
+  function place(card: BookElement) {
+    return {...book, pages: book.pages.map(p => p !== page ? p : {
+      ...p, elements: old ? p.elements.map(e => e === old ? card : e) : [...p.elements, card],
+    })};
+  }
+  if (sound.kind === 'voice') {
+    const card = placeNewObject(voiceElement(), page.elements);
+    card.voice = {...card.voice!, title: sound.title};
+    const next = setVoiceAsset(place(card), pageId, card.id, sound.asset);
+    validateBook(next);
+    return { next, id: card.id };
+  }
+  const clipId = Object.keys(book.clips ?? {}).find(id => book.clips?.[id] === sound.data) ?? uid();
+  const card = old ? {...old, text: sound.title, clipId} : placeNewObject({
+    ...newElement('clip'), clipId, name: 'Song', text: sound.title, x: 20, y: 35,
+    width: 60, height: Math.min(42, 15 * book.widthMm / book.heightMm),
+    background: '#e4e6cf', color: '#34412e', font: 'serif',
+  }, page.elements);
+  const next = pruneVoiceAssets({...place(card), clips: {...book.clips, [clipId]: sound.data}});
+  validateBook(next);
+  return { next, id: card.id };
 }
 
 export function surpriseElement(type: SurpriseKind): BookElement {

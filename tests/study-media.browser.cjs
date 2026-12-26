@@ -26,6 +26,7 @@ async function run(browser) {
   assert.ok(await room.evaluate(el=>el.isConnected));
   await snap('templates');
   await click('Media');
+  await click('Film');
   const video=require('node:child_process').execFileSync('ffmpeg',[
     '-loglevel','error','-f','lavfi','-i','testsrc2=size=160x90:rate=12','-t','1','-c:v','libvpx','-f','webm','pipe:1'
   ]);
@@ -43,6 +44,7 @@ async function run(browser) {
   wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(16000,40);
   for(let i=0;i<8000;i++)wav.writeInt16LE(500*Math.sin(i*.2),44+i*2);
   await page.getByLabel('Song file',{exact:true}).setInputFiles({name:'Music.wav',mimeType:'audio/wav',buffer:wav});
+  await click('Add to page');
   await page.waitForFunction(()=>document.querySelector('aside audio'));
   await title.fill('Our music');
   await snap('card');
@@ -55,6 +57,7 @@ async function run(browser) {
   await click('Media');
   await snap('mobile-media');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click('Surprises');
   await click('＋ Voice memory');
   await page.getByLabel('Transcript (optional)').waitFor();
   await click('Done');
