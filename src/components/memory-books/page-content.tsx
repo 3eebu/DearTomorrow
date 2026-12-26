@@ -7,6 +7,7 @@ import s from './memory-books.module.css';
 import { CreativeGraphic, Drawing, PaperBackground } from './creative-objects';
 import { PaperSurprise, useInteraction } from './paper-surprise';
 import { surpriseOverlapsStrip } from '@/lib/book-surprises';
+import { IllustratedSound } from './illustrated-sound';
 import { ClipCard } from './clip-card';
 import { VoiceCard } from './voice-memory';
 
@@ -19,11 +20,13 @@ function LegacyNote({ element, interactive, pageId }: { element: BookElement; in
     onClick={() => setState({ opened: !state.opened })}>{content}</button> : <div className={s.note} style={style}>{content}</div>;
 }
 
-export function ElementContent({ element: e, book, interactive = false, pageId }: {
-  element: BookElement; book: MemoryBookDocument; interactive?: boolean; pageId?: string;
+export function ElementContent({ element: e, book, interactive = false, pageId, editing = false }: {
+  element: BookElement; book: MemoryBookDocument; interactive?: boolean; pageId?: string; editing?: boolean;
 }) {
   if (e.surprise) return <PaperSurprise element={e} book={book} interactive={interactive} pageId={pageId ?? ''}
     front={e.surprise.type === 'reverse' ? <Photograph element={e} book={book}/> : undefined}/>;
+  if (e.wood || e.voice?.style === 'folded') return <IllustratedSound element={e} book={book} pageId={pageId ?? ''}
+    interactive={interactive || editing} editing={editing}/>;
   if (e.clipId && book.clips?.[e.clipId]) return <ClipCard element={e} data={book.clips[e.clipId]} interactive={interactive}/>;
   if (e.voice) return <VoiceCard element={e} book={book} pageId={pageId ?? ''} interactive={interactive}/>;
   if (e.kind === 'drawing') return <Drawing strokes={e.strokes || []}/>;
@@ -46,15 +49,15 @@ function Photograph({ element: e, book }: { element: BookElement; book: MemoryBo
 export function elementStyle(e: BookElement): CSSProperties {
   return { left: `${e.x}%`, top: `${e.y}%`, width: `${e.width}%`, height: `${e.height}%`, transform: `rotate(${e.rotation}deg)`, opacity: e.opacity, color: e.color, fontFamily: fonts[e.font], fontSize: `${e.fontSize}cqw`, textAlign: e.align, fontWeight: e.bold ? 700 : undefined, fontStyle: e.italic ? 'italic' : undefined, textDecoration: e.kind !== 'text' && e.underline ? 'underline' : undefined, lineHeight: e.lineHeight ?? 1.5, letterSpacing: `${e.letterSpacing ?? 0}em`, display: e.hidden ? 'none' : undefined, pointerEvents: e.kind === 'drawing' ? 'none' : undefined };
 }
-export function PageContent({ page, book, interactive = false, strip }: {
-  page?: BookPage; book: MemoryBookDocument; interactive?: boolean; strip?: [left: number, right: number];
+export function PageContent({ page, book, interactive = false, strip, editing = false }: {
+  page?: BookPage; book: MemoryBookDocument; interactive?: boolean; strip?: [left: number, right: number]; editing?: boolean;
 }) {
   const elements = strip ? page?.elements.filter(element => !element.hidden &&
     surpriseOverlapsStrip(element, book.widthMm / book.heightMm, strip[0], strip[1])) : page?.elements;
   return <div className={s.paper} style={{backgroundColor:page?.paper||'#eee5d4'}}><PaperBackground page={page} book={book}/>
     {page ? elements?.map(e => <div key={e.id} className={s.object} style={elementStyle(e)}
       data-surprise-object={e.surprise ? true : undefined}>
-      <ElementContent element={e} book={book} pageId={page.id} interactive={interactive && !e.hidden}/>
+      <ElementContent element={e} book={book} pageId={page.id} interactive={interactive && !e.hidden} editing={editing && !strip && !e.hidden}/>
     </div>) : <div className={s.endpaper}><span>Dear Tomorrow.</span><em>{book.dedication || 'For all the things that stay.'}</em></div>}
   </div>;
 }

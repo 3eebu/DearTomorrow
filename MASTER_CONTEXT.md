@@ -7,17 +7,23 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Adventure Book** at `/memory-books` on [`3eebu/DearTomorrow` · `staging`](https://github.com/3eebu/DearTomorrow/tree/staging) |
-| Last completed product stage | **21K.1B** · [Sound drawer, recording, extraction and review](src/components/memory-books/sound-tools.tsx) |
-| Next proposed task | **21K.1C · Illustrated players and customisation**. Start with vinyl and the folded voice letter. |
+| Latest implementation | **21K.1C.1** · [Vinyl record and folded voice letter](src/components/memory-books/illustrated-sound.tsx) on `codex/21k1c1-vinyl-voice-letter`, based on 21K.1B at `1e174bd`. |
+| Next proposed task | **Creative review** of these two players. Wait for the founder’s direction before building another style. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md and MASTER_CONTEXT.md in 3eebu/DearTomorrow on staging. Inspect the latest implementation and the three approved 21K.1A references. Continue Stage 21K.1C using the existing 21K.1B audio workflow. Start with the vinyl and folded voice letter. Preserve old books, touch and keyboard controls, reduced motion, audio replacement and transcripts. Verify editor and reader on desktop and mobile. Keep production and main untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Check whether the 21K.1C.1 branch has been integrated into staging before choosing a base. Inspect the approved references and the actual editor and reader. Keep the 21K.1B audio workflow, existing books and transcripts intact. Wait for review feedback on vinyl and the folded voice letter. Leave main and production untouched.
 
-## What the book looks like today
+## 21K.1C.1 · Working players for review
+
+[Desktop Studio](docs/review/21k1c1-studio.webp) · [Phone vinyl](docs/review/21k1c1-vinyl.webp) · [Phone letter](docs/review/21k1c1-letter.webp)
+
+Open Creative Studio → Media → Sound. Add a song or a voice memory. Use Properties to personalise it. Play on the page in Studio or Preview. Tap a letter’s underlined time to read its transcript silently.
+
+## Earlier 21J.2 starting point
 
 These are captures of the working editor with fictional guest content. Use them for proportions, lighting, controls and the space available on a real page. The current Media controls are the starting point for redesign. Earlier Studio images in `docs/review` predate this desk.
 
@@ -78,9 +84,10 @@ The app uses Next.js App Router, React, TypeScript and CSS Modules. Follow [the 
 | 21H · Studio in the study | [BookStudio](src/components/memory-books/book-studio.tsx) · [Tools](src/components/memory-books/studio-tools.tsx) · [Workbench styles](src/components/memory-books/studio.module.css) |
 | 21I · Handwriting, photo finishes and placement | [Selection tools](src/components/memory-books/selection-tools.tsx) · [Geometry](src/lib/studio-geometry.ts) · [History](src/lib/studio-history.ts) |
 | 21J and 21J.2 · Eight stationery collections, postmarks, peel and tear gestures | [Catalogue](src/lib/stationery.ts) · [Artwork](public/study/stationery) · [Gestures](src/components/memory-books/stationery-motion.tsx) |
+| 21K.1C.1 | [Players](src/components/memory-books/illustrated-sound.tsx) · [Painted parts](public/study/sound) · [Shared playback](src/components/memory-books/voice-memory.tsx) · [Browser checks](tests/illustrated-sound.browser.cjs) |
 | Existing media | [Clip card](src/components/memory-books/clip-card.tsx) · [Voice inspector](src/components/memory-books/voice-inspector.tsx) · [Voice player](src/components/memory-books/voice-memory.tsx) · [Shared objects](src/components/memory-books/creative-objects.tsx) · [Reader](src/components/memory-books/book-reader.tsx) |
 
-**Media already works at a basic level.** Songs and films use `clipId` and `book.clips` with [file validation](src/lib/book-clips.ts) and a 6 MB input limit per clip. Voice memories use `voice.assetId` and `book.voiceAssets`, with [capture and conversion](src/lib/voice-capture.ts), [one-minute recordings](src/lib/book-voice.ts), four existing styles and optional transcripts. Keep both paths compatible with saved books. The [document validator](src/lib/memory-books.ts) enforces a 30 MiB project budget including encoded media.
+**Compatibility.** Songs and films use `clipId` and `book.clips` with [file validation](src/lib/book-clips.ts) and a 6 MB input limit per clip. Voice memories use `voice.assetId` and `book.voiceAssets`, with [capture and conversion](src/lib/voice-capture.ts), [one-minute recordings](src/lib/book-voice.ts), the folded letter and four legacy styles and optional transcripts. Keep both paths compatible with saved books. The [document validator](src/lib/memory-books.ts) enforces a 30 MiB project budget including encoded media.
 
 For implementation work, check [document operations](src/lib/studio-document.ts), [book storage](src/lib/memory-book-storage.ts) and [account media tests](tests/accounts-media.test.cjs). Verify undo, redo, copy, save, reload, preview, playback, return to editing and backup recovery. A cancelled import or failed recording must leave the last good book intact.
 
@@ -90,7 +97,7 @@ Guest data lives in browser IndexedDB for that origin. A different laptop, brows
 
 | Stage | Intended work |
 | --- | --- |
-| 21K.1C–D | Build approved players and customisation. Explore a page or book soundtrack, trim, volume, loops and fades. |
+| 21K.1C–D | Review vinyl and the folded letter before choosing further players. Explore a page or book soundtrack, trim, volume, loops and fades. |
 | 21K.2A–C | Cinematic video concepts, then thumbnails, captions, trim and expansion back into the same page. Coordinate playback so music softens during voice or film. Check mobile battery use. |
 | 21L–O | Refine layouts and templates, paper physics, gift wrapping and the recipient experience, then mobile performance and polish. Several of these systems already have working foundations. |
 
@@ -101,5 +108,5 @@ These are plans. Release readiness also depends on the [open verification list](
 1. Open the existing repository from the latest `staging` base. Check the branch, remote, status and recent commits per [AGENTS.md](AGENTS.md). Coordinate one owner per area when sessions overlap. Use separate task branches for parallel edits and review against `staging`. A task branch becomes available on `staging` only after integration.
 2. Use Node 22 and `npm ci` in a fresh checkout. For a local guest session run `npm run dev -- --hostname 127.0.0.1 --port 3172` and visit `/memory-books` on that server. A loopback address belongs to the machine running it.
 3. After edits, run `npm run typecheck`, `npm run lint` and `npm run build`. For Adventure Book changes run `node --test tests/studio.test.cjs tests/memory-books.test.cjs tests/book-physics.test.cjs tests/accounts-media.test.cjs`.
-4. For browser checks, set `STUDY_URL` to the local origin. Run [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
+4. For browser checks, set `STUDY_URL` to the local origin. Run [illustrated sound](tests/illustrated-sound.browser.cjs), [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
 5. At a milestone, refresh **Pick up here** and the starter prompt with the last completed work, any unresolved issues and the next agreed step. Record implementation evidence in [progress](docs/PROGRESS.md). Share the branch, commit or review link, checks and any verified preview. Distinguish a GitHub push from a tested deployment.

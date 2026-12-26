@@ -1,9 +1,9 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { VOICE_UPLOAD_LIMIT, voiceStyles, voiceTime, type VoiceAsset, type VoiceDesign } from '@/lib/book-voice';
 import { prepareVoice } from '@/lib/voice-capture';
 import type { BookElement, MemoryBookDocument } from '@/lib/memory-books';
-import { VoiceCard, VoicePlayer } from './voice-memory';
+import { VoiceCard, VoicePlayback, VoicePlayer } from './voice-memory';
 import s from './voice-memory.module.css';
 
 type Recording = { recorder: MediaRecorder; stream: MediaStream; clock?: number; limit?: number };
@@ -17,6 +17,7 @@ function stopTracks(recording?: Recording) {
 }
 
 export function useVoiceCapture(onRecording: (asset: VoiceAsset) => void) {
+  const player = useContext(VoicePlayback);
   const capture = useRef<Recording>(undefined);
   const job = useRef(0);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -44,6 +45,7 @@ export function useVoiceCapture(onRecording: (asset: VoiceAsset) => void) {
     }
   }
   async function start() {
+    if (player?.id) player.stop(player.id);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('Microphone recording is unavailable here. You can upload an audio file.');
       return;
@@ -131,9 +133,12 @@ export function VoiceInspector({ element, book, onChange, onRecording, cloud }: 
   return <div className={s.voiceEditor}>
     <label>Voice title<input value={voice.title} maxLength={120} disabled={element.locked}
       onChange={event => patch({ title: event.target.value }, 'title')}/></label>
+    {voice.style === 'folded' && <label>Dedication<input value={voice.dedication ?? ''} maxLength={80}
+      disabled={element.locked} placeholder={voice.title || 'For you ♡'}
+      onChange={event => patch({ dedication: event.target.value }, 'dedication')}/></label>}
     <label>Card style<select value={voice.style} disabled={element.locked} onChange={event => patch({ style: event.target.value as VoiceDesign['style'] })}>
       {voiceStyles.map(style => <option key={style} value={style}>
-        {{ handwritten: 'Handwritten note', cassette: 'Mini cassette', waveform: 'Waveform', button: 'Simple play button' }[style]}
+        {{ folded: 'Folded voice letter', handwritten: 'Handwritten note', cassette: 'Mini cassette', waveform: 'Waveform', button: 'Simple play button' }[style]}
       </option>)}
     </select></label>
     <div>
@@ -156,8 +161,8 @@ export function VoiceInspector({ element, book, onChange, onRecording, cloud }: 
     }[phase]}</p>
     {error && <p role="alert">{error}</p>}
     {asset && <details onToggle={event => setPreviewOpen(event.currentTarget.open)}>
-      <summary>Listen to the recording</summary>
-      {phase === 'idle' && previewOpen && <div className={s.voicePreview}>
+      <summary>{voice.style === 'folded' ? 'Recording options' : 'Listen to the recording'}</summary>
+      {voice.style !== 'folded' && phase === 'idle' && previewOpen && <div className={s.voicePreview}>
         <VoicePlayer scope={voice.assetId!}><VoiceCard element={element} book={book} pageId="preview" interactive linear/></VoicePlayer>
       </div>}
       <button type="button" disabled={phase !== 'idle' || element.locked} onClick={() => {

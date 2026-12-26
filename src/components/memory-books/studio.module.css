@@ -391,3 +391,8 @@
   .studio[data-workbench=true] .selectionBar .palette button {min-height:40px}
   .studio[data-workbench=true] .selectionBar[data-context]:has(.primaryTools button[aria-pressed=true]) button {padding-inline:4px}
 }
+
+/* The facing page still selects the sheet outside the listening controls. */
+.studio .partner:has([data-sound]) > .activate {z-index:0}
+.studio .partner:has([data-sound]) > :first-child {z-index:1;pointer-events:none}
+.studio .partner [data-sound] button {pointer-events:auto}

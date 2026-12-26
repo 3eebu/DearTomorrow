@@ -439,3 +439,53 @@ test('shared renderer includes every creative object and escapes writing rather 
   const b=make();b.pages[0].elements.push({...model.newElement('shape'),shape:'heart'}, {...model.newElement('sticker'),sticker:'daisy'}, {...model.newElement('drawing'),strokes:[{id:'s',tool:'pen',color:'#643e4a',width:.5,opacity:1,points:[[2,3,.5],[4,5,.5]]}]});b.pages[0].elements[0].text='<script>alert(1)</script>';
   const html=renderToStaticMarkup(React.createElement(PageContent,{book:b,page:b.pages[0]}));assert.ok(html.includes('Personal drawing'));assert.ok(html.includes('daisy'));assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>'));
 });
+
+test('folded letter reads the actual PCM envelope, including silence and negative samples', () => {
+  const samples = new Float32Array(3100);
+  samples.fill(-.5,100,200);
+  samples.fill(1,200,300);
+  const take = voice.voiceWav(samples,'A message');
+  const levels = voice.voiceEnvelope(take);
+  near(levels[0],0);
+  assert.ok(levels[1] > .49 && levels[1] < .51);
+  near(levels[2],1);
+  assert.equal(voice.voiceEnvelope(take), levels);
+  assert.ok(voice.voiceEnvelope(voice.voiceWav(new Float32Array(3100),'Quiet')).every(v=>v===0));
+});
+
+test('illustrated sounds retain physical proportions, photos and dedication through backup', () => {
+  for(const [w,h] of [[250,200],[180,240],[320,100]]) {
+    const b=model.createBook('Hills',w,h,'#772233','linen',true);
+    const take=voice.voiceWav(new Float32Array(320),'Hello');
+    let {next,id}=doc.placeSound(b,b.pages[0].id,{kind:'song',title:'A song',data:take.data});
+    next=doc.insertPhoto(next,b.pages[0].id,'data:image/png;base64,AAAA','Label',id);
+    next=doc.placeSound(next,b.pages[1].id,{kind:'voice',title:'A note',asset:take}).next;
+    next.pages[1].elements[0].voice.dedication='For you';
+    const restored=model.validateBook(JSON.parse(JSON.stringify(next)));
+    const [record,letter]=restored.pages.map(p=>p.elements[0]);
+    assert.equal(restored.assets[record.assetId].name,'Label');
+    assert.equal(record.wood,'walnut');
+    assert.equal(letter.voice.style,'folded');
+    assert.equal(letter.voice.dedication,'For you');
+    near(record.height*h/(record.width*w),1.09);
+    near(letter.height*h/(letter.width*w),.45);
+    record.wood='unknown';
+    assert.throws(()=>model.validateBook(restored));
+    delete record.wood;
+    letter.voice.style='handwritten';
+    model.validateBook(restored);
+    letter.voice.dedication='x'.repeat(81);
+    assert.throws(()=>model.validateBook(restored));
+  }
+});
+
+test('a new turntable uses open paper around an existing clip', () => {
+  const b=model.createBook('Hills',250,200,'#772233','linen',true);
+  const sound={kind:'song',title:'Listen',data:voice.voiceWav(new Float32Array(320),'Sample').data};
+  const first=doc.placeSound(b,b.pages[0].id,sound).next;
+  const ticket=first.pages[0].elements[0];
+  Object.assign(ticket,{wood:undefined,x:20,y:35,width:60,height:18.75});
+  const second=doc.placeSound(first,b.pages[0].id,sound).next;
+  const record=second.pages[0].elements[1];
+  assert.ok(record.y>ticket.y+ticket.height);
+});

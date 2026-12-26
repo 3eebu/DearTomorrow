@@ -66,6 +66,27 @@ export function setVoiceAsset(book: MemoryBookDocument, pageId: string, elementI
 
 export type Sound = { title: string } & ({ kind: 'song'; data: string } | { kind: 'voice'; asset: VoiceAsset });
 
+// Convert a physical aspect ratio into percentages of this particular page.
+export function soundSize(book: MemoryBookDocument, vinyl: boolean) {
+  const ratio = book.widthMm / book.heightMm * (vinyl ? 1.09 : .45);
+  const width = Math.min(vinyl ? 56 : 58, 78 / ratio);
+  const height = width * ratio;
+  return { width, height, x: (100 - width) / 2, y: (100 - height) / 2, aspectLocked: true };
+}
+
+// A full-size record can cover an existing film ticket. Try progressively
+// smaller footprints on occupied pages, keeping the original layers untouched.
+function placePlayer(card: BookElement, existing: BookElement[]) {
+  const visible = existing.filter(e => !e.hidden && e.kind !== 'drawing');
+  for (const scale of [1, .9, .8, .7, .6, .5]) {
+    const width = card.width * scale, height = card.height * scale;
+    const candidate = placeNewObject({...card, width, height, x:50-width/2, y:50-height/2}, visible);
+    if (visible.every(e => candidate.x >= e.x + e.width + 1 || candidate.x + width + 1 <= e.x ||
+        candidate.y >= e.y + e.height + 1 || candidate.y + height + 1 <= e.y)) return candidate;
+  }
+  return placeNewObject(card, visible);
+}
+
 export function placeSound(book: MemoryBookDocument, pageId: string, sound: Sound, replaceId?: string) {
   if (sound.kind === 'song' && !sound.data.startsWith('data:audio/')) throw Error('Choose an audio file.');
   const page = book.pages.find(p => p.id === pageId);
@@ -80,17 +101,16 @@ export function placeSound(book: MemoryBookDocument, pageId: string, sound: Soun
     })};
   }
   if (sound.kind === 'voice') {
-    const card = placeNewObject(voiceElement(), page.elements);
-    card.voice = {...card.voice!, title: sound.title};
+    const card = placePlayer({ ...voiceElement(), ...soundSize(book, false), color: '#493527', borderColor: '#782437' }, page.elements);
+    card.voice = {...card.voice!, style: 'folded', title: sound.title};
     const next = setVoiceAsset(place(card), pageId, card.id, sound.asset);
     validateBook(next);
     return { next, id: card.id };
   }
   const clipId = Object.keys(book.clips ?? {}).find(id => book.clips?.[id] === sound.data) ?? uid();
-  const card = old ? {...old, text: sound.title, clipId} : placeNewObject({
-    ...newElement('clip'), clipId, name: 'Song', text: sound.title, x: 20, y: 35,
-    width: 60, height: Math.min(42, 15 * book.widthMm / book.heightMm),
-    background: '#e4e6cf', color: '#34412e', font: 'serif',
+  const card = old ? {...old, text: sound.title, clipId} : placePlayer({
+    ...newElement('clip'), clipId, name: 'Song', text: sound.title, wood: 'walnut',
+    ...soundSize(book, true), color: '#493527', borderColor: '#782437',
   }, page.elements);
   const next = pruneVoiceAssets({...place(card), clips: {...book.clips, [clipId]: sound.data}});
   validateBook(next);

@@ -76,9 +76,12 @@ async function run(browser) {
   await preview('webm');
   await click('Save replacement');
   assert.equal(await count(),before+1);
-  const song = page.locator('aside audio');
+  const song = page.locator('audio[data-book-audio]');
+  await click('Listen on page');
   assert.match(await song.getAttribute('src'),/^data:audio\/webm/);
   await click('Undo');
+  await page.waitForFunction(()=>!document.querySelector('audio[data-book-audio]').hasAttribute('src'));
+  await click('Listen on page');
   assert.match(await song.getAttribute('src'),/^data:audio\/mp4/);
   await click('Redo');
   await click('Media');
@@ -124,8 +127,9 @@ async function run(browser) {
   await click('Play For you');
   await page.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(el=>el.currentTime>0));
   await click('Play The Long Way Home');
-  await page.waitForFunction(()=>document.querySelector('dialog audio')?.currentTime>0);
-  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('[data-sound="vinyl"][data-running="true"]') &&
+    document.querySelector('audio[data-book-audio]')?.currentTime>0);
+  await click('Close listening controls');
   await dialog.waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
   console.log('Passed silent video, MP4/WebM extraction, replacement, history, mobile mic, cancellation, retake, reload and playback.');

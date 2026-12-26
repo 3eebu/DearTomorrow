@@ -6,6 +6,7 @@ import { LIMITS, type MemoryBookDocument } from '@/lib/memory-books';
 import { BookSurface } from './cover-renderer';
 import { openAtSpine,type ClosedBook } from './desk-opening';
 import { Flyleaf } from './flyleaf';
+import { VoicePlayer } from './voice-memory';
 import { MemoryPage } from './memory-page';
 import { bindPage, TurningPage } from './turning-page';
 import setup from './create-book.module.css';
@@ -138,7 +139,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
     window.scrollTo({top:0,behavior:'instant'});
     fn();
   }
-  return <section ref={desk} data-book-desk tabIndex={-1} className={setup.creator+' '+s.desk} data-simple={simple}
+  return <VoicePlayer scope={turn ? 'turning' : range}><section ref={desk} data-book-desk tabIndex={-1} className={setup.creator+' '+s.desk} data-simple={simple}
     data-preparing={preparing} inert={preparing} aria-hidden={preparing||undefined}
     style={{'--ratio':book.widthMm/book.heightMm} as CSSProperties}
     data-quiet={quiet} aria-label={'Writing in '+book.title} data-opening={opening}
@@ -186,5 +187,5 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
       <button className={s.add} disabled={!!turn} onClick={add} aria-label="Add page">＋ Add page</button>
       <button className={s.read} onClick={()=>navigate(read)}>Read my book →</button>
     </div>
-  </section>;
+  </section></VoicePlayer>;
 }

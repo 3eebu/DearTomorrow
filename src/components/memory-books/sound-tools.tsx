@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StationeryDialog } from '@/components/stationery-dialog';
 import { readClip, songTypes } from '@/lib/book-clips';
 import { voiceTime, type VoiceAsset } from '@/lib/book-voice';
 import { prepareVoice } from '@/lib/voice-capture';
 import type { Sound } from '@/lib/studio-document';
+import { VoicePlayback } from './voice-memory';
 import { useVoiceCapture } from './voice-inspector';
 import s from './sound-tools.module.css';
 
@@ -58,6 +59,7 @@ export function SoundTools({ cloud, onAdd, replacing }: {
   const [voice, setVoice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const player = useContext(VoicePlayback);
   const mic = useVoiceCapture(recording => setDraft({ data: recording.data, recording }));
   useEffect(() => () => job.current?.abort(), []);
 
@@ -81,6 +83,7 @@ export function SoundTools({ cloud, onAdd, replacing }: {
   }
 
   async function choose(file: File, video: boolean) {
+    if (player?.id) player.stop(player.id);
     job.current?.abort();
     const controller = new AbortController();
     job.current = controller;

@@ -298,6 +298,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     onPointerEnter={e => peek(direction, e)} onPointerLeave={unpeek} onPointerDown={e => start(direction, e)} onPointerMove={move}
     onPointerUp={() => release()} onPointerCancel={() => release(true)} onLostPointerCapture={() => { if (drag.current) release(true); }}
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(direction); } if (e.key === 'Escape') commands.current.cancel(); }}><span aria-hidden="true">{direction === 1 ? '›' : '‹'}</span></button>;
+  const soundControls = useRef<HTMLDivElement>(null);
   const voiceScope = linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}:${single}` : 'closed-or-turning';
   function closeMenu(){
     if(!menu.current)return;
@@ -346,7 +347,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
       onJump={id=>{jumpToPage(id);closeMenu();}}/>}
     <ReaderEnvironment {...atmosphere} desk={atDesk}/>
   </>;
-  return <VoicePlayer scope={voiceScope}><ReadingInteractions.Provider value={{
+  return <VoicePlayer scope={voiceScope} controls={linear ? undefined : soundControls}><ReadingInteractions.Provider value={{
     states: interactions,
     update: (id, state) => setInteractions(previous => {
       const updated = new Map(previous);
@@ -372,7 +373,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     </header>
     {environmentScene!=='study' && <ReadingAtmosphere scene={environmentScene} paused={atmosphere.paused}/>}
     {!inline && <>{places}{back}</>}
-    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,height:90}}><ElementContent element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
+    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{!e.clipId && e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,height:e.wood ? 'auto' : 90,aspectRatio:e.wood?'1/1.09':undefined}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice?.style === 'folded' && <div style={{maxWidth:360,aspectRatio:'1/.45'}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{e.voice && e.voice.style !== 'folded' && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
       <Area className={`${s.readStage} ${single ? s.singleStage : ''}`} aria-label="Adventure Book reading area">
         {environmentScene==='study' && desk}
         <div className={s.groundShadow} aria-hidden="true"/>
@@ -407,7 +408,10 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
           {opened && !opening && <>{edge(-1)}{edge(1)}</>}
         </div>
       </Area>
+      <div className={s.listenRow}>
       {gift.wrapped ? <GiftActions releasing={gift.releasing} unwrap={gift.unwrap} skip={gift.skip}/> : <div data-book-tools className={s.readControls}>{opened ? <><button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button><span aria-live="polite">{label}</span><button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button></> : <p>A story made to be opened. Tap the cover.</p>}</div>}
+      <div ref={soundControls} className={s.soundSlot}/>
+      </div>
       {opened && !inline && <footer className={s.readerFoot}><button onClick={() => openCover(false)}>Close book</button>{chapters}<small>Drag a page edge · Arrow keys to turn · Escape to let go</small></footer>}
     </>}
   </div></ReadingInteractions.Provider></VoicePlayer>;

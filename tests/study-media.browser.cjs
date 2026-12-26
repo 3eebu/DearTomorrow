@@ -45,7 +45,7 @@ async function run(browser) {
   for(let i=0;i<8000;i++)wav.writeInt16LE(500*Math.sin(i*.2),44+i*2);
   await page.getByLabel('Song file',{exact:true}).setInputFiles({name:'Music.wav',mimeType:'audio/wav',buffer:wav});
   await click('Add to page');
-  await page.waitForFunction(()=>document.querySelector('aside audio'));
+  await page.locator('[data-sound=vinyl]').waitFor();
   await title.fill('Our music');
   await snap('card');
   await click('Back to writing');
@@ -65,12 +65,13 @@ async function run(browser) {
   await page.setViewportSize({width:1440,height:900});
   await click('Preview');
   await snap('read-media');
-  for(const [name,tag] of [['Our music','audio'],['Waves','video']]){
-    await click('Play '+name);
-    await page.waitForFunction(tag=>document.querySelector('dialog '+tag)?.currentTime>0,tag);
-    await page.keyboard.press('Escape');
-    await page.locator('dialog').waitFor({state:'hidden'});
-  }
+  await click('Play Our music');
+  await page.waitForFunction(()=>document.querySelector('audio[data-book-audio]')?.currentTime>0);
+  await click('Close listening controls');
+  await click('Play Waves');
+  await page.waitForFunction(()=>document.querySelector('dialog video')?.currentTime>0);
+  await page.keyboard.press('Escape');
+  await page.locator('dialog').waitFor({state:'hidden'});
   await click('← Back to Studio');
   await click('Back to writing');
   assert.deepEqual(errors,[]);

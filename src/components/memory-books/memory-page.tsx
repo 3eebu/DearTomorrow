@@ -78,7 +78,7 @@ export function MemoryPage({book,page,number,strip,update,busy,tools,error}:Prop
     page.elements.some(e=>e===photo ? !e.id.startsWith('mount-') || !matches(e,shape.photo)
       : e!==writing || !e.id.startsWith('line-') || !matches(e,shape.writing));
   if(custom)return <>
-    <div inert className={s.custom}><PageContent page={page} book={book} strip={strip}/></div>
+    <div className={s.custom}><PageContent page={page} book={book} strip={strip} editing/></div>
     <button className={s.customEdit} onClick={tools}>Edit in Studio</button>
   </>;
 

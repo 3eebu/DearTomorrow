@@ -26,6 +26,7 @@ export type BookElement = {
   sticker?: typeof stickers[number]; strokes?: DrawingStroke[];
   surprise?: Surprise;
   clipId?: string;
+  wood?: 'walnut' | 'oak' | 'rosewood' | 'ebony';
   voice?: VoiceDesign;
 };
 export type BookPage = { id: string; chapterId: string; paper: string; texture: 'plain' | 'grain' | 'lines' | 'dots' | 'graph' | 'handmade' | 'vintage' | 'pattern'; elements: BookElement[]; textureStrength?: number; gradient?: string; backgroundAssetId?: string; backgroundX?: number; backgroundY?: number };
@@ -167,6 +168,8 @@ export function validateBook(input: unknown): MemoryBookDocument {
         if (!compatible) return fail();
       } else if (e.kind === 'surprise') return fail();
       if (e.kind === 'clip' ? !str(e.clipId,100) || !Object.hasOwn(b.clips ?? {}, e.clipId!) : e.clipId !== undefined) return fail();
+      if (e.wood !== undefined && (!e.clipId || !b.clips?.[e.clipId]?.startsWith('data:audio/') ||
+        !['walnut', 'oak', 'rosewood', 'ebony'].includes(e.wood))) return fail();
       if (e.kind === 'voice' ? version !== 2 || !validVoiceDesign(e.voice, id => Object.hasOwn(b.voiceAssets ?? {}, id)) : e.voice !== undefined) return fail();
       elementIds.add(e.id);
     }

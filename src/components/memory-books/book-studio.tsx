@@ -4,12 +4,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react';
 import { StationeryDialog } from '@/components/stationery-dialog';
 import { movieTypes, readClip } from '@/lib/book-clips';
+import { VoicePlayer } from './voice-memory';
 import { SoundTools } from './sound-tools';
 import { nextDeskPage } from '@/lib/bookmaking';
 import { fonts, blankPage, LIMITS, newElement, uid, classicStickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
 import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit, pullTape } from '@/lib/studio-geometry';
-import { copyObjects, insertPhoto, moveObjects, placeNewObject, placeSound, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
+import { copyObjects, insertPhoto, moveObjects, placeNewObject, placeSound, soundSize, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
 import { surpriseKinds, surpriseNames, type SurpriseKind } from '@/lib/book-surprises';
 import { StudioHistory } from '@/lib/studio-history';
 import { clonePage, editText, templateNames, templatePage, textStyles } from '@/lib/studio-content';
@@ -470,7 +471,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   </>;
   const partner = !single && <div className={s.partner} data-leaf={facing?.id} data-side={left?'right':'left'}>
     {facing ? <>
-      <PageContent book={book} page={facing}/>
+      <PageContent book={book} page={facing} editing/>
       <button className={s.activate} aria-label={'Edit page '+(facingIndex+1)} onClick={()=>go(facing.id)}/>
       <span className={s.folio}>{facingIndex+1}</span>
     </> : facingIndex<0 ? book.cover.design?.surfaces.insideFront ?
@@ -478,7 +479,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       <Flyleaf book={book} write={dedication=>commit({...book,dedication},'dedication')}/> :
       <button className={s.newLeaf} onClick={()=>addPage()}>＋ Add a page</button>}
   </div>;
-  return <div className={s.studio} data-workbench={!surfaceMode} data-room={inRoom} data-single={single} style={{'--binding':book.cover.color,'--mark':book.cover.design?.ribbon??book.cover.color} as CSSProperties} data-history={historyTick} data-studio-ready-ms={readyMs}>
+  return <VoicePlayer scope={page.id}><div className={s.studio} data-workbench={!surfaceMode} data-room={inRoom} data-single={single} style={{'--binding':book.cover.color,'--mark':book.cover.design?.ribbon??book.cover.color} as CSSProperties} data-history={historyTick} data-studio-ready-ms={readyMs}>
     <header className={s.topbar}>
       {!surfaceMode && <span className={s.brand}>Dear <em>Tomorrow.</em></span>}
       <button aria-label={surfaceMode ? "Back to Cover Studio" : deskMode ? "Back to writing" : "Back to library"} onClick={onDone}>← <span className={s.desktopLabel}>{surfaceMode ? "Cover Studio" : deskMode ? "Writing desk" : "Library"}</span></button><div className={s.title}><input aria-label="Book title" readOnly={surfaceMode} maxLength={120} value={book.title} onChange={ev => commit({ ...book, title: ev.target.value }, 'book-title')}/><small role="status">{preparingClip?'Checking playback…':status}{uploading ? ' · Preparing photos…' : ''}</small></div><div className={s.undo}><button disabled={!history.current.past.length} aria-label="Undo" onClick={() => restore(false)}>↶</button><button disabled={!history.current.future.length} aria-label="Redo" onClick={() => restore(true)}>↷</button></div>{!surfaceMode && <details ref={options} className={s.bookShortcuts}
@@ -527,7 +528,8 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           <p className={s.help}>Up to 6 MB each · 30 MB per book including encoded files. {cloud?'Saved with your book in My Space.':'Stored in this browser. Export a backup to keep a copy.'}</p>
         </>}
         {tool === 'surprises' && <button className={s.template} onClick={() => {
-          addElement('voice', voiceElement());
+          const card = voiceElement();
+          addElement('voice', {...card, ...soundSize(book, false), voice: {...card.voice!, style:'folded'}});
           setCollection(false);
           setProperties(true);
         }}>＋ Voice memory</button>}
@@ -594,7 +596,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
             <div ref={canvas} data-leaf={page.id} data-current-page={pageIndex+1} data-side={left?'left':'right'} className={`${s.page} ${grid?s.grid:''}`} style={{aspectRatio:book.widthMm/book.heightMm,backgroundColor:page.paper,overflow:bleed?'visible':'hidden'}} onPointerDown={event=>{if(tool!=='draw'){setSelectedIds([]);writeHere(event);}}}>
               <PaperBackground page={page} book={book}/>{safe&&<div className={s.safe} aria-hidden="true"/>}{gutter&&<div className={s.gutter} aria-hidden="true"/>}
               {page.elements.filter(v=>!v.hidden).map(v=><div key={v.id} data-object={v.id} data-material={material(v)} className={`${shared.object} ${s.object} ${motion.movable} ${selectedIds.includes(v.id)?s.selected:''} ${v.locked?s.locked:''}`} style={elementStyle(v)} tabIndex={tool==='draw'?-1:0} role="group" aria-label={`${v.name||v.kind}: ${v.text.slice(0,50)}`} onFocus={ev=>{if(ev.target===ev.currentTarget&&!selectedIds.includes(v.id))select(v);}} onKeyDown={ev=>{if(ev.target===ev.currentTarget && ev.key==='Enter'){if(v.kind==='text'&&!v.locked)setInline(v.id);else if(!surfaceMode)inspect();}}} onPointerDown={ev=>start(ev,v,'move')} onPointerMove={move} onPointerUp={ev=>{if(gesture.current?.mode==='pull')move(ev);finish();}} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>{if(gesture.current)finish(true);}} onDoubleClick={ev=>{if(v.kind==='text'&&!v.locked){ev.stopPropagation();setSelectedIds([v.id]);setInline(v.id);}}}>
-                {inline===v.id?<textarea className={s.inlineText} aria-label="Edit writing on page" autoFocus defaultValue={v.text} maxLength={20000} onPointerDown={ev=>ev.stopPropagation()} onBlur={ev=>{const text=ev.target.value;if(!text && !v.text && !surfaceMode)changePage({...page,elements:page.elements.filter(n=>n.id!==v.id)});else if(text!==v.text)changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,text,runs:editText(n.text,text,n.runs)}:n)});setInline(null);}} onKeyDown={ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.currentTarget.value=v.text;ev.currentTarget.blur();}}}/>:<ElementContent element={v} book={book}/>}
+                {inline===v.id?<textarea className={s.inlineText} aria-label="Edit writing on page" autoFocus defaultValue={v.text} maxLength={20000} onPointerDown={ev=>ev.stopPropagation()} onBlur={ev=>{const text=ev.target.value;if(!text && !v.text && !surfaceMode)changePage({...page,elements:page.elements.filter(n=>n.id!==v.id)});else if(text!==v.text)changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,text,runs:editText(n.text,text,n.runs)}:n)});setInline(null);}} onKeyDown={ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.currentTarget.value=v.text;ev.currentTarget.blur();}}}/>:<ElementContent element={v} book={book} pageId={page.id} editing={tool!=='draw' && tool!=='pan'}/>}
                 {selectedIds.length===1&&selectedIds[0]===v.id&&!v.locked&&!inline&&tool!=='draw'&&<>
                   <button className={s.rotate} aria-label="Rotate selected object" onPointerDown={ev=>start(ev,v,'rotate')}>↻</button>
                   {handles.map(handle=>handle==='e' && material(v)==='washi' && !v.aspectLocked ?
@@ -639,7 +641,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       if(files.length){setStationerySet('My artwork');void upload(files,null,page.id,true);}
     }}/>
     <input ref={photoInput} hidden type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={ev=>{const files=[...(ev.target.files||[])];ev.target.value='';if(files.length)void upload(files);}}/>
-  </div>;
+  </div></VoicePlayer>;
 }
 function PageThumbnail({book,page,current,index,onClick}:{book:MemoryBookDocument;page:BookPage;current:boolean;index:number;onClick:()=>void}) {
   const ref=useRef<HTMLButtonElement>(null),[visible,setVisible]=useState(current||index<5);

@@ -2,14 +2,24 @@
 import { fonts, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
 import { isStationery } from '@/lib/stationery';
 import { editText, formatRange } from '@/lib/studio-content';
-import { useRef } from 'react';
+import { VoicePlayback } from './voice-memory';
+import { interactionKey } from '@/lib/book-surprises';
+import { useContext, useRef } from 'react';
 import type { SurpriseKind } from '@/lib/book-surprises';
 import { SurpriseInspector } from './surprise-inspector';
 import { VoiceInspector } from './voice-inspector';
 import { SoundTools } from './sound-tools';
-import { placeSound } from '@/lib/studio-document';
+import { placeSound, soundSize } from '@/lib/studio-document';
 import type { VoiceAsset } from '@/lib/book-voice';
 import s from './studio.module.css';
+
+function ListenOnPage({ id, data }: { id: string; data: string }) {
+  const audio = useContext(VoicePlayback);
+  if (!audio) return null;
+  return <button type="button" onClick={() => audio.toggle(id, { data })}>
+    {audio.id === id && audio.playing ? 'Pause on page' : 'Listen on page'}
+  </button>;
+}
 
 export function StudioInspector({ book, page, selected: e, patch, changePage, commit, upload, continueText, allowSurprises, uploadHidden, onVoice, cloud }: {
   book: MemoryBookDocument; page: BookPage; selected?: BookElement; patch: (p: Partial<BookElement>, key?: string) => void;
@@ -19,7 +29,9 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
   const selection = useRef({ start: 0, end: 0 });
   const field = (label: string, key: keyof BookElement, min: number, max: number, fallback: number, step = .1) => e && <label>{label}<input type="number" min={min} max={max} step={step} value={Number(Number(e[key] ?? fallback).toFixed(2))} disabled={e.locked} onChange={ev => { const n = ev.target.valueAsNumber; if (Number.isFinite(n)) patch({ [key]: Math.max(min, Math.min(max, n)) }, `${e.id}:${key}`); }}/></label>;
   const check = (label: string, key: keyof BookElement) => e && <label className={s.check}><input type="checkbox" checked={!!e[key]} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.checked })}/>{label}</label>;
-  const colour = (label: string, key: 'color' | 'background' | 'borderColor') => e && <label>{label}<input type="color" value={e[key] || '#493b34'} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.value }, `${e.id}:${key}`)}/></label>;
+  const colour = (label: string, key: 'color' | 'background' | 'borderColor', fallback = '#493b34') => e && <label>{label}<input type="color" value={e[key] || fallback} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.value }, `${e.id}:${key}`)}/></label>;
+  const folded = e?.voice?.style === 'folded';
+  const sound = e?.clipId ? book.clips?.[e.clipId] : e?.voice?.assetId ? book.voiceAssets?.[e.voice.assetId]?.data : undefined;
   function format(key: 'bold' | 'italic' | 'underline') {
     if (!e) return;
     const { start, end } = selection.current;
@@ -46,15 +58,45 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
       {allowSurprises && <SurpriseInspector element={e} book={book} patch={patch} upload={uploadHidden}/>}
       {e.clipId && <>
         <label>Playback title<input maxLength={100} value={e.text} disabled={e.locked} onChange={ev=>patch({text:ev.target.value},'clip-title')}/></label>
-        <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>
+        {sound?.startsWith('data:audio/') && <label>Player style<select disabled={e.locked} value={e.wood ? 'vinyl' : 'ticket'}
+          onChange={event => {
+            const vinyl = event.target.value === 'vinyl';
+            const size = vinyl ? soundSize(book, true) : {width:60,height:Math.min(42,15*book.widthMm/book.heightMm)};
+            patch({width:size.width,height:size.height,aspectLocked:vinyl,wood:vinyl?'walnut':undefined,
+              x:Math.max(0,Math.min(100-size.width,e.x+(e.width-size.width)/2)),
+              y:Math.max(0,Math.min(100-size.height,e.y+(e.height-size.height)/2)),font:vinyl?'hand':'serif'});
+          }}>
+          <option value="vinyl">Vinyl record</option><option value="ticket">Classic ticket</option>
+        </select></label>}
+        {e.wood ? <>
+          <label>Wood finish<select disabled={e.locked} value={e.wood} onChange={ev=>patch({wood:ev.target.value as BookElement['wood']})}>
+            <option value="walnut">Walnut</option><option value="oak">Honey oak</option>
+            <option value="rosewood">Rosewood</option><option value="ebony">Ebony</option>
+          </select></label>
+          <label>Centre label<select disabled={e.locked} value={e.assetId || ''} onChange={ev=>patch({assetId:ev.target.value || undefined})}>
+            <option value="">Mountain print</option>
+            {Object.entries(book.assets).map(([id,photo])=><option key={id} value={id}>{photo.name}</option>)}
+          </select></label>
+          <button disabled={e.locked} onClick={upload}>Choose label photograph</button>
+          {e.assetId && <div className={s.fields}>{field('Pan across','cropX',0,100,50,1)}{field('Pan down','cropY',0,100,50,1)}</div>}
+        </> : <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}
         {book.clips?.[e.clipId]?.startsWith('data:video/') ?
           <video key={e.clipId} style={{width:'100%'}} src={book.clips[e.clipId]} playsInline controls preload="metadata"/> :
-          <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
+          !e.wood && <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
         {!e.locked && book.clips?.[e.clipId]?.startsWith('data:audio/') &&
           <SoundTools key={e.id} cloud={cloud} replacing={{title:e.text}}
             onAdd={sound => commit(placeSound(book, page.id, sound, e.id).next)}/>}
       </>}
-      {e.voice && <><div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>
+      {(folded || e.wood) && <>
+        <label>Handwriting<select disabled={e.locked} value={e.font !== 'hand' ? 'book' : e.bold ? 'bold' : e.italic ? 'slant' : 'hand'}
+          onChange={ev=>patch({font:ev.target.value==='book'?'serif':'hand',bold:ev.target.value==='bold',italic:ev.target.value==='slant'})}>
+          <option value="hand">Soft pencil</option><option value="bold">Bold pen</option>
+          <option value="slant">Slanted script</option><option value="book">Book serif</option>
+        </select></label>
+        <div className={s.fields}>{colour('Ink','color')}{colour(folded?'Waveform':'Label ring & play','borderColor','#782437')}</div>
+        {sound && <ListenOnPage id={interactionKey(page.id,e.id)} data={sound}/>}
+      </>}
+      {e.voice && <>{!folded && <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}
         <VoiceInspector cloud={cloud} key={e.id} element={e} book={book} onChange={patch} onRecording={onVoice}/></>}
       {(e.kind === 'photo' || e.kind === 'polaroid') && <><label>Use a saved photograph<select disabled={e.locked} value={e.assetId || ''} onChange={ev => patch({ assetId: ev.target.value || undefined })}><option value="">Choose from this book…</option>{Object.entries(book.assets).map(([id, asset]) => <option key={id} value={id}>{asset.name}</option>)}</select></label><button disabled={e.locked} onClick={upload}>{e.assetId ? 'Replace photograph' : 'Choose photograph'} ↗</button></>}
       {['text', 'note', 'polaroid'].includes(e.kind) && !(e.kind === 'note' && e.surprise) && <details open={e.kind === 'text' || e.kind === 'note'}><summary>Writing & caption</summary><label>{e.kind === 'text' || e.kind === 'note' ? 'Your words' : 'Caption / image description'}<textarea rows={5} maxLength={20000} value={e.text} disabled={e.locked} onSelect={ev => { selection.current = { start: ev.currentTarget.selectionStart, end: ev.currentTarget.selectionEnd }; }} onChange={ev => patch({ text: ev.target.value, runs: editText(e.text, ev.target.value, e.runs) }, `${e.id}:text`)}/></label>

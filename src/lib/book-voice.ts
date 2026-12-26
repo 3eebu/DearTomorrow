@@ -1,4 +1,4 @@
-export const voiceStyles = ['handwritten', 'cassette', 'waveform', 'button'] as const;
+export const voiceStyles = ['folded', 'handwritten', 'cassette', 'waveform', 'button'] as const;
 export const VOICE_RATE = 16000;
 export const VOICE_SECONDS = 60;
 export const VOICE_UPLOAD_LIMIT = 12 * 1024 * 1024;
@@ -9,7 +9,7 @@ const maxBytes = 44 + VOICE_RATE * VOICE_SECONDS * 2;
 
 export type VoiceDesign = {
   version: 1; style: typeof voiceStyles[number]; assetId?: string;
-  title: string; transcript: string;
+  title: string; transcript: string; dedication?: string;
 };
 export type VoiceAsset = { version: 1; name: string; data: string; durationMs: number };
 
@@ -18,9 +18,9 @@ const plain = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown, limit: number): value is string => typeof value === 'string' && value.length <= limit;
 
 export function validVoiceDesign(value: unknown, hasAsset: (id: string) => boolean): value is VoiceDesign {
-  return plain(value) && Object.keys(value).every(key => ['version', 'style', 'assetId', 'title', 'transcript'].includes(key)) &&
+  return plain(value) && Object.keys(value).every(key => ['version', 'style', 'assetId', 'title', 'transcript', 'dedication'].includes(key)) &&
     value.version === 1 && (voiceStyles as readonly unknown[]).includes(value.style) &&
-    text(value.title, 120) && text(value.transcript, 12000) &&
+    (value.dedication === undefined || text(value.dedication, 80)) && text(value.title, 120) && text(value.transcript, 12000) &&
     (value.assetId === undefined || text(value.assetId, 100) && hasAsset(value.assetId));
 }
 
@@ -65,4 +65,25 @@ export function voiceWav(samples: Float32Array, name: string): VoiceAsset {
 export function voiceTime(seconds: number) {
   const time = Math.max(0, Math.floor(seconds || 0));
   return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
+}
+
+// Voice capture always produces 16-bit mono PCM. Read each take once, even
+// when several copies of the page are painted during a turn.
+const envelopes = new WeakMap<VoiceAsset, number[]>();
+export function voiceEnvelope(asset: VoiceAsset) {
+  const cached = envelopes.get(asset);
+  if (cached) return cached;
+  const bytes = atob(asset.data.slice(prefix.length));
+  const samples = (bytes.length - 44) / 2;
+  const bars = Array<number>(31).fill(0);
+  for (let i = 0; i < samples; i++) {
+    const offset = 44 + i * 2;
+    const signed = (bytes.charCodeAt(offset + 1) << 24 | bytes.charCodeAt(offset) << 16) >> 16;
+    const bucket = Math.floor(i * bars.length / samples);
+    bars[bucket] += signed * signed;
+  }
+  const peak = Math.max(256 ** 2 * samples / bars.length, ...bars);
+  const levels = bars.map(value => Math.sqrt(value / peak));
+  envelopes.set(asset, levels);
+  return levels;
 }

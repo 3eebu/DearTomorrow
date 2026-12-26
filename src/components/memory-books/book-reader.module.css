@@ -225,3 +225,19 @@
 @media(prefers-reduced-motion:reduce) {
   .reader[data-inline=true] .readStage,.reader[data-inline=true] .readStage :is(.leftPage,.stackLeft,.hingedCover,.contact,.castShadow) {animation:none}
 }
+/* Leave the outside margin for turning without stealing taps from sound controls. */
+.reader .physicalBook:has([data-sound]) button.turnEdge {width:3%;min-width:14px}
+.reader[data-inline=true] .soundSlot {position:absolute;top:64px;left:0;right:0;z-index:5}
+.reader[data-inline=true] .soundSlot section p {bottom:auto;top:100%}
+@media(max-height:550px) {
+  .reader[data-inline=true] .soundSlot {top:48px;left:auto;right:8px}
+}
+.listenRow {display:contents}
+.reader[data-inline=false] .soundSlot section:has(p) {flex-wrap:wrap}
+.reader[data-inline=false] .soundSlot section p {position:static;flex:0 0 100%;box-shadow:none;padding:8px 4px}
+@media(min-width:900px) {
+  .reader[data-inline=false] .listenRow:has(.soundSlot:not(:empty)) {
+    display:flex;align-items:flex-start;justify-content:center;gap:16px;padding:10px 0;
+  }
+  .reader[data-inline=false] .listenRow:has(.soundSlot:not(:empty)) .readControls {min-height:80px}
+}

@@ -1,0 +1,39 @@
+<svg viewBox="0 0 340 310" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="knob" cx=".34" cy=".22" r=".76">
+      <stop stop-color="#fff8c7"/><stop offset=".18" stop-color="#ffe39a"/>
+      <stop offset=".4" stop-color="#da9a39"/><stop offset=".78" stop-color="#8c4816"/>
+      <stop offset=".92" stop-color="#efb956"/><stop offset="1" stop-color="#653314"/>
+    </radialGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#814617"/><stop offset=".11" stop-color="#dfa249"/>
+      <stop offset=".24" stop-color="#fff6af"/><stop offset=".38" stop-color="#ffd677"/>
+      <stop offset=".65" stop-color="#c7842b"/><stop offset=".88" stop-color="#9b591c"/>
+      <stop offset="1" stop-color="#f2cc71"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#ffefad"/><stop offset=".28" stop-color="#c9812a"/><stop offset=".75" stop-color="#f1bc61"/><stop offset="1" stop-color="#70340f"/>
+    </linearGradient>
+    <path id="tube" d="M296 34L283 138Q281 158 265 176L227 218"/>
+  </defs>
+  <g fill="none" stroke-linejoin="round">
+    <use href="#tube" stroke="#4c240d" stroke-width="15"/>
+    <use href="#tube" stroke="#e4ad53" stroke-width="12"/>
+    <use href="#tube" stroke="#944b09" stroke-width="9"/>
+    <use href="#tube" stroke="#ffd065" stroke-width="6" x="-1"/>
+    <use href="#tube" stroke="#fff4b2" stroke-width="2.4" x="-2"/>
+  </g>
+  <g stroke="#5f310e" stroke-width="1.6">
+    <circle cx="296" cy="34" r="15" fill="url(#knob)"/>
+    <circle cx="296" cy="34" r="12" fill="url(#knob)" stroke="#ffe699"/>
+    <rect x="279" y="76" width="22" height="9" rx="2" transform="rotate(7 290 80)" fill="url(#brass)"/>
+    <g transform="translate(246 197) rotate(41)">
+      <rect x="-10" y="-8" width="20" height="13" rx="3" fill="url(#brass)"/>
+      <path d="M7 27h23v4H7z" fill="url(#edge)"/>
+      <path d="M-3 43h6v13h-6z" fill="url(#brass)"/>
+      <rect x="-12" y="7" width="24" height="42" rx="4" fill="url(#brass)"/>
+      <rect x="-9" y="9" width="17" height="35" rx="2" stroke="#ffeba1" fill="url(#edge)"/>
+      <circle cy="14" r="1.6" fill="#834a16"/><circle cy="40" r="1.6" fill="#834a16"/>
+    </g>
+  </g>
+</svg>

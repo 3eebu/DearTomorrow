@@ -1,22 +1,26 @@
 'use client';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { voiceTime, type VoiceAsset } from '@/lib/book-voice';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { voiceEnvelope, voiceTime, type VoiceAsset } from '@/lib/book-voice';
 import { interactionKey } from '@/lib/book-surprises';
 import type { BookElement, MemoryBookDocument } from '@/lib/memory-books';
 import s from './voice-memory.module.css';
 
 type Playback = {
-  id?: string; playing: boolean; time: number; error: string;
-  toggle: (id: string, asset: VoiceAsset) => void; seek: (seconds: number) => void;
+  controls?: RefObject<HTMLDivElement | null>;
+  id?: string; duration: number; running: boolean; stop: (id: string) => void; playing: boolean; time: number; error: string;
+  cue: (id: string, data: string) => void;
+  toggle: (id: string, asset: Pick<VoiceAsset, 'data'>) => void; seek: (seconds: number) => void;
 };
-const VoicePlayback = createContext<Playback | null>(null);
+export const VoicePlayback = createContext<Playback | null>(null);
 
-export function VoicePlayer({ scope, children }: { scope: string; children: ReactNode }) {
+export function VoicePlayer({ scope, children, controls }: { scope: string; children: ReactNode; controls?: Playback["controls"] }) {
   const audio = useRef<HTMLAudioElement>(null);
   const active = useRef<{ key: string; data: string }>(undefined);
   const request = useRef(0);
   const [id, setId] = useState<string>();
   const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [running, setRunning] = useState(false);
   const [time, setTime] = useState(0);
   const [error, setError] = useState('');
 
@@ -31,22 +35,45 @@ export function VoicePlayer({ scope, children }: { scope: string; children: Reac
       element?.load();
     };
   }, [scope]);
-  useEffect(() => { setId(undefined); setPlaying(false); setTime(0); setError(''); }, [scope]);
+  const stop = useCallback((key: string) => {
+    if (active.current?.key !== key) return;
+    request.current++;
+    active.current = undefined;
+    audio.current?.pause();
+    audio.current?.removeAttribute('src');
+    audio.current?.load();
+    setId(undefined);
+    setRunning(false);
+    setPlaying(false);
+    setTime(0);
+    setError('');
+  }, []);
+  useEffect(() => { setId(undefined); setRunning(false); setPlaying(false); setTime(0); setError(''); }, [scope]);
 
-  function toggle(key: string, asset: VoiceAsset) {
+  function cue(key: string, data: string) {
+    const element = audio.current;
+    if (!element || (active.current?.key === key && active.current.data === data)) return;
+    request.current++;
+    element.pause();
+    active.current = { key, data };
+    setId(key);
+    setPlaying(false);
+    setRunning(false);
+    setDuration(0);
+    setTime(0);
+    setError('');
+    element.preload = 'metadata';
+    element.src = data;
+  }
+
+  function toggle(key: string, asset: Pick<VoiceAsset, 'data'>) {
     const element = audio.current;
     if (!element) return;
-    if (active.current?.key === key && active.current.data === asset.data && !element.paused) {
+    cue(key, asset.data);
+    if (!element.paused) {
       request.current++;
       element.pause();
       return;
-    }
-    if (active.current?.key !== key || active.current.data !== asset.data) {
-      element.pause();
-      active.current = { key, data: asset.data };
-      setId(key);
-      setTime(0);
-      element.src = asset.data;
     }
     setError('');
     const attempt = ++request.current;
@@ -55,17 +82,20 @@ export function VoicePlayer({ scope, children }: { scope: string; children: Reac
     });
   }
 
-  return <VoicePlayback.Provider value={{ id, playing, time, error, toggle, seek: seconds => {
-    if (audio.current && Number.isFinite(audio.current.duration)) audio.current.currentTime = seconds;
+  return <VoicePlayback.Provider value={{ controls, id, playing, running, duration, time, error, cue, toggle, stop, seek: seconds => {
+    if (audio.current && Number.isFinite(audio.current.duration)) { audio.current.currentTime = seconds; setTime(seconds); }
   } }}>
-    <audio ref={audio} preload="none" hidden
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+    <audio ref={audio} data-book-audio preload="none" hidden
+      onDurationChange={e => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+      onPlaying={() => setRunning(true)} onWaiting={() => setRunning(false)}
+      onSeeking={() => setRunning(false)}
+      onSeeked={e => setRunning(!e.currentTarget.paused && e.currentTarget.readyState >= 3)}
+      onError={() => { setRunning(false); setPlaying(false); if (active.current) setError('Could not play this sound. Try another file.'); }}
+      onPlay={() => setPlaying(true)} onPause={() => { setPlaying(false); setRunning(false); }} onEnded={() => { setPlaying(false); setRunning(false); }}
       onTimeUpdate={event => setTime(event.currentTarget.currentTime)}/>
     {children}
   </VoicePlayback.Provider>;
 }
-
-const markings = [20, 35, 28, 57, 81, 43, 68, 90, 72, 37, 65, 49, 24, 41, 14];
 
 export function VoiceCard({ element, book, pageId, interactive = false, linear = false }: {
   element: BookElement; book: MemoryBookDocument; pageId: string; interactive?: boolean; linear?: boolean;
@@ -83,8 +113,8 @@ export function VoiceCard({ element, book, pageId, interactive = false, linear =
     style={{ backgroundColor: element.background, color: element.color }}>
     <div className={s.label}><strong>{title}</strong><small>{asset ? voiceTime(duration) : 'No recording yet'}</small></div>
     {design.style === 'cassette' && <div className={s.tape} aria-hidden="true"><i/><i/></div>}
-    {design.style === 'waveform' && <div className={s.wave} aria-hidden="true">
-      {markings.map((height, index) => <i key={index} style={{ height: height + '%' }}/>)}
+    {design.style === 'waveform' && asset && <div className={s.wave} aria-hidden="true">
+      {voiceEnvelope(asset).map((height, index) => <i key={index} style={{ height: (height * 100) + '%' }}/>)}
     </div>}
     {interactive && asset && player ? <div className={s.playback}>
       <button type="button" aria-label={`${playing ? 'Pause' : 'Play'} ${title}`} onClick={() => player.toggle(key, asset)}>
