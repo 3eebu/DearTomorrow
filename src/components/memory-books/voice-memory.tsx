@@ -8,6 +8,8 @@ import s from './voice-memory.module.css';
 type Playback = {
   controls?: RefObject<HTMLDivElement | null>;
   id?: string; duration: number; running: boolean; stop: (id: string) => void; playing: boolean; time: number; error: string;
+  readTime: () => number;
+  setLevel: (percent: number) => void;
   cue: (id: string, data: string) => void;
   toggle: (id: string, asset: Pick<VoiceAsset, 'data'>) => void; seek: (seconds: number) => void;
 };
@@ -15,6 +17,29 @@ export const VoicePlayback = createContext<Playback | null>(null);
 
 export function VoicePlayer({ scope, children, controls }: { scope: string; children: ReactNode; controls?: Playback["controls"] }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const gain = useRef<GainNode | null>(null);
+  const readTime = useCallback(() => audio.current?.currentTime ?? 0, []);
+  const setLevel = useCallback((percent: number) => {
+    const element = audio.current;
+    if (!element) return;
+    const value = percent / 100;
+    if (!gain.current) {
+      element.volume = value;
+      if (Math.abs(element.volume - value) < .001 || !window.AudioContext) return;
+      // Mobile Safari may leave media.volume permanently at one. Only route
+      // through Web Audio on those devices, on the first knob adjustment.
+      const context = new AudioContext();
+      gain.current = context.createGain();
+      context.createMediaElementSource(element).connect(gain.current).connect(context.destination);
+    }
+    const node = gain.current;
+    node.gain.setTargetAtTime(value, node.context.currentTime, .01);
+    if (node.context.state === 'suspended') void (node.context as AudioContext).resume();
+  }, []);
+  useEffect(() => () => {
+    if (gain.current) void (gain.current.context as AudioContext).close();
+    gain.current = null;
+  }, []);
   const active = useRef<{ key: string; data: string }>(undefined);
   const request = useRef(0);
   const [id, setId] = useState<string>();
@@ -55,6 +80,7 @@ export function VoicePlayer({ scope, children, controls }: { scope: string; chil
     if (!element || (active.current?.key === key && active.current.data === data)) return;
     request.current++;
     element.pause();
+    setLevel(100);
     active.current = { key, data };
     setId(key);
     setPlaying(false);
@@ -82,7 +108,7 @@ export function VoicePlayer({ scope, children, controls }: { scope: string; chil
     });
   }
 
-  return <VoicePlayback.Provider value={{ controls, id, playing, running, duration, time, error, cue, toggle, stop, seek: seconds => {
+  return <VoicePlayback.Provider value={{ controls, readTime, setLevel, id, playing, running, duration, time, error, cue, toggle, stop, seek: seconds => {
     if (audio.current && Number.isFinite(audio.current.duration)) { audio.current.currentTime = seconds; setTime(seconds); }
   } }}>
     <audio ref={audio} data-book-audio preload="none" hidden

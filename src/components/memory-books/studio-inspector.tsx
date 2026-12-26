@@ -1,5 +1,5 @@
 'use client';
-import { fonts, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
+import { finishes, shells, songStyle, tapeStickers, fonts, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
 import { isStationery } from '@/lib/stationery';
 import { editText, formatRange } from '@/lib/studio-content';
 import { VoicePlayback } from './voice-memory';
@@ -9,7 +9,7 @@ import type { SurpriseKind } from '@/lib/book-surprises';
 import { SurpriseInspector } from './surprise-inspector';
 import { VoiceInspector } from './voice-inspector';
 import { SoundTools } from './sound-tools';
-import { placeSound, soundSize } from '@/lib/studio-document';
+import { placeSound, playerPatch } from '@/lib/studio-document';
 import type { VoiceAsset } from '@/lib/book-voice';
 import s from './studio.module.css';
 
@@ -30,6 +30,7 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
   const field = (label: string, key: keyof BookElement, min: number, max: number, fallback: number, step = .1) => e && <label>{label}<input type="number" min={min} max={max} step={step} value={Number(Number(e[key] ?? fallback).toFixed(2))} disabled={e.locked} onChange={ev => { const n = ev.target.valueAsNumber; if (Number.isFinite(n)) patch({ [key]: Math.max(min, Math.min(max, n)) }, `${e.id}:${key}`); }}/></label>;
   const check = (label: string, key: keyof BookElement) => e && <label className={s.check}><input type="checkbox" checked={!!e[key]} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.checked })}/>{label}</label>;
   const colour = (label: string, key: 'color' | 'background' | 'borderColor', fallback = '#493b34') => e && <label>{label}<input type="color" value={e[key] || fallback} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.value }, `${e.id}:${key}`)}/></label>;
+  const style = e && songStyle(e);
   const folded = e?.voice?.style === 'folded';
   const sound = e?.clipId ? book.clips?.[e.clipId] : e?.voice?.assetId ? book.voiceAssets?.[e.voice.assetId]?.data : undefined;
   function format(key: 'bold' | 'italic' | 'underline') {
@@ -58,42 +59,53 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
       {allowSurprises && <SurpriseInspector element={e} book={book} patch={patch} upload={uploadHidden}/>}
       {e.clipId && <>
         <label>Playback title<input maxLength={100} value={e.text} disabled={e.locked} onChange={ev=>patch({text:ev.target.value},'clip-title')}/></label>
-        {sound?.startsWith('data:audio/') && <label>Player style<select disabled={e.locked} value={e.wood ? 'vinyl' : 'ticket'}
-          onChange={event => {
-            const vinyl = event.target.value === 'vinyl';
-            const size = vinyl ? soundSize(book, true) : {width:60,height:Math.min(42,15*book.widthMm/book.heightMm)};
-            patch({width:size.width,height:size.height,aspectLocked:vinyl,wood:vinyl?'walnut':undefined,
-              x:Math.max(0,Math.min(100-size.width,e.x+(e.width-size.width)/2)),
-              y:Math.max(0,Math.min(100-size.height,e.y+(e.height-size.height)/2)),font:vinyl?'hand':'serif'});
-          }}>
-          <option value="vinyl">Vinyl record</option><option value="ticket">Classic ticket</option>
+        {sound?.startsWith('data:audio/') && <label>Player style<select disabled={e.locked} value={style}
+          onChange={event => patch(playerPatch(book, e, event.target.value as ReturnType<typeof songStyle>))}>
+          <option value="vinyl">Vinyl record</option><option value="cassette">Cassette</option>
+          <option value="radio">Vintage radio</option><option value="ticket">Classic ticket</option>
         </select></label>}
-        {e.wood ? <>
-          <label>Wood finish<select disabled={e.locked} value={e.wood} onChange={ev=>patch({wood:ev.target.value as BookElement['wood']})}>
-            <option value="walnut">Walnut</option><option value="oak">Honey oak</option>
-            <option value="rosewood">Rosewood</option><option value="ebony">Ebony</option>
+        {style === 'vinyl' && <label>Wood finish<select disabled={e.locked} value={e.wood ?? 'walnut'} onChange={ev=>patch({wood:ev.target.value as BookElement['wood']})}>
+          <option value="walnut">Walnut</option><option value="oak">Honey oak</option>
+          <option value="rosewood">Rosewood</option><option value="ebony">Ebony</option>
+        </select></label>}
+        {style === 'cassette' && <>
+          <label>Shell colour<select disabled={e.locked} value={e.shell ?? 'sage'} onChange={ev=>patch({shell:ev.target.value as BookElement['shell']})}>
+            {Object.entries(shells).map(([id,name])=><option key={id} value={id}>{name}</option>)}
           </select></label>
-          <label>Centre label<select disabled={e.locked} value={e.assetId || ''} onChange={ev=>patch({assetId:ev.target.value || undefined})}>
-            <option value="">Mountain print</option>
+          <label>Label sticker<select disabled={e.locked} value={e.tapeSticker ?? ''} onChange={ev=>patch({tapeSticker:ev.target.value as BookElement['tapeSticker'] || undefined})}>
+            <option value="">No sticker</option>
+            {Object.entries(tapeStickers).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+          </select></label>
+        </>}
+        {style === 'radio' && <>
+          <label>Radio finish<select disabled={e.locked} value={e.radioFinish ?? 'burgundy'} onChange={ev=>patch({radioFinish:ev.target.value as BookElement['radioFinish']})}>
+            {Object.entries(finishes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+          </select></label>
+          <p className={s.help}>Press the left knob to play. Drag the right knob up or down for volume.</p>
+        </>}
+        {(style === 'vinyl' || style === 'cassette') && <>
+          <label>{style === 'vinyl' ? 'Centre label' : 'Label photograph'}<select disabled={e.locked} value={e.assetId || ''} onChange={ev=>patch({assetId:ev.target.value || undefined})}>
+            <option value="">{style === 'vinyl' ? 'Mountain print' : 'No photograph'}</option>
             {Object.entries(book.assets).map(([id,photo])=><option key={id} value={id}>{photo.name}</option>)}
           </select></label>
           <button disabled={e.locked} onClick={upload}>Choose label photograph</button>
           {e.assetId && <div className={s.fields}>{field('Pan across','cropX',0,100,50,1)}{field('Pan down','cropY',0,100,50,1)}</div>}
-        </> : <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}
+        </>}
+        {style === 'ticket' && <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}
         {book.clips?.[e.clipId]?.startsWith('data:video/') ?
           <video key={e.clipId} style={{width:'100%'}} src={book.clips[e.clipId]} playsInline controls preload="metadata"/> :
-          !e.wood && <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
+          style === 'ticket' && <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
         {!e.locked && book.clips?.[e.clipId]?.startsWith('data:audio/') &&
           <SoundTools key={e.id} cloud={cloud} replacing={{title:e.text}}
             onAdd={sound => commit(placeSound(book, page.id, sound, e.id).next)}/>}
       </>}
-      {(folded || e.wood) && <>
+      {(folded || style !== 'ticket') && <>
         <label>Handwriting<select disabled={e.locked} value={e.font !== 'hand' ? 'book' : e.bold ? 'bold' : e.italic ? 'slant' : 'hand'}
           onChange={ev=>patch({font:ev.target.value==='book'?'serif':'hand',bold:ev.target.value==='bold',italic:ev.target.value==='slant'})}>
           <option value="hand">Soft pencil</option><option value="bold">Bold pen</option>
           <option value="slant">Slanted script</option><option value="book">Book serif</option>
         </select></label>
-        <div className={s.fields}>{colour('Ink','color')}{colour(folded?'Waveform':'Label ring & play','borderColor','#782437')}</div>
+        <div className={s.fields}>{colour('Ink','color')}{colour(folded?'Waveform':style==='vinyl'?'Label ring & play':'Play symbol','borderColor','#782437')}</div>
         {sound && <ListenOnPage id={interactionKey(page.id,e.id)} data={sound}/>}
       </>}
       {e.voice && <>{!folded && <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}

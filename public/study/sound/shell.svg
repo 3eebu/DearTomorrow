@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 892 582">
+  <!-- Dye the moulding only, preserving brass, paper and the tape well. -->
+  <path fill-rule="evenodd" d="M0 0H892V582H0Z
+    M70 216V86L104 55H788L821 86V216Z
+    M120 218h650v162H120Z
+    M28 41a23 23 0 1 0 46 0a23 23 0 1 0-46 0
+    M817 41a23 23 0 1 0 46 0a23 23 0 1 0-46 0
+    M28 534a23 23 0 1 0 46 0a23 23 0 1 0-46 0
+    M817 534a23 23 0 1 0 46 0a23 23 0 1 0-46 0"/>
+</svg>

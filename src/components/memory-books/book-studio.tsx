@@ -5,12 +5,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type C
 import { StationeryDialog } from '@/components/stationery-dialog';
 import { movieTypes, readClip } from '@/lib/book-clips';
 import { VoicePlayer } from './voice-memory';
+import { PlayerPicker } from './player-picker';
 import { SoundTools } from './sound-tools';
 import { nextDeskPage } from '@/lib/bookmaking';
-import { fonts, blankPage, LIMITS, newElement, uid, classicStickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
+import { songStyle, type SongPlayer, fonts, blankPage, LIMITS, newElement, uid, classicStickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
 import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit, pullTape } from '@/lib/studio-geometry';
-import { copyObjects, insertPhoto, moveObjects, placeNewObject, placeSound, soundSize, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
+import { copyObjects, insertPhoto, moveObjects, placeNewObject, placeSound, playerPatch, soundSize, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
 import { surpriseKinds, surpriseNames, type SurpriseKind } from '@/lib/book-surprises';
 import { StudioHistory } from '@/lib/studio-history';
 import { clonePage, editText, templateNames, templatePage, textStyles } from '@/lib/studio-content';
@@ -77,6 +78,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const clipboardClips = useRef<MemoryBookDocument['clips']>(undefined);
   const [preparingClip,setPreparingClip]=useState(false);
   const movieInput=useRef<HTMLInputElement>(null);
+  const [nextPlayer, setNextPlayer] = useState<SongPlayer>('vinyl');
   const [film, setFilm] = useState(false);
   const clipboardVoice = useRef<MemoryBookDocument['voiceAssets']>(undefined);
   const canvas = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), draft = useRef<SVGPathElement>(null), guides = useRef<HTMLDivElement>(null);
@@ -147,6 +149,8 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     }
   }, [editingKey, page.id, surfaceMode]);
   const selected = page.elements.filter(e => selectedIds.includes(e.id)), e = selected.length === 1 ? selected[0] : undefined;
+  const song = e?.clipId && book.clips?.[e.clipId]?.startsWith('data:audio/') ? e : undefined;
+  const player = song ? songStyle(song) : nextPlayer;
   useLayoutEffect(()=>{
     if(!landing.current)return;
     const node=canvas.current?.querySelector<HTMLElement>('[data-object="'+landing.current+'"]');
@@ -516,12 +520,17 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           setCollection(false);
           setProperties(true);
         }}>＋ {surpriseNames[kind]}</button>)}
-        {tool==='media' && !film && <SoundTools key={page.id} cloud={cloud} onAdd={sound => {
-          const result = placeSound(latest.current, page.id, sound);
-          commit(result.next);
-          setSelectedIds([result.id]);
-          inspect();
-        }}/>}
+        {tool==='media' && !film && <>
+          <PlayerPicker value={player} title={song?.text} disabled={song?.locked}
+            onChoose={style => song ? patch(playerPatch(book, song, style)) : setNextPlayer(style)}/>
+          <SoundTools key={page.id} cloud={cloud} onAdd={sound => {
+            const result = placeSound(latest.current, page.id, sound.kind === 'song' ?
+              {...sound, style:player === 'ticket' ? nextPlayer : player} : sound);
+            commit(result.next);
+            setSelectedIds([result.id]);
+            inspect();
+          }}/>
+        </>}
         {tool==='media' && film && <>
           <p className={s.help}>Leave a scene on this page. Tap the card while reading to play it.</p>
           <button className={s.mediaChoice} disabled={preparingClip} onClick={()=>movieInput.current?.click()}>Add video<small>MP4 · WebM</small></button>
@@ -529,7 +538,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
         </>}
         {tool === 'surprises' && <button className={s.template} onClick={() => {
           const card = voiceElement();
-          addElement('voice', {...card, ...soundSize(book, false), voice: {...card.voice!, style:'folded'}});
+          addElement('voice', {...card, ...soundSize(book, 'letter'), voice: {...card.voice!, style:'folded'}});
           setCollection(false);
           setProperties(true);
         }}>＋ Voice memory</button>}

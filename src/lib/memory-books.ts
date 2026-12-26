@@ -11,6 +11,12 @@ export const pressedFlowers = ['pressed-daisy','pressed-fern','pressed-poppy','p
 export const classicStickers = ['heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
 export const stickers = [...stationeryIds, ...classicStickers] as const;
 export const shapeNames = ['rectangle', 'ellipse', 'heart', 'star', 'line', 'arrow', 'border', 'highlight'] as const;
+export const songPlayers = ['vinyl', 'cassette', 'radio'] as const;
+export type SongPlayer = typeof songPlayers[number];
+export const shells = { sage:'Sage', blue:'Cornflower blue', rose:'Dusty rose', honey:'Honey' };
+export const finishes = { burgundy:'Burgundy enamel', spruce:'Spruce enamel', navy:'Midnight blue', black:'Graphite' };
+export const tapeStickers = { alpine:'Alpine stamp', 'wild-rose':'Wild rose stamp', 'stitched-heart':'Linen heart', kulfu:'Kulfu', chippu:'Chippu' };
+
 export type BookElement = {
   id: string; kind: ElementKind; x: number; y: number; width: number; height: number;
   rotation: number; opacity: number; locked: boolean; text: string; color: string;
@@ -26,9 +32,17 @@ export type BookElement = {
   sticker?: typeof stickers[number]; strokes?: DrawingStroke[];
   surprise?: Surprise;
   clipId?: string;
+  playerStyle?: SongPlayer | 'ticket';
+  shell?: keyof typeof shells;
+  radioFinish?: keyof typeof finishes;
+  tapeSticker?: keyof typeof tapeStickers;
   wood?: 'walnut' | 'oak' | 'rosewood' | 'ebony';
   voice?: VoiceDesign;
 };
+// Books from before the style picker use a wood finish to identify vinyl.
+export function songStyle(element: BookElement) {
+  return element.playerStyle ?? (element.wood ? 'vinyl' : 'ticket');
+}
 export type BookPage = { id: string; chapterId: string; paper: string; texture: 'plain' | 'grain' | 'lines' | 'dots' | 'graph' | 'handmade' | 'vintage' | 'pattern'; elements: BookElement[]; textureStrength?: number; gradient?: string; backgroundAssetId?: string; backgroundX?: number; backgroundY?: number };
 export type MemoryBookDocument = {
   version: 2; id: string; title: string; subtitle: string; dedication: string;
@@ -168,8 +182,15 @@ export function validateBook(input: unknown): MemoryBookDocument {
         if (!compatible) return fail();
       } else if (e.kind === 'surprise') return fail();
       if (e.kind === 'clip' ? !str(e.clipId,100) || !Object.hasOwn(b.clips ?? {}, e.clipId!) : e.clipId !== undefined) return fail();
-      if (e.wood !== undefined && (!e.clipId || !b.clips?.[e.clipId]?.startsWith('data:audio/') ||
-        !['walnut', 'oak', 'rosewood', 'ebony'].includes(e.wood))) return fail();
+      if (e.wood !== undefined || e.playerStyle !== undefined || e.shell !== undefined ||
+          e.radioFinish !== undefined || e.tapeSticker !== undefined) {
+        if (!e.clipId || !b.clips?.[e.clipId]?.startsWith('data:audio/') ||
+            !optional(e.wood, value => ['walnut', 'oak', 'rosewood', 'ebony'].includes(value as string)) ||
+            !optional(e.playerStyle, value => value === 'ticket' || songPlayers.includes(value as SongPlayer)) ||
+            !optional(e.shell, value => typeof value === 'string' && Object.hasOwn(shells, value)) ||
+            !optional(e.radioFinish, value => typeof value === 'string' && Object.hasOwn(finishes, value)) ||
+            !optional(e.tapeSticker, value => typeof value === 'string' && Object.hasOwn(tapeStickers, value))) return fail();
+      }
       if (e.kind === 'voice' ? version !== 2 || !validVoiceDesign(e.voice, id => Object.hasOwn(b.voiceAssets ?? {}, id)) : e.voice !== undefined) return fail();
       elementIds.add(e.id);
     }

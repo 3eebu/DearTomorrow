@@ -4,7 +4,8 @@ import { useContext, useEffect, useRef, useState, type CSSProperties } from 'rea
 import { createPortal } from 'react-dom';
 import { voiceEnvelope, voiceTime } from '@/lib/book-voice';
 import { interactionKey } from '@/lib/book-surprises';
-import { fonts, type BookElement, type MemoryBookDocument } from '@/lib/memory-books';
+import { songStyle, fonts, type BookElement, type MemoryBookDocument } from '@/lib/memory-books';
+import { Cassette, Radio } from './portable-players';
 import { VoicePlayback } from './voice-memory';
 import s from './illustrated-sound.module.css';
 
@@ -98,7 +99,12 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
   const playing = !!active?.playing;
   const running = !!active?.running;
   const progress = active?.duration ? Math.min(1, active.time / active.duration) : 0;
-  const platter = usePlatter(!voice && running);
+  const styleName = voice ? 'letter' : songStyle(e);
+  const platter = usePlatter(styleName === 'vinyl' && running);
+  const [volume, setVolume] = useState(100);
+  const level = styleName === 'radio' ? volume : 100;
+  const setLevel = active?.setLevel;
+  useEffect(() => { setLevel?.(level); }, [level, setLevel]);
   const stop = live ? live.stop : undefined;
   useEffect(() => () => stop?.(key), [key, data, stop]);
   const play = () => {
@@ -110,9 +116,12 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
   const control = live ? <button type="button" className={s.hit} aria-label={(playing ? 'Pause ' : 'Play ') + title}
     onPointerDown={event => event.stopPropagation()} onClick={event => {event.stopPropagation(); play();}}>{mark}</button>
     : data ? <span className={s.hit}>{mark}</span> : null;
+  const photograph = photo ? {backgroundImage:'url("' + photo + '")',
+    backgroundPosition:e.cropX + '% ' + e.cropY + '%'} : undefined;
+  const strip = <div className={s.strip}><span>{title}</span></div>;
   const style = { '--ink': e.color, '--accent': e.borderColor || '#782437', fontFamily: fonts[e.font],
     fontWeight: e.bold ? 700 : 400, fontStyle: e.italic ? 'italic' : 'normal' } as CSSProperties;
-  return <div className={s.frame} style={style} data-sound={voice ? 'letter' : 'vinyl'} data-running={running} data-playing={playing}>
+  return <div className={s.frame} style={style} data-sound={styleName} data-running={running} data-playing={playing}>
     {voice ? <div className={s.letter}>
       <span className={s.dedication}>{voice.dedication || title}</span>
       {control}
@@ -131,13 +140,20 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
             {voiceTime(asset.durationMs / 1000)}
           </button> : <span className={s.duration}>{voiceTime(asset.durationMs / 1000)}</span>}
       </> : <span className={s.empty}>No recording yet</span>}
-    </div> : <div className={s.single}>
+    </div> : styleName === 'cassette' ?
+      <Cassette element={e} title={title} photograph={photograph} control={control}
+        readTime={active?.readTime} running={running} duration={active?.duration ?? 0} progress={progress}/>
+      : styleName === 'radio' ?
+      <div className={s.single}>
+        <Radio finish={e.radioFinish} progress={progress} control={control} volume={volume}
+          changeVolume={live ? setVolume : undefined}/>
+        {strip}
+      </div> : <div className={s.single}>
       <div className={s.deck}>
         <div className={s.wood} data-wood={e.wood}/>
         <div className={s.rim}>
           <div ref={platter} className={s.disc}>
-            <span className={s.label} style={photo ? {backgroundImage:'url("' + photo + '")',
-              backgroundPosition:e.cropX + '% ' + e.cropY + '%'} : undefined}/>
+            <span className={s.label} style={photograph}/>
           </div>
           <span className={s.spindle}/>
         </div>
@@ -145,7 +161,7 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
         <i className={s.arm} style={{ transform: 'rotate(' + (running ? -5 + progress * 14 : -11) + 'deg)' }}/>
         {control}
       </div>
-      <div className={s.strip}><span>{title}</span></div>
+      {strip}
     </div>}
     {active && <Transport player={active} editing={editing} title={title} transcript={voice?.transcript}
       open={showText} setOpen={setShowText} toggle={play} close={() => active.stop(key)}/>}

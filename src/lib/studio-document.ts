@@ -1,4 +1,4 @@
-import { LIMITS, uid, newElement, projectBytes, validateBook, type BookElement, type MemoryBookDocument } from './memory-books';
+import { songStyle, type SongPlayer, LIMITS, uid, newElement, projectBytes, validateBook, type BookElement, type MemoryBookDocument } from './memory-books';
 import { newSurprise, surpriseNames, type SurpriseKind } from './book-surprises';
 import { VOICE_BOOK_LIMIT, VOICE_COUNT_LIMIT, validVoiceAsset, type VoiceAsset } from './book-voice';
 
@@ -64,14 +64,33 @@ export function setVoiceAsset(book: MemoryBookDocument, pageId: string, elementI
   return next;
 }
 
-export type Sound = { title: string } & ({ kind: 'song'; data: string } | { kind: 'voice'; asset: VoiceAsset });
+export type Sound = { title: string } & ({ kind: 'song'; data: string; style?: SongPlayer } | { kind: 'voice'; asset: VoiceAsset });
 
 // Convert a physical aspect ratio into percentages of this particular page.
-export function soundSize(book: MemoryBookDocument, vinyl: boolean) {
-  const ratio = book.widthMm / book.heightMm * (vinyl ? 1.09 : .45);
-  const width = Math.min(vinyl ? 56 : 58, 78 / ratio);
+const playerRatios = { vinyl: 1.09, cassette: .72, radio: 1.09, letter: .45, ticket: .25 };
+
+export function soundSize(book: MemoryBookDocument, style: keyof typeof playerRatios) {
+  const ratio = book.widthMm / book.heightMm * playerRatios[style];
+  const width = Math.min(style === 'letter' ? 58 : 56, 78 / ratio);
   const height = width * ratio;
   return { width, height, x: (100 - width) / 2, y: (100 - height) / 2, aspectLocked: true };
+}
+
+// Resize about the existing centre. An illustrated player keeps its width,
+// finish, photo crop and lettering when changing between listening styles.
+export function playerPatch(book: MemoryBookDocument, e: BookElement, style: SongPlayer | 'ticket'): Partial<BookElement> {
+  const previous = songStyle(e);
+  if (previous === style) return {};
+  const firstIllustration = previous === 'ticket' && !e.wood;
+  const width = firstIllustration ? soundSize(book, style).width : e.width;
+  const ratio = book.widthMm / book.heightMm * playerRatios[style];
+  const height = Math.max(1, Math.min(100, width * ratio));
+  return {
+    playerStyle: style, wood: e.wood ?? 'walnut', aspectLocked: style !== 'ticket',
+    ...(firstIllustration && { font: 'hand' }), width, height,
+    x: firstIllustration ? Math.max(0, Math.min(100 - width, e.x + (e.width - width) / 2)) : e.x,
+    y: Math.max(0, Math.min(100 - height, e.y + (e.height - height) / 2)),
+  };
 }
 
 // A full-size record can cover an existing film ticket. Try progressively
@@ -101,7 +120,7 @@ export function placeSound(book: MemoryBookDocument, pageId: string, sound: Soun
     })};
   }
   if (sound.kind === 'voice') {
-    const card = placePlayer({ ...voiceElement(), ...soundSize(book, false), color: '#493527', borderColor: '#782437' }, page.elements);
+    const card = placePlayer({ ...voiceElement(), ...soundSize(book, 'letter'), color: '#493527', borderColor: '#782437' }, page.elements);
     card.voice = {...card.voice!, style: 'folded', title: sound.title};
     const next = setVoiceAsset(place(card), pageId, card.id, sound.asset);
     validateBook(next);
@@ -110,7 +129,7 @@ export function placeSound(book: MemoryBookDocument, pageId: string, sound: Soun
   const clipId = Object.keys(book.clips ?? {}).find(id => book.clips?.[id] === sound.data) ?? uid();
   const card = old ? {...old, text: sound.title, clipId} : placePlayer({
     ...newElement('clip'), clipId, name: 'Song', text: sound.title, wood: 'walnut',
-    ...soundSize(book, true), color: '#493527', borderColor: '#782437',
+    playerStyle: sound.style, ...soundSize(book, sound.style ?? 'vinyl'), color: '#493527', borderColor: '#782437',
   }, page.elements);
   const next = pruneVoiceAssets({...place(card), clips: {...book.clips, [clipId]: sound.data}});
   validateBook(next);

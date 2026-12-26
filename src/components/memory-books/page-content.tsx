@@ -2,7 +2,7 @@
 /* Local, resized data images are rendered directly; no external image service is used. */
 /* eslint-disable @next/next/no-img-element */
 import type { CSSProperties } from 'react';
-import { fonts, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
+import { fonts, songStyle, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
 import s from './memory-books.module.css';
 import { CreativeGraphic, Drawing, PaperBackground } from './creative-objects';
 import { PaperSurprise, useInteraction } from './paper-surprise';
@@ -25,7 +25,7 @@ export function ElementContent({ element: e, book, interactive = false, pageId, 
 }) {
   if (e.surprise) return <PaperSurprise element={e} book={book} interactive={interactive} pageId={pageId ?? ''}
     front={e.surprise.type === 'reverse' ? <Photograph element={e} book={book}/> : undefined}/>;
-  if (e.wood || e.voice?.style === 'folded') return <IllustratedSound element={e} book={book} pageId={pageId ?? ''}
+  if (songStyle(e) !== 'ticket' || e.voice?.style === 'folded') return <IllustratedSound element={e} book={book} pageId={pageId ?? ''}
     interactive={interactive || editing} editing={editing}/>;
   if (e.clipId && book.clips?.[e.clipId]) return <ClipCard element={e} data={book.clips[e.clipId]} interactive={interactive}/>;
   if (e.voice) return <VoiceCard element={e} book={book} pageId={pageId ?? ''} interactive={interactive}/>;

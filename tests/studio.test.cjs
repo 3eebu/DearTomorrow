@@ -489,3 +489,53 @@ test('a new turntable uses open paper around an existing clip', () => {
   const record=second.pages[0].elements[1];
   assert.ok(record.y>ticket.y+ticket.height);
 });
+
+test('song styles keep one clip, placement and personal details through copy, backup and replacement', () => {
+  const initial=model.createBook('Summer',250,200,'#772233','linen',true);
+  const song={kind:'song',title:'Side A',data:voice.voiceWav(new Float32Array(320),'Sample').data};
+  const pageId=initial.pages[0].id;
+  const {next,id}=doc.placeSound(initial,pageId,{...song,style:'cassette'});
+  const book=doc.insertPhoto(next,pageId,'data:image/png;base64,AAAA','Hills',id);
+  const card=book.pages[0].elements[0];
+  near(card.height*200/(card.width*250),.72);
+  Object.assign(card,{shell:'rose',radioFinish:'navy',tapeSticker:'alpine',wood:'oak',cropX:34,italic:true,rotation:7});
+  const original={...card};
+  for(const style of ['radio','vinyl','ticket','radio','cassette']){
+    Object.assign(card,doc.playerPatch(book,card,style));
+    assert.equal(model.songStyle(card),style);
+    near(card.y+card.height/2,50);
+    assert.equal(card.clipId,original.clipId);
+    model.validateBook(book);
+  }
+  near(card.y,original.y);
+  near(card.height,original.height);
+  assert.deepEqual({...card,y:original.y,height:original.height},original);
+  const [copy]=doc.copyObjects([card]);
+  book.pages[1].elements.push(copy);
+  const restored=model.validateBook(JSON.parse(JSON.stringify(book)));
+  const changed=doc.placeSound(restored,pageId,{...song,data:voice.voiceWav(new Float32Array(640),'New').data},id).next;
+  assert.equal(Object.keys(changed.clips).length,2);
+  assert.equal(changed.clips[copy.clipId],song.data);
+  const after=changed.pages[0].elements[0];
+  assert.notEqual(after.clipId,original.clipId);
+  assert.deepEqual({...after,clipId:original.clipId},JSON.parse(JSON.stringify(original)));
+});
+
+test('legacy ticket and vinyl detection and validation of portable player settings', () => {
+  const b=model.createBook('Summer',250,200,'#772233','linen',true);
+  const song={kind:'song',title:'Side A',data:voice.voiceWav(new Float32Array(320),'Sample').data};
+  const book=doc.placeSound(b,b.pages[0].id,song).next;
+  const card=book.pages[0].elements[0];
+  assert.equal(model.songStyle(card),'vinyl');
+  delete card.wood;
+  assert.equal(model.songStyle(card),'ticket');
+  Object.assign(card,doc.playerPatch(book,card,'cassette'));
+  model.validateBook(book);
+  for(const [key,value] of [['shell','toString'],['playerStyle','film'],['radioFinish','silver'],['tapeSticker','../day'],['tapeSticker',['kulfu']]]) {
+    const invalid=structuredClone(book);
+    invalid.pages[0].elements[0][key]=value;
+    assert.throws(()=>model.validateBook(invalid));
+  }
+  book.pages[0].elements.push({...model.newElement('text'),shell:'sage'});
+  assert.throws(()=>model.validateBook(book));
+});

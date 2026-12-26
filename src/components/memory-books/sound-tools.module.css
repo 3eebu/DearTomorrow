@@ -65,6 +65,16 @@
 @media(max-width:900px) {
   .sources.sources > button {min-height: 45px; font-size: 17px;}
   .sources p {margin: 10px 0;}
+  /* Three acquisition actions below the illustrated picker. Keep the
+     replacement controls in Properties in their normal stacked layout. */
+  .sources:has(details) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sources.sources:has(details) > button {
+    flex-direction:column;gap:4px;padding:5px 2px 7px;text-align:center;
+    font-size:15px;line-height:1.15;text-wrap:balance;
+  }
+  .sources.sources:has(details) > button + button {border-left:1px solid var(--rule,#dac6b1)}
+  .sources:has(details) svg {width:18px;height:18px}
+  .sources details {grid-column:1/-1}
 }
 @media(max-width:500px) {
   .review :global(.dt-sheet-actions) {display: grid; grid-template-columns: 1fr 1fr;}

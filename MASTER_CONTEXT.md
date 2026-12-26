@@ -7,17 +7,29 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Adventure Book** at `/memory-books` on [`3eebu/DearTomorrow` · `staging`](https://github.com/3eebu/DearTomorrow/tree/staging) |
-| Latest implementation | **21K.1C.1** · [Vinyl record and folded voice letter](src/components/memory-books/illustrated-sound.tsx) on `codex/21k1c1-vinyl-voice-letter`, based on 21K.1B at `1e174bd`. |
-| Next proposed task | **Creative review** of these two players. Wait for the founder’s direction before building another style. |
+| Approved on staging | **21K.1C.1** · [Vinyl and folded voice letter](https://github.com/3eebu/DearTomorrow/commit/f066a0224ade014dddc3bf9f1025af7c8f66d8c5). Creative Direction approved the visuals. GitHub staging advanced from 21K.1B at `1e174bd` to `f066a02` by fast-forward. |
+| Latest implementation | **21K.1C.2** · [Cassette and vintage radio](https://github.com/3eebu/DearTomorrow/compare/staging...codex/21k1c2-cassette-radio) on `codex/21k1c2-cassette-radio`, based on `f066a02`. |
+| Next proposed task | **Creative review** of the cassette, radio and Media picker. Await the founder’s direction before integrating this branch or starting another style. The mobile reader has a separate refinement stage. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Check whether the 21K.1C.1 branch has been integrated into staging before choosing a base. Inspect the approved references and the actual editor and reader. Keep the 21K.1B audio workflow, existing books and transcripts intact. Wait for review feedback on vinyl and the folded voice letter. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Fetch the latest staging and the 21K.1C.2 review branch and check their history before editing. Compare the player sheet with the actual Studio and reader. Vinyl and the folded voice letter are approved on staging. Wait for feedback on cassette and radio. Preserve existing audio, personalisation, older books, page proportions and the surrounding mobile reader. Leave main and production untouched.
 
-## 21K.1C.1 · Working players for review
+## 21K.1C.2 · Cassette and vintage radio for review
+
+[Desktop spread and picker](docs/review/21k1c2-studio.webp) · [Personalised players](docs/review/21k1c2-personalised.webp) · [Phone drawer](docs/review/21k1c2-drawer.webp) · [Phone cassette](docs/review/21k1c2-cassette.webp) · [Phone radio](docs/review/21k1c2-radio.webp)
+
+These are captures from the local optimized app with a fictional book. The [approved comparison sheet](docs/review/21k1a-board.png) guides the default sage shell, striped paper, burgundy enamel, brass handle and woven grille.
+
+- In Creative Studio → Media → Sound, choose Vinyl, Cassette or Radio before adding a song. Select the body of a song already on the page to change its player in Media or Properties. The same clip keeps playing. A voice note still opens as a folded letter.
+- In Properties, choose a shell, sticker, photo, lettering or radio finish. The photo and crop stay with the song while the radio is selected. A classic ticket is still available in Properties.
+- The cassette key latches on play. The tape winds across the window as the song progresses. On the radio, press the left knob to play and drag the right knob up or down to change the listening volume. Arrow keys also work. Volume belongs to the listening session. The saved book carries the finish and lettering.
+- Try seeking, switching styles during a song, undoing a change and reopening the book. Reduced motion keeps the time, tape balance and dial position readable without continuous reel spin or transitions. See [checks and limits](docs/PROGRESS.md#verified-development-behavior).
+
+## 21K.1C.1 · Approved vinyl and folded letter
 
 [Desktop Studio](docs/review/21k1c1-studio.webp) · [Phone vinyl](docs/review/21k1c1-vinyl.webp) · [Phone letter](docs/review/21k1c1-letter.webp)
 
@@ -84,6 +96,7 @@ The app uses Next.js App Router, React, TypeScript and CSS Modules. Follow [the 
 | 21H · Studio in the study | [BookStudio](src/components/memory-books/book-studio.tsx) · [Tools](src/components/memory-books/studio-tools.tsx) · [Workbench styles](src/components/memory-books/studio.module.css) |
 | 21I · Handwriting, photo finishes and placement | [Selection tools](src/components/memory-books/selection-tools.tsx) · [Geometry](src/lib/studio-geometry.ts) · [History](src/lib/studio-history.ts) |
 | 21J and 21J.2 · Eight stationery collections, postmarks, peel and tear gestures | [Catalogue](src/lib/stationery.ts) · [Artwork](public/study/stationery) · [Gestures](src/components/memory-books/stationery-motion.tsx) |
+| 21K.1C.2 | [Cassette and radio](src/components/memory-books/portable-players.tsx) · [Picker](src/components/memory-books/player-picker.tsx) · [Browser checks](tests/portable-players.browser.cjs) |
 | 21K.1C.1 | [Players](src/components/memory-books/illustrated-sound.tsx) · [Painted parts](public/study/sound) · [Shared playback](src/components/memory-books/voice-memory.tsx) · [Browser checks](tests/illustrated-sound.browser.cjs) |
 | Existing media | [Clip card](src/components/memory-books/clip-card.tsx) · [Voice inspector](src/components/memory-books/voice-inspector.tsx) · [Voice player](src/components/memory-books/voice-memory.tsx) · [Shared objects](src/components/memory-books/creative-objects.tsx) · [Reader](src/components/memory-books/book-reader.tsx) |
 
@@ -97,7 +110,7 @@ Guest data lives in browser IndexedDB for that origin. A different laptop, brows
 
 | Stage | Intended work |
 | --- | --- |
-| 21K.1C–D | Review vinyl and the folded letter before choosing further players. Explore a page or book soundtrack, trim, volume, loops and fades. |
+| 21K.1C–D | Review cassette and radio before choosing further players. Future possibilities include a page or book soundtrack, trim, saved volume, loops and fades. |
 | 21K.2A–C | Cinematic video concepts, then thumbnails, captions, trim and expansion back into the same page. Coordinate playback so music softens during voice or film. Check mobile battery use. |
 | 21L–O | Refine layouts and templates, paper physics, gift wrapping and the recipient experience, then mobile performance and polish. Several of these systems already have working foundations. |
 
@@ -108,5 +121,5 @@ These are plans. Release readiness also depends on the [open verification list](
 1. Open the existing repository from the latest `staging` base. Check the branch, remote, status and recent commits per [AGENTS.md](AGENTS.md). Coordinate one owner per area when sessions overlap. Use separate task branches for parallel edits and review against `staging`. A task branch becomes available on `staging` only after integration.
 2. Use Node 22 and `npm ci` in a fresh checkout. For a local guest session run `npm run dev -- --hostname 127.0.0.1 --port 3172` and visit `/memory-books` on that server. A loopback address belongs to the machine running it.
 3. After edits, run `npm run typecheck`, `npm run lint` and `npm run build`. For Adventure Book changes run `node --test tests/studio.test.cjs tests/memory-books.test.cjs tests/book-physics.test.cjs tests/accounts-media.test.cjs`.
-4. For browser checks, set `STUDY_URL` to the local origin. Run [illustrated sound](tests/illustrated-sound.browser.cjs), [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
+4. For browser checks, set `STUDY_URL` to the local origin. Run [cassette and radio](tests/portable-players.browser.cjs), [illustrated sound](tests/illustrated-sound.browser.cjs), [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
 5. At a milestone, refresh **Pick up here** and the starter prompt with the last completed work, any unresolved issues and the next agreed step. Record implementation evidence in [progress](docs/PROGRESS.md). Share the branch, commit or review link, checks and any verified preview. Distinguish a GitHub push from a tested deployment.
