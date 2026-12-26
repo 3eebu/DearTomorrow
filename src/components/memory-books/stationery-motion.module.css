@@ -1,0 +1,93 @@
+.source {
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+@media(max-width:900px) {
+  [data-workbench=true] .source {touch-action:pan-x pinch-zoom}
+}
+.source[data-picked]>span {opacity:.3}
+.floating {
+  position:fixed;top:0;left:0;transform:translate(-50%,-50%);pointer-events:none;
+  z-index:2147483646;will-change:translate;
+}
+.floating * {pointer-events:none}
+.cutout,.face,.strip {
+  display:block;width:100%;height:100%;position:relative;
+}
+.face {background:transparent center/contain no-repeat}
+.cutout {
+  filter:drop-shadow(.4px 1.25px 1px #4d281d35);
+}
+.strip {
+  filter:drop-shadow(0 .6px .45px #43221333);
+  --edge:polygon(0 2%,calc(100% - 1px) 0,calc(100% - 3px) 10%,100% 18%,calc(100% - 2px) 31%,
+    100% 41%,calc(100% - 3px) 57%,calc(100% - 1px) 60%,calc(100% - 2px) 77%,100% 86%,
+    calc(100% - 2px) 99%,1px 100%,3px 84%,0 76%,2px 60%,0 51%,3px 39%,1px 23%,3px 13%);
+}
+.strip:before,.strip:after {
+  content:'';position:absolute;inset:0;clip-path:var(--edge);
+  background:var(--stock) var(--print) left center/auto 100% repeat-x;
+}
+.strip:after {display:none}
+.pull {
+  position:absolute;top:50%;left:calc(100% + 9px);transform:translateY(-50%);
+  width:30px;height:26px;border-radius:16px;display:grid;place-items:center;
+  background:#fff8eb;color:#64283b;box-shadow:0 1px 5px #4a1c2236;border:1px solid #966778;
+  cursor:ew-resize;touch-action:none;z-index:9;
+}
+.pull:before {content:'';position:absolute;inset:-7px -6px}
+.pull:focus-visible {outline:2px solid #64283b;outline-offset:2px}
+[data-drag=pull] .pull {background:#64283b;color:#fff8eb}
+[data-drag=pull] .strip:after,.tear .strip:after {
+  display:block;inset:0 auto 0 calc(100% - 3px);width:clamp(12px,18%,27px);
+  background-image:linear-gradient(90deg,#43241342,#fff8e975 50%,transparent),var(--print);
+  transform-origin:left center;transform:perspective(100px) rotateY(-27deg) skewY(-6deg);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .floating>:first-child,.movable[data-material][data-drag=move]>:first-child {
+    transform-origin:48% 63%;
+    transform:perspective(440px) rotateX(6deg) rotateY(-5deg) translateY(-3px);
+    filter:drop-shadow(2px 7px 4px #37160955);
+    animation:lift .14s ease-out;
+  }
+  .landing>:first-child {animation:setDown .235s cubic-bezier(.22,.72,.29,1)}
+  .landing[data-material=ink]>:first-child {animation:stamp .16s ease-out}
+  /* The corner of a paper piece folds over its own face along a diagonal crease. */
+  :is(.floating,[data-drag=move])[data-material=paper] .face {
+    clip-path:polygon(0 0,75% 0,100% 26%,100% 100%,0 100%);
+    animation:peel .16s ease-out;
+  }
+  .landing[data-material=paper] .face {
+    animation:peel .235s ease-in reverse;
+  }
+  :is(.floating,.landing,[data-drag=move])[data-material=paper] .face:after {
+    content:'';position:absolute;right:0;top:0;width:25%;height:26%;
+    background:linear-gradient(45deg,#c6a77c 0%,#fbefd8 12%,#fff9e9 34%,#cfb289 49%,#856542 51%);
+    clip-path:polygon(0 0,100% 100%,0 100%);transform-origin:top right;
+    animation:fold .16s ease-out;
+  }
+  .landing[data-material=paper] .face:after {animation:fold .235s ease-in reverse forwards}
+  .landing .strip:before {animation:layStrip .21s ease-out}
+  .tear .strip:after {animation:tearOff .2s ease-out forwards}
+  .tear .strip:before {animation:pressEdge .2s ease-out}
+}
+@keyframes lift {
+  from {transform:none;filter:drop-shadow(0 1px 1px #43220d30)}
+}
+@keyframes setDown {
+  from {transform:perspective(440px) rotateX(6deg) rotateY(-5deg) translateY(-3px);filter:drop-shadow(2px 7px 4px #37160955)}
+  72% {transform:translateY(.5px)}
+}
+@keyframes peel {
+  from {clip-path:polygon(0 0,100% 0,100% 0,100% 100%,0 100%)}
+  to {clip-path:polygon(0 0,75% 0,100% 26%,100% 100%,0 100%)}
+}
+@keyframes fold {from {transform:scale(0)} to {transform:scale(1)}}
+@keyframes stamp {from {opacity:.25;scale:1.04} 65% {scale:.995}}
+@keyframes layStrip {from {clip-path:inset(0 84% 0 0)} to {clip-path:inset(0)}}
+@keyframes tearOff {
+  35% {transform:translate(3px,-3px) rotate(-9deg)}
+  to {transform:translate(12px,-9px) rotate(-26deg);opacity:0}
+}
+@keyframes pressEdge {from {transform:skewY(-1deg)}}

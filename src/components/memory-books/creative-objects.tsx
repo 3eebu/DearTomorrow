@@ -1,6 +1,7 @@
 import { pressedFlowers } from '@/lib/memory-books';
 import { isStationery } from '@/lib/stationery';
 import { useId } from 'react';
+import m from './stationery-motion.module.css';
 import type { BookElement, BookPage, DrawingStroke, MemoryBookDocument } from '@/lib/memory-books';
 import type { CSSProperties } from 'react';
 
@@ -46,10 +47,15 @@ export function CreativeGraphic({ element: e }: { element: BookElement }) {
         <path d="M32 51Q73 45 149 50Q117 49 83 54" fill="none" stroke={e.color} strokeLinecap="round" strokeWidth="1.4"/>
       </svg>;
     }
-    const tape=e.sticker?.endsWith('-tape');
-    return <span role="img" aria-label={e.name || e.sticker} style={{display:'block',width:'100%',height:'100%',
-      background:`center / ${tape?'100% 100%':'contain'} no-repeat url(/study/stationery/${e.sticker}.webp)`,
-      filter:tape?undefined:'drop-shadow(0 1px 1px #4d281d35)'}}/>;
+    const image=`url(/study/stationery/${e.sticker}.webp)`;
+    if(e.sticker?.endsWith('-tape')) {
+      const paper=e.sticker==='olive-tape'?'#d6d0a8':e.sticker==='berry-tape'?'#f2d2bf':'#253657';
+      return <span role="img" aria-label={e.name || e.sticker} className={m.strip}
+        style={{'--print':image,'--stock':paper} as CSSProperties}/>;
+    }
+    return <span role="img" aria-label={e.name || e.sticker} className={m.cutout}>
+      <span className={m.face} style={{backgroundImage:image}}/>
+    </span>;
   }
   const common = { fill: e.fillNone ? 'none' : e.background, stroke: e.color, strokeWidth: e.strokeWidth ?? 1.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   const heart = 'M50 86C39 75 10 56 10 34C10 9 41 6 50 28C59 6 90 9 90 34C90 56 61 75 50 86Z';

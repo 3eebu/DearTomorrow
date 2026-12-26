@@ -3,6 +3,7 @@ import { newElement, type BookElement, type MemoryBookDocument } from '@/lib/mem
 import { collections, pieces, stampDate, stationeryItem } from '@/lib/stationery';
 import { artworkPlacement } from '@/lib/studio-document';
 import { CreativeGraphic } from './creative-objects';
+import { usePiecePickup, type PlacePiece } from './stationery-motion';
 import s from './studio.module.css';
 
 const dock = [
@@ -58,11 +59,12 @@ export function UploadArt({upload,busy}:{upload:()=>void;busy:boolean}) {
   </button>;
 }
 
-export function Decorations({insert,children,ratio,drag,assets,upload,busy,set,change}:{
-  insert:(item:Partial<BookElement>)=>void; drag:(item?:Partial<BookElement>)=>void; children:React.ReactNode;ratio:number;
+export function Decorations({insert,children,ratio,drop,assets,upload,busy,set,change}:{
+  insert:(item:Partial<BookElement>)=>void; drop:PlacePiece; children:React.ReactNode;ratio:number;
   assets:MemoryBookDocument['assets'];upload:()=>void;busy:boolean;set:string;change:(next:string)=>void;
 }) {
   const [favourites,save]=useState(readFavourites);
+  const {bind,floating}=usePiecePickup(drop);
   const [previous,remember]=useState('The Post Office');
   const filter=set==='Favourites';
   function choose(next:string) {
@@ -108,14 +110,7 @@ export function Decorations({insert,children,ratio,drag,assets,upload,busy,set,c
         const sample={...newElement('sticker','sample'),...item};
         if(item.sticker==='dated-postmark')sample.dateLabel=stampDate([]);
         return <div className={s.piece} key={showClassic?item.name:key}>
-          <button aria-label={'Add '+item.name} draggable
-            onDragStart={event=>{
-              event.dataTransfer.effectAllowed='copy';
-              event.dataTransfer.setData('application/x-dear-decoration',key);
-              drag(item);
-            }}
-            onDragEnd={()=>drag()}
-            onClick={()=>insert(item)}>
+          <button aria-label={'Add '+item.name} {...bind(item,()=>insert(item),art?art.data:undefined)}>
             <span aria-hidden style={art?{background:`center/contain no-repeat url("${art.data}")`}:undefined}>
               {!art && (item.sticker?.endsWith('-tape') ?
                 <span style={{display:'block',width:'100%',aspectRatio:3.6}}><CreativeGraphic element={sample}/></span>
@@ -130,7 +125,9 @@ export function Decorations({insert,children,ratio,drag,assets,upload,busy,set,c
         </div>;
       })}
     </div>
+    {set==='Washi Tape' && <p className={s.tapeHint}>Pull the ↔ handle and release to tear.</p>}
     {showClassic && children}
+    {floating}
     <div className={s.uploadRow}><UploadArt upload={upload} busy={busy}/></div>
   </>;
 }

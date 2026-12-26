@@ -34,6 +34,21 @@ export function resizeObject(e: BookElement, dx: number, dy: number, handle: str
   const cy = (e.y + e.height / 2) / 100 * page.height + shiftX * s + shiftY * c;
   return { ...e, x: (cx - w / 2) / page.width * 100, y: (cy - h / 2) / page.height * 100, width: w / page.width * 100, height: h / page.height * 100 };
 }
+// Pull along the tape's own axis. The left edge stays pinned even on a rotated page object.
+export function pullTape(e:BookElement,dx:number,dy:number,page:Size) {
+  const angle=e.rotation*Math.PI/180;
+  const along=dx*Math.cos(angle)+dy*Math.sin(angle);
+  return tapeLength(e,e.width+100*along/page.width,page);
+}
+export function tapeLength(e:BookElement,width:number,page:Size) {
+  const angle=e.rotation*Math.PI/180;
+  const next=constrain(width,1,200);
+  const delta=(next-e.width)/2;
+  const x=e.x+delta*(Math.cos(angle)-1);
+  const y=e.y+delta*Math.sin(angle)*page.width/page.height;
+  if(x< -100 || x>200 || y< -100 || y>200)return e;
+  return {...e,x,y,width:next};
+}
 export function selectionBounds(elements: BookElement[]) {
   const x = Math.min(...elements.map(e => e.x)), y = Math.min(...elements.map(e => e.y));
   return { x, y, width: Math.max(...elements.map(e => e.x + e.width)) - x, height: Math.max(...elements.map(e => e.y + e.height)) - y };

@@ -7,7 +7,7 @@ import { movieTypes, readClip, songTypes } from '@/lib/book-clips';
 import { nextDeskPage } from '@/lib/bookmaking';
 import { fonts, blankPage, LIMITS, newElement, uid, classicStickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
-import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit } from '@/lib/studio-geometry';
+import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit, pullTape } from '@/lib/studio-geometry';
 import { copyObjects, insertPhoto, moveObjects, placeNewObject, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
 import { surpriseKinds, surpriseNames, type SurpriseKind } from '@/lib/book-surprises';
 import { StudioHistory } from '@/lib/studio-history';
@@ -21,6 +21,8 @@ import { BookSurface } from './cover-renderer';
 import { Flyleaf } from './flyleaf';
 import { SelectionTools } from './selection-tools';
 import { cancelStamp, stampDate } from '@/lib/stationery';
+import { material, settle, TapeGrip } from './stationery-motion';
+import motion from './stationery-motion.module.css';
 import { Decorations, UploadArt, StudioDock, pageLabels, pageTools } from './studio-tools';
 import desk from './study/study.module.css';
 import s from './studio.module.css';
@@ -55,7 +57,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const [stationerySet,setStationerySet]=useState('The Post Office');
   const artInput=useRef<HTMLInputElement>(null);
   const uploadArt=()=>artInput.current?.click();
-  const draggedDecoration=useRef<Partial<BookElement> | undefined>(undefined);
+  const landing=useRef<string | null>(null);
   const options=useRef<HTMLDetailsElement>(null);
   const [zoom, setZoom] = useState(1), [grid, setGrid] = useState(false), [safe, setSafe] = useState(false), [gutter, setGutter] = useState(false), [snap, setSnap] = useState(true), [bleed, setBleed] = useState(true);
   const [layoutName, setLayoutName] = useState<string | null>(null);
@@ -110,17 +112,16 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const labels=destination.elements.filter(entry=>entry.kind==='polaroid').map(entry=>entry.dateLabel);
     return {...item,dateLabel:stampDate([...labels,book.cover.design?.date])};
   }
-  function dropDecoration(event:React.DragEvent<HTMLDivElement>) {
-    const item=draggedDecoration.current;
-    draggedDecoration.current=undefined;
-    const leaf=(event.target as HTMLElement).closest<HTMLElement>('[data-leaf]');
+  function dropDecoration(item:Partial<BookElement>,x:number,y:number) {
+    const leaf=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-leaf]');
     const dest=book.pages.find(p=>p.id===leaf?.dataset.leaf);
-    if(!leaf||!dest||!item)return;
+    if(!leaf||!dest||!viewport.current?.contains(leaf))return;
     if(dest.elements.length>=LIMITS.elements){onError('This page is full. Choose another page.');return;}
     const rect=leaf.getBoundingClientRect();
     const element={...newElement(item.kind ?? 'sticker'),...prepareDecoration(item,dest)};
-    element.x=constrain((event.clientX-rect.left)/rect.width*100-element.width/2,0,100-element.width);
-    element.y=constrain((event.clientY-rect.top)/rect.height*100-element.height/2,0,100-element.height);
+    element.x=constrain((x-rect.left)/rect.width*100-element.width/2,0,100-element.width);
+    element.y=constrain((y-rect.top)/rect.height*100-element.height/2,0,100-element.height);
+    landing.current=element.id;
     changePage({...dest,elements:[...dest.elements,element]});
     go(dest.id);
     setSelectedIds([element.id]);
@@ -142,6 +143,12 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     }
   }, [editingKey, page.id, surfaceMode]);
   const selected = page.elements.filter(e => selectedIds.includes(e.id)), e = selected.length === 1 ? selected[0] : undefined;
+  useLayoutEffect(()=>{
+    if(!landing.current)return;
+    const node=canvas.current?.querySelector<HTMLElement>('[data-object="'+landing.current+'"]');
+    landing.current=null;
+    if(node)settle(node);
+  },[page]);
   const locked = selected.length === 0 || selected.every(v => v.locked), size = { width: book.widthMm, height: book.heightMm };
   useLayoutEffect(() => {
     if (!profileBook()) return;
@@ -192,6 +199,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const object = { ...newElement(kind), ...patch };
     const cancellation = object.sticker==='dated-postmark' && cancelStamp(object,page.elements);
     const element = cancellation || placeNewObject(object, page.elements);
+    if(kind==='sticker')landing.current=element.id;
     changePage({ ...page, elements: [...page.elements, element] }); setSelectedIds([element.id]);
     if(surfaceMode) {
       if(single && matchMedia('(max-width:900px)').matches) setCollection(false);
@@ -320,6 +328,8 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
         g.nodes.get(v.id)?.setAttribute('data-angle',Math.round(rotation)+'°');
         return { ...v, rotation };
       });
+    } else if (g.mode==='pull') {
+      g.next=g.originals.map(v=>pullTape(v,dx,dy,g.rect));
     } else g.next = g.originals.map(v => resizeObject(v, dx, dy, g.mode, { width: g.rect.width, height: g.rect.height }, v.aspectLocked || event.shiftKey));
     cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(time => {
       if (g.previous) g.frames.push(time - g.previous); g.previous = time;
@@ -343,6 +353,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       node.style.removeProperty('translate');
       delete node.dataset.drag;
       delete node.dataset.angle;
+      if(!cancel && g.active && (g.mode==='move'||g.mode==='pull'))settle(node,g.mode==='pull');
     });
     if (guides.current) { guides.current.style.setProperty('--guide-x', '-100%'); guides.current.style.setProperty('--guide-y', '-100%'); }
     if (cancel) { g.originals.forEach(v => { const node = g.nodes.get(v.id); if (node) Object.assign(node.style, elementStyle(v)); }); return; }
@@ -363,6 +374,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       if (key === 'g') { if (event.shiftKey) applySelection({ groupId: undefined }); else group(); }
     }
     if (key === 'escape') {
+      if(gesture.current){finish(true);return;}
       finish(true);
       if(options.current?.open)options.current.open=false;
       else if(!surfaceMode && (properties||collection))closeDrawer();
@@ -518,7 +530,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
         {tool === 'photos' && <details><summary>Instant photo frames</summary>{['classic','vintage','wide','mini','retro','thin','custom'].map((frame,i) => <button key={frame} className={s.frameSample} onClick={() => addElement('polaroid', { frame: frame as BookElement['frame'], name: `${frame} instant photo`, background: i===1 ? '#e8dec7' : '#fffaf0', frameMargin: i===5 ? 2 : 5, captionMargin: i===5 ? 9 : 20, width: i===2 ? 62 : i===3 ? 30 : 45, height: i===2 ? 43 : 52 })}><span className={s.miniPolaroid} style={{ background: i===1 ? '#e8dec7' : '#fffaf0', transform: `rotate(${i%2 ? 4 : -4}deg)` }}><i/></span><span>{frame}<small>Editable frame</small></span></button>)}</details>}
         {tool === 'decorations' && <Decorations
           set={stationerySet} change={setStationerySet} assets={book.assets} upload={uploadArt} busy={uploading}
-          drag={item=>{draggedDecoration.current=item;}} ratio={book.widthMm/book.heightMm}
+          drop={dropDecoration} ratio={book.widthMm/book.heightMm}
           insert={item=>addElement(item.kind ?? 'sticker',prepareDecoration(item,page))}>
           <label>Find a little thing<input value={search} onChange={ev=>setSearch(ev.target.value)} placeholder="A leaf, a bow…"/></label><label>Collection<select value={category} onChange={ev=>setCategory(ev.target.value)}>{['all','romance','botanical','stationery','celebrations','travel'].map(c=><option key={c}>{c}</option>)}</select></label><div className={s.decorations}>{matchingStickers.map(sticker => <button key={sticker} aria-label={`Add ${sticker}`} onClick={() => addElement('sticker', { sticker, name: sticker, text: '', x: 35, y: 35, width: sticker === 'tape' ? 30 : 20, height: sticker === 'tape' ? 10 : 20, color: ['branch','rose','daisy'].includes(sticker) ? '#78836b' : '#79505a', background: sticker === 'tape' ? '#d8c8a4' : '#e8c8bf', rotation: -5 })}><CreativeGraphic element={{ ...newElement('sticker'), sticker, background: '#ead7c5', color: '#79505a' }}/><small>{sticker}</small></button>)}</div>{!matchingStickers.length && <p className={s.help}>No little things match this search.</p>}
         <details><summary>Shapes and borders</summary><div className={s.decorations}>{shapeNames.map(shape => <button key={shape} aria-label={`Add ${shape}`} onClick={() => addElement('shape', { shape, name: shape, text: '', width: 30, height: shape === 'line' || shape === 'arrow' ? 5 : 30, background: '#e8c8bf', fillNone: ['line','arrow','border'].includes(shape) })}><CreativeGraphic element={{ ...newElement('shape'), shape, background: '#e8c8bf' }}/><small>{shape}</small></button>)}</div></details></Decorations>}
@@ -560,10 +572,9 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
               : <span>Choose a tool to add something to this page.</span>}
           </div>
         )}
-        <div ref={viewport} className={`${s.viewport} ${tool==='pan'?s.panning:''}`} onPointerDownCapture={touchDown} onPointerMoveCapture={touchMove} onPointerUpCapture={ev=>{pointers.current.delete(ev.pointerId);if(pointers.current.size<2)pinch.current=null;pan.current=null;}} onPointerCancelCapture={ev=>{pointers.current.delete(ev.pointerId);pinch.current=null;pan.current=null;}} onDragOver={ev=>{if(draggedDecoration.current||ev.dataTransfer.types.includes('Files'))ev.preventDefault();}}
+        <div ref={viewport} className={`${s.viewport} ${tool==='pan'?s.panning:''}`} onPointerDownCapture={touchDown} onPointerMoveCapture={touchMove} onPointerUpCapture={ev=>{pointers.current.delete(ev.pointerId);if(pointers.current.size<2)pinch.current=null;pan.current=null;}} onPointerCancelCapture={ev=>{pointers.current.delete(ev.pointerId);pinch.current=null;pan.current=null;}} onDragOver={ev=>{if(ev.dataTransfer.types.includes('Files'))ev.preventDefault();}}
           onDrop={ev=>{
             ev.preventDefault();
-            if(draggedDecoration.current){dropDecoration(ev);return;}
             if(ev.dataTransfer.files.length){
               const dest=(ev.target as HTMLElement).closest<HTMLElement>('[data-leaf]')?.dataset.leaf;
               if(dest)go(dest);
@@ -574,9 +585,14 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
             {!left && partner}
             <div ref={canvas} data-leaf={page.id} data-current-page={pageIndex+1} data-side={left?'left':'right'} className={`${s.page} ${grid?s.grid:''}`} style={{aspectRatio:book.widthMm/book.heightMm,backgroundColor:page.paper,overflow:bleed?'visible':'hidden'}} onPointerDown={event=>{if(tool!=='draw'){setSelectedIds([]);writeHere(event);}}}>
               <PaperBackground page={page} book={book}/>{safe&&<div className={s.safe} aria-hidden="true"/>}{gutter&&<div className={s.gutter} aria-hidden="true"/>}
-              {page.elements.filter(v=>!v.hidden).map(v=><div key={v.id} data-object={v.id} className={`${shared.object} ${s.object} ${selectedIds.includes(v.id)?s.selected:''} ${v.locked?s.locked:''}`} style={elementStyle(v)} tabIndex={tool==='draw'?-1:0} role="group" aria-label={`${v.name||v.kind}: ${v.text.slice(0,50)}`} onFocus={ev=>{if(ev.target===ev.currentTarget&&!selectedIds.includes(v.id))select(v);}} onKeyDown={ev=>{if(ev.target===ev.currentTarget && ev.key==='Enter'){if(v.kind==='text'&&!v.locked)setInline(v.id);else if(!surfaceMode)inspect();}}} onPointerDown={ev=>start(ev,v,'move')} onPointerMove={move} onPointerUp={()=>finish()} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>{if(gesture.current)finish(true);}} onDoubleClick={ev=>{if(v.kind==='text'&&!v.locked){ev.stopPropagation();setSelectedIds([v.id]);setInline(v.id);}}}>
+              {page.elements.filter(v=>!v.hidden).map(v=><div key={v.id} data-object={v.id} data-material={material(v)} className={`${shared.object} ${s.object} ${motion.movable} ${selectedIds.includes(v.id)?s.selected:''} ${v.locked?s.locked:''}`} style={elementStyle(v)} tabIndex={tool==='draw'?-1:0} role="group" aria-label={`${v.name||v.kind}: ${v.text.slice(0,50)}`} onFocus={ev=>{if(ev.target===ev.currentTarget&&!selectedIds.includes(v.id))select(v);}} onKeyDown={ev=>{if(ev.target===ev.currentTarget && ev.key==='Enter'){if(v.kind==='text'&&!v.locked)setInline(v.id);else if(!surfaceMode)inspect();}}} onPointerDown={ev=>start(ev,v,'move')} onPointerMove={move} onPointerUp={ev=>{if(gesture.current?.mode==='pull')move(ev);finish();}} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>{if(gesture.current)finish(true);}} onDoubleClick={ev=>{if(v.kind==='text'&&!v.locked){ev.stopPropagation();setSelectedIds([v.id]);setInline(v.id);}}}>
                 {inline===v.id?<textarea className={s.inlineText} aria-label="Edit writing on page" autoFocus defaultValue={v.text} maxLength={20000} onPointerDown={ev=>ev.stopPropagation()} onBlur={ev=>{const text=ev.target.value;if(!text && !v.text && !surfaceMode)changePage({...page,elements:page.elements.filter(n=>n.id!==v.id)});else if(text!==v.text)changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,text,runs:editText(n.text,text,n.runs)}:n)});setInline(null);}} onKeyDown={ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.currentTarget.value=v.text;ev.currentTarget.blur();}}}/>:<ElementContent element={v} book={book}/>}
-                {selectedIds.length===1&&selectedIds[0]===v.id&&!v.locked&&!inline&&tool!=='draw'&&<><button className={s.rotate} aria-label="Rotate selected object" onPointerDown={ev=>start(ev,v,'rotate')}>↻</button>{handles.map(handle=><button key={handle} className={`${s.handle} ${s[handle]}`} aria-label={`Resize ${handle} corner or edge`} onPointerDown={ev=>start(ev,v,handle)}/>)}</>}
+                {selectedIds.length===1&&selectedIds[0]===v.id&&!v.locked&&!inline&&tool!=='draw'&&<>
+                  <button className={s.rotate} aria-label="Rotate selected object" onPointerDown={ev=>start(ev,v,'rotate')}>↻</button>
+                  {handles.map(handle=>handle==='e' && material(v)==='washi' && !v.aspectLocked ?
+                    <TapeGrip key={handle} item={v} size={size} start={ev=>start(ev,v,'pull')} resize={patch}/> :
+                    <button key={handle} className={`${s.handle} ${s[handle]}`} aria-label={`Resize ${handle} corner or edge`} onPointerDown={ev=>start(ev,v,handle)}/>)}
+                </>}
               </div>)}
               {!surfaceMode && <span className={s.folio} aria-hidden>{pageIndex+1}</span>}
               <div ref={guides} className={s.guides} aria-hidden="true"/>

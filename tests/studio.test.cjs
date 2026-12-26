@@ -38,6 +38,23 @@ test('stationery fits narrow and wide books, survives export and uses only local
   assert.throws(()=>model.validateBook(book));
 });
 
+test('pulling tape preserves the printed height and pins its left end across page shapes and angles',()=>{
+  for(const page of [{width:200,height:130},{width:270,height:390},{width:1200,height:960}]) {
+    for(const rotation of [-180,-105,-12,0,37,90,180]){
+      const start={...model.newElement('sticker'),sticker:'olive-tape',width:27,height:10,rotation,x:45,y:40};
+      const radians=rotation*Math.PI/180, cos=Math.cos(radians),sin=Math.sin(radians);
+      const anchor=e=>[(e.x+e.width*(1-cos)/2)*page.width,(e.y+e.height/2)*page.height-e.width*sin*page.width/2];
+      const pulled=geometry.pullTape(start,cos*page.width*.15,sin*page.width*.15,page);
+      near(pulled.width,42);
+      near(pulled.height,start.height);
+      anchor(start).forEach((val,i)=>near(val,anchor(pulled)[i]));
+      near(geometry.pullTape(start,-sin*150,cos*150,page).width,start.width);
+      near(geometry.tapeLength(start,-15,page).width,1);
+      near(geometry.tapeLength(start,48,page).width,48);
+    }
+  }
+});
+
 test('postmarks choose the first valid calendar date then use the local day',()=>{
   const day=new Date(2025,0,3,23,50);
   assert.equal(stationery.stampDate([undefined,'2025-02-29','2024-02-29','2025-03-02'],day),'2024-02-29');
