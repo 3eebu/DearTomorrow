@@ -10,3 +10,16 @@
 .ticket em {font:italic 1.1em Georgia;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.ticket:hover i,button.ticket:focus-visible i {background:#ffffff55}
 .player {display:block;width:100%;max-height:60dvh;margin:1em auto;border-radius:10px}
+
+.ticket .record,.record {
+  aspect-ratio:1;border:1px solid #241c18;border-radius:100%;
+  background:radial-gradient(circle,#f5e6cb 0 2%,#584132 2.4% 4%,#e8ba82 5% 18%,#f8dcaa 19% 23%,transparent 24%),
+    conic-gradient(from 18deg,#100e0b00,#ffe6c744 8%,transparent 16% 50%,#f2dac544 61%,transparent 69%),
+    repeating-radial-gradient(circle,#302723,#443832 3%,#271d19 4%);
+  box-shadow:0 .08em .18em #36191466;
+}
+div.record {width:min(22vh,170px);margin:20px auto}
+@media(prefers-reduced-motion:no-preference){
+  .record[data-playing=true] {animation:spin 2.3s linear infinite}
+}
+@keyframes spin {to{transform:rotate(360deg)}}

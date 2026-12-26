@@ -19,7 +19,8 @@ async function run(browser) {
   await page.getByLabel('Book title',{exact:true}).fill('Our seaside summer');
   await click('Open my book');
   const room=await page.locator('[data-panorama]').elementHandle();
-  await click('More tools');
+  await click('Creative Studio');
+  await click('Pages');
   await click('Page 2');
   await click('Templates');
   assert.ok(await room.evaluate(el=>el.isConnected));
@@ -49,7 +50,7 @@ async function run(browser) {
   await click('Back to library');
   await page.reload();
   await click('Continue editing');
-  await click('More tools');
+  await click('Creative Studio');
   await page.setViewportSize({width:390,height:844});
   await click('Media');
   await snap('mobile-media');
@@ -59,7 +60,7 @@ async function run(browser) {
   await click('Done');
   await click('Undo');
   await page.setViewportSize({width:1440,height:900});
-  await click('Read my book ↗');
+  await click('Preview');
   await snap('read-media');
   for(const [name,tag] of [['Our music','audio'],['Waves','video']]){
     await click('Play '+name);

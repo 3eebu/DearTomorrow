@@ -181,7 +181,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
       <div className={s.mobileName}>{book.title}</div>
       <button className={s.tools} onClick={()=>navigate(tools)}>
         <svg viewBox="0 0 24 24" aria-hidden width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 21l1-5L17 3q2-2 4 0t0 4L8 20zM15 5l4 4M4 16l4 4"/></svg>
-        More tools
+        Creative Studio
       </button>
       <button className={s.add} disabled={!!turn} onClick={add} aria-label="Add page">＋ Add page</button>
       <button className={s.read} onClick={()=>navigate(read)}>Read my book →</button>

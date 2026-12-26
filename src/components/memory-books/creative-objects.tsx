@@ -1,8 +1,18 @@
+import { pressedFlowers } from '@/lib/memory-books';
 import type { BookElement, BookPage, DrawingStroke, MemoryBookDocument } from '@/lib/memory-books';
 import type { CSSProperties } from 'react';
 
 // Original code-drawn ornaments. Imported projects cannot supply SVG markup or paths.
 export function CreativeGraphic({ element: e }: { element: BookElement }) {
+  const flower = pressedFlowers.findIndex(id=>id===e.sticker);
+  if (e.kind==='sticker' && flower>=0) {
+    return <div style={{width:'100%',height:'100%',display:'grid',placeItems:'center',containerType:'size'}}>
+      <span role="img" aria-label={e.name || pressedFlowers[flower].slice(8)}
+        style={{width:'min(100cqw,100cqh)',aspectRatio:1,display:'block',
+          backgroundImage:'url(/study/pressed-botanicals.webp)',backgroundSize:'300% 200%',
+          backgroundPosition:(flower%3)*50+'% '+Math.floor(flower/3)*100+'%'}}/>
+    </div>;
+  }
   const common = { fill: e.fillNone ? 'none' : e.background, stroke: e.color, strokeWidth: e.strokeWidth ?? 1.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   const heart = 'M50 86C39 75 10 56 10 34C10 9 41 6 50 28C59 6 90 9 90 34C90 56 61 75 50 86Z';
   const name = e.kind === 'shape' ? e.shape : e.sticker;

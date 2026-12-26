@@ -17,11 +17,14 @@ import { CreativeGraphic, PaperBackground, strokePath } from './creative-objects
 import { PagePaperSettings, StudioInspector } from './studio-inspector';
 import { profileBook } from '@/lib/book-perf';
 import { StudioBookSettings } from './studio-settings';
+import { BookSurface } from './cover-renderer';
+import { Flyleaf } from './flyleaf';
+import { Decorations, StudioDock, pageLabels, pageTools } from './studio-tools';
 import desk from './study/study.module.css';
 import s from './studio.module.css';
 import shared from './memory-books.module.css';
 
-type Tool = 'writing' | 'media' | 'photos' | 'surprises' | 'decorations' | 'draw' | 'paper' | 'templates' | 'layers' | 'book' | 'pan';
+type Tool = 'pages' | 'writing' | 'media' | 'photos' | 'surprises' | 'decorations' | 'draw' | 'paper' | 'templates' | 'layers' | 'book' | 'pan';
 type PhotoTarget = { page: string; object: string; hidden?: { type: SurpriseKind; itemId?: string } };
 type Gesture = { originals: BookElement[]; next: BookElement[]; x: number; y: number; rect: DOMRect; mode: string; pageId: string; nodes: Map<string, HTMLElement>; frames: number[]; previous: number };
 const tools: [Tool, string, string][] = [
@@ -45,7 +48,10 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     }
     return book.pages[0].id;
   }), [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [tool, setTool] = useState<Tool>('writing'), [collection, setCollection] = useState(true), [properties, setProperties] = useState(surfaceMode), [pagesOpen, setPagesOpen] = useState(true);
+  const [tool, setTool] = useState<Tool>(surfaceMode?'writing':'decorations'), [collection, setCollection] = useState(true), [properties, setProperties] = useState(surfaceMode);
+  const [single,setSingle]=useState(surfaceMode);
+  const draggedDecoration=useRef<Partial<BookElement> | undefined>(undefined);
+  const options=useRef<HTMLDetailsElement>(null);
   const [zoom, setZoom] = useState(1), [grid, setGrid] = useState(false), [safe, setSafe] = useState(false), [gutter, setGutter] = useState(false), [snap, setSnap] = useState(true), [bleed, setBleed] = useState(true);
   const [layoutName, setLayoutName] = useState<string | null>(null);
   const [fitWidth, setFitWidth] = useState(400);
@@ -67,6 +73,57 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const frame = useRef(0), gesture = useRef<Gesture | null>(null), drawing = useRef<DrawingStroke | null>(null), erased = useRef(new Set<string>()), layerDrag = useRef('');
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null), pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const page = book.pages.find(p => p.id === pageId) || book.pages[0], pageIndex = book.pages.indexOf(page);
+  // Even-numbered leaves are on the left, with the flyleaf opposite page one.
+  const left = pageIndex%2===1;
+  const facingIndex = pageIndex+(left?1:-1);
+  const facing = book.pages[facingIndex];
+  const pageTool = pageTools.find(value=>value===tool);
+  const activeDock = pageTool?'pages':tool==='surprises'?'media':tool;
+  function closeDrawer(){
+    setProperties(false);
+    setCollection(false);
+    if(tool==='draw'||tool==='pan') setTool('layers');
+  }
+  function chooseTool(next:Tool) {
+    if(collection && (tool===next || next===activeDock)){closeDrawer();return;}
+    setTool(next);setProperties(false);setCollection(true);setSearch('');
+    if(next==='draw'||next==='pan')setSelectedIds([]);
+  }
+  function inspect(){
+    setCollection(false);setProperties(true);
+    if(tool==='draw'||tool==='pan')setTool('layers');
+  }
+  function turn(direction:number){
+    const first=left?pageIndex:pageIndex-1;
+    const target=single?pageIndex+direction:Math.max(0,first+2*direction);
+    if(book.pages[target])go(book.pages[target].id);
+  }
+  function dropDecoration(event:React.DragEvent<HTMLDivElement>) {
+    const item=draggedDecoration.current;
+    draggedDecoration.current=undefined;
+    const leaf=(event.target as HTMLElement).closest<HTMLElement>('[data-leaf]');
+    const dest=book.pages.find(p=>p.id===leaf?.dataset.leaf);
+    if(!leaf||!dest||!item)return;
+    if(dest.elements.length>=LIMITS.elements){onError('This page is full. Choose another page.');return;}
+    const rect=leaf.getBoundingClientRect();
+    const element={...newElement('sticker'),...item,rotation:-5,text:''};
+    element.x=constrain((event.clientX-rect.left)/rect.width*100-element.width/2,0,100-element.width);
+    element.y=constrain((event.clientY-rect.top)/rect.height*100-element.height/2,0,100-element.height);
+    changePage({...dest,elements:[...dest.elements,element]});
+    go(dest.id);
+    setSelectedIds([element.id]);
+  }
+  function writeHere(event:PointerEvent<HTMLDivElement>){
+    if(surfaceMode || tool!=='writing' || !collection || selectedIds.length || inline ||
+      event.button!==0 || pointers.current.size>1 || page.elements.length>=LIMITS.elements)return;
+    event.preventDefault();
+    const rect=event.currentTarget.getBoundingClientRect();
+    const x=constrain((event.clientX-rect.left)/rect.width*100,3,72);
+    const y=constrain((event.clientY-rect.top)/rect.height*100,3,78);
+    const line={...newElement('text'),text:'',x,y,width:Math.min(64,97-x),height:Math.min(31,97-y),fontSize:4,italic:true};
+    changePage({...page,elements:[...page.elements,line]});
+    setSelectedIds([line.id]);setInline(line.id);
+  }
   useEffect(() => {
     if (!surfaceMode) {
       try { localStorage.setItem(editingKey, page.id); } catch { /* Editing still works. */ }
@@ -82,14 +139,19 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   }, []);
   useLayoutEffect(() => {
     const media = matchMedia('(max-width:900px)');
-    const adapt = () => { if (media.matches) { setCollection(false); setProperties(false); } };
+    const adapt = () => { setSingle(surfaceMode||media.matches); if (media.matches) { setCollection(false); setProperties(false); } };
     adapt(); media.addEventListener('change', adapt); return () => media.removeEventListener('change', adapt);
-  }, []);
+  }, [surfaceMode]);
   useLayoutEffect(() => {
     const node = viewport.current; if (!node) return;
-    const fit = () => { const style = getComputedStyle(node); setFitWidth(Math.max(100, Math.min(620, node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), (node.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)) * book.widthMm / book.heightMm))); };
+    const fit = () => {
+      const style = getComputedStyle(node);
+      const width=node.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+      const height=node.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+      setFitWidth(Math.max(100,Math.min(surfaceMode?620:Infinity,width/(single?1:2),height*book.widthMm/book.heightMm)));
+    };
     const observer = new ResizeObserver(fit); observer.observe(node); fit(); return () => observer.disconnect();
-  }, [book.widthMm, book.heightMm]);
+  }, [book.widthMm, book.heightMm,single,surfaceMode]);
   useEffect(() => {
     const node = viewport.current; if (!node) return;
     const wheel = (event: WheelEvent) => { if (event.ctrlKey || event.metaKey) { event.preventDefault(); setZoom(v => constrain(v * Math.exp(-event.deltaY * .003), .5, 3)); } };
@@ -117,7 +179,10 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     if (page.elements.length >= LIMITS.elements) { onError('This page supports 100 objects. Add another page to keep creating.'); return; }
     const element = placeNewObject({ ...newElement(kind), ...patch }, page.elements);
     changePage({ ...page, elements: [...page.elements, element] }); setSelectedIds([element.id]);
-    if (matchMedia('(max-width:900px)').matches) { setCollection(false); setProperties(false); } else setProperties(true);
+    if(surfaceMode) {
+      if(single && matchMedia('(max-width:900px)').matches) setCollection(false);
+      else setProperties(true);
+    } else if(kind==='text'||kind==='note'||kind==='polaroid') inspect();
   }
   async function attachClip(file: File, video: boolean) {
     setPreparingClip(true);
@@ -183,8 +248,8 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const next = content || (copy ? clonePage(source) : book.bookmaking?.desk ? nextDeskPage(source) : blankPage(source.chapterId));
     const pages = [...current.pages]; pages.splice(pages.findIndex(p => p.id === source.id) + 1, 0, next); commit({ ...current, pages }); setPageId(next.id); setSelectedIds([]); setInline(null);
   }
-  async function upload(files: File[], replacement = replaceTarget.current) {
-    replaceTarget.current = null; const destination = replacement?.page || page.id; setUploading(true);
+  async function upload(files: File[], replacement = replaceTarget.current, droppedOn?:string) {
+    replaceTarget.current = null; const destination = replacement?.page || droppedOn || page.id; setUploading(true);
     try {
       for (const file of replacement ? files.slice(0, 1) : files) {
         try { const data = await readPhoto(file); commit(insertPhoto(latest.current, destination, data, file.name, replacement?.object, replacement?.hidden)); }
@@ -248,7 +313,12 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       if (key === 'a') setSelectedIds(page.elements.filter(v => !v.hidden).map(v => v.id));
       if (key === 'g') { if (event.shiftKey) applySelection({ groupId: undefined }); else group(); }
     }
-    if (key === 'escape') { finish(true); setSelectedIds([]); }
+    if (key === 'escape') {
+      finish(true);
+      if(options.current?.open)options.current.open=false;
+      else if(!surfaceMode && (properties||collection))closeDrawer();
+      else setSelectedIds([]);
+    }
     if (['delete','backspace'].includes(key)) { event.preventDefault(); remove(); }
     if (event.key.startsWith('Arrow') && selected.length) {
       event.preventDefault(); const n = event.shiftKey ? 2 : .2;
@@ -301,19 +371,51 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     if (pan.current && viewport.current) { viewport.current.scrollLeft = pan.current.left + pan.current.x - event.clientX; viewport.current.scrollTop = pan.current.top + pan.current.y - event.clientY; }
   }
   function go(id: string) { finish(true); drawFinish(true); setPageId(id); setSelectedIds([]); setInline(null); }
-  const matchingStickers = stickers.filter(v => v.includes(search.toLowerCase()) && (category === 'all' || ({ romance: ['heart','bow'], botanical: ['branch','rose','daisy'], stationery: ['tape','stamp','label','bookmark'], celebrations: ['stars'], travel: ['ticket','postmark'] }[category]?.includes(v))));
+  const matchingStickers = stickers.filter(v => !v.startsWith('pressed-') && v.includes(search.toLowerCase()) && (category === 'all' || ({ romance: ['heart','bow'], botanical: ['branch','rose','daisy'], stationery: ['tape','stamp','label','bookmark'], celebrations: ['stars'], travel: ['ticket','postmark'] }[category]?.includes(v))));
   const selectedSet = new Set(selectedIds);
-  return <div className={s.studio} data-workbench={!surfaceMode} data-room={inRoom} style={{'--binding':book.cover.color} as CSSProperties} data-history={historyTick} data-studio-ready-ms={readyMs}>
-    <header className={s.topbar}><button aria-label={surfaceMode ? "Back to Cover Studio" : deskMode ? "Back to writing" : "Back to library"} onClick={onDone}>← <span className={s.desktopLabel}>{surfaceMode ? "Cover Studio" : deskMode ? "Writing desk" : "Library"}</span></button><div className={s.title}><input aria-label="Book title" readOnly={surfaceMode} maxLength={120} value={book.title} onChange={ev => commit({ ...book, title: ev.target.value }, 'book-title')}/><small role="status">{preparingClip?'Checking playback…':status}{uploading ? ' · Preparing photos…' : ''}</small></div><div className={s.undo}><button disabled={!history.current.past.length} aria-label="Undo" onClick={() => restore(false)}>↶</button><button disabled={!history.current.future.length} aria-label="Redo" onClick={() => restore(true)}>↷</button></div>{!surfaceMode && <details className={s.bookShortcuts}><summary>Book options</summary>
+  const zoomControls=<div className={s.canvasBar}><span>STUDIO <i> / </i> PAGE {pageIndex+1} <i>·</i> {cloud ? "My Space" : "This browser"}</span><div><button aria-label="Zoom out" onClick={()=>setZoom(v=>constrain(v-.25,.5,3))}>−</button><button onClick={()=>setZoom(1)}>Fit page</button><button aria-label="Zoom in" onClick={()=>setZoom(v=>constrain(v+.25,.5,3))}>＋</button><span>{Math.round(zoom*100)}%</span>{surfaceMode && <button aria-pressed={properties} onClick={()=>{if(matchMedia('(max-width:900px)').matches)setCollection(false);setProperties(v=>!v);}}>Properties</button>}</div></div>;
+  const guideControls=<div className={s.viewOptions}>{([['Grid',grid,setGrid],['Safe area',safe,setSafe],['Gutter',gutter,setGutter],['Snapping',snap,setSnap],['Show bleed',bleed,setBleed]] as const).map(([label,checked,set])=><button key={label} aria-pressed={checked} onClick={()=>set(v=>!v)}>{label}</button>)}</div>;
+  const showSelection=surfaceMode||!!selected.length||multiSelect||!!clipboardCount;
+  const partner = !single && <div className={s.partner} data-leaf={facing?.id} data-side={left?'right':'left'}>
+    {facing ? <>
+      <PageContent book={book} page={facing}/>
+      <button className={s.activate} aria-label={'Edit page '+(facingIndex+1)} onClick={()=>go(facing.id)}/>
+      <span className={s.folio}>{facingIndex+1}</span>
+    </> : facingIndex<0 ? book.cover.design?.surfaces.insideFront ?
+      <BookSurface book={book} surface="insideFront"/> :
+      <Flyleaf book={book} write={dedication=>commit({...book,dedication},'dedication')}/> :
+      <button className={s.newLeaf} onClick={()=>addPage()}>＋ Add a page</button>}
+  </div>;
+  return <div className={s.studio} data-workbench={!surfaceMode} data-room={inRoom} data-single={single} style={{'--binding':book.cover.color,'--mark':book.cover.design?.ribbon??book.cover.color} as CSSProperties} data-history={historyTick} data-studio-ready-ms={readyMs}>
+    <header className={s.topbar}>
+      {!surfaceMode && <span className={s.brand}>Dear <em>Tomorrow.</em></span>}
+      <button aria-label={surfaceMode ? "Back to Cover Studio" : deskMode ? "Back to writing" : "Back to library"} onClick={onDone}>← <span className={s.desktopLabel}>{surfaceMode ? "Cover Studio" : deskMode ? "Writing desk" : "Library"}</span></button><div className={s.title}><input aria-label="Book title" readOnly={surfaceMode} maxLength={120} value={book.title} onChange={ev => commit({ ...book, title: ev.target.value }, 'book-title')}/><small role="status">{preparingClip?'Checking playback…':status}{uploading ? ' · Preparing photos…' : ''}</small></div><div className={s.undo}><button disabled={!history.current.past.length} aria-label="Undo" onClick={() => restore(false)}>↶</button><button disabled={!history.current.future.length} aria-label="Redo" onClick={() => restore(true)}>↷</button></div>{!surfaceMode && <details ref={options} className={s.bookShortcuts}
+      onBlur={event=>{if(event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false;}}>
+      <summary aria-label="Book options" title="Book options">•••</summary>
       <div>
+        <button onClick={()=>{chooseTool('book');if(options.current)options.current.open=false;}}>Book settings</button>
+        <button onClick={()=>{chooseTool('pan');if(options.current)options.current.open=false;}}>Zoom &amp; guides</button>
+        <button onClick={()=>{setMultiSelect(v=>!v);if(options.current)options.current.open=false;}}>Select several</button>
         {onCover && <button onClick={onCover}>Cover Studio</button>}
         {onGift && <button onClick={onGift}>Wrap as a gift</button>}
         <button onClick={() => exportBook(latest.current)}>Export backup</button>
       </div>
-    </details>}<button className={shared.primary} onClick={()=>onRead(pageIndex)}>{surfaceMode ? "Physical preview ↗" : "Read my book ↗"}</button></header>
-    <div className={`${s.workspace} ${collection ? s.withCollection : ''} ${properties ? s.withProperties : ''}`}>
-      <nav className={s.rail} aria-label="Creative tools">{tools.filter(t=>!surfaceMode || !["templates","book","surprises","media"].includes(t[0])).map(([name,icon,label]) => <button key={name} title={label} aria-pressed={collection && tool === name} onClick={() => { setTool(name); if(matchMedia('(max-width:900px)').matches)setProperties(false); setCollection(tool !== name || !collection); setSearch(''); }}><b aria-hidden="true">{icon}</b><span>{label}</span></button>)}</nav>
-      {collection && <aside className={s.collection} aria-label={`${tool} collection`}><div className={s.panelHeading}><h2>{tools.find(t=>t[0]===tool)?.[2]}</h2><button aria-label="Close collection" onClick={() => setCollection(false)}>×</button></div>
+    </details>}<button className={shared.primary} aria-label={surfaceMode?undefined:"Preview"} onClick={()=>onRead(pageIndex)}>{surfaceMode ? "Physical preview ↗" : "Preview"}</button></header>
+    {inRoom && <div className={desk.closeup+' '+s.deskSurface} inert aria-hidden><div className={desk.tabletop}/></div>}
+    <div data-drawer={collection||properties} className={`${s.workspace} ${collection ? s.withCollection : ''} ${properties ? s.withProperties : ''}`}>
+      {surfaceMode && <nav className={s.rail} aria-label="Creative tools">{tools.filter(t=>!surfaceMode || !["templates","book","surprises","media"].includes(t[0])).map(([name,icon,label]) => <button key={name} title={label} aria-pressed={collection && tool === name} onClick={() => { setTool(name); if(matchMedia('(max-width:900px)').matches)setProperties(false); setCollection(tool !== name || !collection); setSearch(''); }}><b aria-hidden="true">{icon}</b><span>{label}</span></button>)}</nav>}
+      {collection && <aside key={tool} className={s.collection} data-tool={tool} aria-label={`${tool} collection`}><div className={s.panelHeading}><h2>{pageTool?'Pages':tool==='pan'?'Zoom & guides':tools.find(t=>t[0]===tool)?.[2]}</h2><button aria-label="Close collection" onClick={surfaceMode?()=>setCollection(false):closeDrawer}>×</button></div>
+        {!surfaceMode && pageTool && <div className={s.tabs}>
+          {pageTools.map((id,index)=><button key={id} aria-pressed={tool===id} onClick={()=>setTool(id)}>{id==='pages'?'Browse':pageLabels[index]}</button>)}
+        </div>}
+        {tool==='pages' && <nav className={s.pages} aria-label="Book pages">
+          <button className={s.addPage} onClick={()=>addPage()}>＋<small>Add page</small></button>
+          {book.pages.map((p,i)=><PageThumbnail key={p.id} book={book} page={p} current={p.id===page.id} index={i} onClick={()=>go(p.id)}/>)}
+        </nav>}
+        {(tool==='media'||tool==='surprises') && <div className={s.tabs}>
+          <button aria-pressed={tool==='media'} onClick={()=>setTool('media')}>Sound &amp; film</button>
+          <button aria-pressed={tool==='surprises'} onClick={()=>setTool('surprises')}>Little Surprises</button>
+        </div>}
         {tool === 'surprises' && surpriseKinds.map(kind => <button key={kind} className={s.template} onClick={() => {
           const element = surpriseElement(kind);
           addElement(element.kind, element);
@@ -332,13 +434,13 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           setProperties(true);
         }}>＋ Voice memory</button>}
         {tool === 'paper' && <PagePaperSettings book={book} page={page} changePage={changePage} commit={commit}/>}
-        {tool === 'writing' && <><p className={s.help}>A few words. A whole love letter. Every line is yours.</p>{textStyles.map(([label,fontSize,font,text]) => <button className={s.textSample} key={label} onClick={() => addElement('text', { name: label, fontSize, font, text, height: label === 'Paragraph' || label === 'Handwritten letter' ? 50 : 20, italic: label === 'Quote' })}><strong style={{ fontFamily: font === 'hand' ? 'cursive' : font === 'sans' ? 'Arial' : font === 'mono' ? 'monospace' : 'Georgia' }}>{label}</strong><small>{text.slice(0,42)}</small></button>)}<button onClick={() => addElement('note')}>＋ A folded little note</button></>}
+        {tool === 'writing' && <><p className={s.help}>{surfaceMode?'A few words. A whole love letter.': 'Tap a blank spot to write, or choose a style.'}</p>{textStyles.map(([label,fontSize,font,text]) => <button className={s.textSample} key={label} onClick={() => addElement('text', { name: label, fontSize, font, text, height: label === 'Paragraph' || label === 'Handwritten letter' ? 50 : 20, italic: label === 'Quote' })}><strong style={{ fontFamily: font === 'hand' ? 'cursive' : font === 'sans' ? 'Arial' : font === 'mono' ? 'monospace' : 'Georgia' }}>{label}</strong><small>{text.slice(0,42)}</small></button>)}<button onClick={() => addElement('note')}>＋ A folded little note</button></>}
         {tool === 'photos' && <>
           <p className={s.help} id="book-photograph-storage">{cloud ? 'Each photograph saves privately in My Space unless you share this book.' : 'Each photograph saves in this browser with your book.'}</p>
           <button className={s.upload} aria-describedby="book-photograph-storage" disabled={uploading} onClick={() => { replaceTarget.current = null; photoInput.current?.click(); }}>＋ Add photographs</button><p className={s.help}>Drop JPEG, PNG or WebP files onto the canvas. Up to 8 MB each. Transparent PNGs are welcome.</p><div className={s.assets}>{Object.entries(book.assets).map(([id,a]) => <button key={id} aria-label={`Insert ${a.name}`} onClick={() => addElement('photo', { assetId: id, text: a.name })}><img src={a.data} alt={a.name} loading="lazy"/><small>{a.name}</small></button>)}</div>{!Object.keys(book.assets).length && <p className={s.empty}>Your photographs will live here, ready to use again.</p>}</>}
         {tool === 'photos' && <details><summary>Instant photo frames</summary>{['classic','vintage','wide','mini','retro','thin','custom'].map((frame,i) => <button key={frame} className={s.frameSample} onClick={() => addElement('polaroid', { frame: frame as BookElement['frame'], name: `${frame} instant photo`, background: i===1 ? '#e8dec7' : '#fffaf0', frameMargin: i===5 ? 2 : 5, captionMargin: i===5 ? 9 : 20, width: i===2 ? 62 : i===3 ? 30 : 45, height: i===2 ? 43 : 52 })}><span className={s.miniPolaroid} style={{ background: i===1 ? '#e8dec7' : '#fffaf0', transform: `rotate(${i%2 ? 4 : -4}deg)` }}><i/></span><span>{frame}<small>Editable frame</small></span></button>)}</details>}
-        {tool === 'decorations' && <><label>Find a little thing<input value={search} onChange={ev=>setSearch(ev.target.value)} placeholder="A leaf, a bow…"/></label><label>Collection<select value={category} onChange={ev=>setCategory(ev.target.value)}>{['all','romance','botanical','stationery','celebrations','travel'].map(c=><option key={c}>{c}</option>)}</select></label><div className={s.decorations}>{matchingStickers.map(sticker => <button key={sticker} aria-label={`Add ${sticker}`} onClick={() => addElement('sticker', { sticker, name: sticker, text: '', x: 35, y: 35, width: sticker === 'tape' ? 30 : 20, height: sticker === 'tape' ? 10 : 20, color: ['branch','rose','daisy'].includes(sticker) ? '#78836b' : '#79505a', background: sticker === 'tape' ? '#d8c8a4' : '#e8c8bf', rotation: -5 })}><CreativeGraphic element={{ ...newElement('sticker'), sticker, background: '#ead7c5', color: '#79505a' }}/><small>{sticker}</small></button>)}</div>{!matchingStickers.length && <p className={s.help}>No little things match this search.</p>}</>}
-        {tool === 'decorations' && <details><summary>Shapes and borders</summary><div className={s.decorations}>{shapeNames.map(shape => <button key={shape} aria-label={`Add ${shape}`} onClick={() => addElement('shape', { shape, name: shape, text: '', width: 30, height: shape === 'line' || shape === 'arrow' ? 5 : 30, background: '#e8c8bf', fillNone: ['line','arrow','border'].includes(shape) })}><CreativeGraphic element={{ ...newElement('shape'), shape, background: '#e8c8bf' }}/><small>{shape}</small></button>)}</div></details>}
+        {tool === 'decorations' && <Decorations drag={item=>{draggedDecoration.current=item;}} ratio={book.widthMm/book.heightMm} insert={item=>addElement('sticker',item)}><label>Find a little thing<input value={search} onChange={ev=>setSearch(ev.target.value)} placeholder="A leaf, a bow…"/></label><label>Collection<select value={category} onChange={ev=>setCategory(ev.target.value)}>{['all','romance','botanical','stationery','celebrations','travel'].map(c=><option key={c}>{c}</option>)}</select></label><div className={s.decorations}>{matchingStickers.map(sticker => <button key={sticker} aria-label={`Add ${sticker}`} onClick={() => addElement('sticker', { sticker, name: sticker, text: '', x: 35, y: 35, width: sticker === 'tape' ? 30 : 20, height: sticker === 'tape' ? 10 : 20, color: ['branch','rose','daisy'].includes(sticker) ? '#78836b' : '#79505a', background: sticker === 'tape' ? '#d8c8a4' : '#e8c8bf', rotation: -5 })}><CreativeGraphic element={{ ...newElement('sticker'), sticker, background: '#ead7c5', color: '#79505a' }}/><small>{sticker}</small></button>)}</div>{!matchingStickers.length && <p className={s.help}>No little things match this search.</p>}
+        <details><summary>Shapes and borders</summary><div className={s.decorations}>{shapeNames.map(shape => <button key={shape} aria-label={`Add ${shape}`} onClick={() => addElement('shape', { shape, name: shape, text: '', width: 30, height: shape === 'line' || shape === 'arrow' ? 5 : 30, background: '#e8c8bf', fillNone: ['line','arrow','border'].includes(shape) })}><CreativeGraphic element={{ ...newElement('shape'), shape, background: '#e8c8bf' }}/><small>{shape}</small></button>)}</div></details></Decorations>}
         {tool === 'draw' && <><p className={s.help}>A signature, a small sketch, a line only you could make. Draw directly on the page.</p><div className={s.drawTools}>{(['pencil','pen','marker','highlighter','eraser'] as const).map(name => <button key={name} aria-pressed={drawTool === name} onClick={()=>{setDrawTool(name);if(name!=='eraser'){setDrawWidth(({pencil:.25,pen:.5,marker:1.4,highlighter:2.6})[name]);setDrawOpacity(name==='marker'?.85:1);}}}>{name}</button>)}</div><label>Ink<input type="color" value={drawColor} onChange={ev=>setDrawColor(ev.target.value)}/></label><label>Stroke width<input type="range" min=".1" max="4" step=".1" value={drawWidth} onChange={ev=>setDrawWidth(Number(ev.target.value))}/></label><label>Opacity<input type="range" min=".1" max="1" step=".05" value={drawOpacity} onChange={ev=>setDrawOpacity(Number(ev.target.value))}/></label><p className={s.help}>The eraser removes a touched stroke. Each stroke can be undone or recolored in Properties.</p><button onClick={()=>{setTool('layers');setCollection(false);}}>Done drawing</button></>}
         {tool === 'templates' && <><p className={s.help}>Choose a layout to add a new page. Your current page stays as it is.</p><div className={s.lookbook}>{templateNames.map((name,index)=><button key={name} onClick={()=>addPage(false,templatePage(name,page.chapterId))}>
           <span aria-hidden inert style={{aspectRatio:book.widthMm/book.heightMm}}><PageContent book={book} page={samples[index]}/></span>＋ {name}
@@ -346,29 +448,60 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
         {tool === 'layers' && <><p className={s.help}>Topmost first. Drag a row to reorder, or use the selection toolbar’s layer controls.</p><div className={s.layers}>{[...page.elements].reverse().map(v=><div className={selectedIds.includes(v.id)?s.activeLayer:''} key={v.id} draggable={!v.locked} onDragStart={()=>{layerDrag.current=v.id;}} onDragOver={ev=>ev.preventDefault()} onDrop={ev=>{ev.preventDefault(); const source=page.elements.find(v=>v.id===layerDrag.current);if(!source||source.locked||source===v)return;const items=page.elements.filter(v=>v!==source);items.splice(items.indexOf(v),0,source);changePage({...page,elements:items});}}><button aria-label={`Select layer ${v.name||v.kind}`} aria-pressed={selectedIds.includes(v.id)} onClick={ev=>select(v,ev.shiftKey||multiSelect)}>{v.name||v.text.slice(0,20)||v.kind}{v.groupId&&<small> · group</small>}</button><button aria-label={`${v.hidden?'Show':'Hide'} ${v.name||v.kind}`} onClick={()=>changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,hidden:!n.hidden}:n)})}>{v.hidden?'○':'◉'}</button><button aria-label={`${v.locked?'Unlock':'Lock'} ${v.name||v.kind}`} onClick={()=>changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,locked:!n.locked}:n)})}>{v.locked?'⌑':'◇'}</button></div>)}</div></>}
         {tool === 'book' && <StudioBookSettings book={book} page={page} commit={commit} changePage={changePage} addPage={addPage} go={go}/>}
         {tool === 'pan' && <p className={s.help}>Drag the canvas to look around. Use ⌘ / Ctrl + wheel or two fingers to zoom. Your selection stays in place.</p>}
+        {!surfaceMode && tool==='pan' && <>
+          {zoomControls}
+          {guideControls}
+          <button onClick={closeDrawer}>Done</button>
+        </>}
       </aside>}
       <input hidden ref={movieInput} aria-label="Video file" type="file" accept={movieTypes.join(',')} onChange={ev=>{const file=ev.target.files?.[0];ev.target.value='';if(file)void attachClip(file,true);}}/>
       <input hidden ref={songInput} aria-label="Song file" type="file" accept={songTypes.join(',')} onChange={ev=>{const file=ev.target.files?.[0];ev.target.value='';if(file)void attachClip(file,false);}}/>
       <section className={s.center} aria-label="Page workbench">
-        {inRoom && <div className={desk.closeup} aria-hidden inert><div className={desk.tabletop} style={{animation:'none'}}/></div>}
-        <div className={s.canvasBar}><span>STUDIO <i> / </i> PAGE {pageIndex+1} <i>·</i> {cloud ? "My Space" : "This browser"}</span><div><button aria-label="Zoom out" onClick={()=>setZoom(v=>constrain(v-.25,.5,3))}>−</button><button onClick={()=>setZoom(1)}>Fit page</button><button aria-label="Zoom in" onClick={()=>setZoom(v=>constrain(v+.25,.5,3))}>＋</button><span>{Math.round(zoom*100)}%</span><button aria-pressed={properties} onClick={()=>{if(matchMedia('(max-width:900px)').matches)setCollection(false);setProperties(v=>!v);}}>Properties</button></div></div>
-        <div className={s.selectionBar} aria-label="Selection actions"><button aria-pressed={multiSelect} onClick={()=>setMultiSelect(v=>!v)}>Select several</button>{selected.length ? <><span>{selected.length} selected</span><button disabled={locked} onClick={()=>paste(selected)}>Duplicate</button><button onClick={copySelection}>Copy</button><button disabled={!clipboardCount} onClick={()=>paste()}>Paste</button><button onClick={()=>applySelection({locked:!selected.every(v=>v.locked)},true)}>{selected.every(v=>v.locked)?'Unlock':'Lock'}</button><button disabled={locked} onClick={remove}>Delete</button><details><summary>Arrange ↕</summary><div className={s.popover}><button onClick={()=>layer(1)}>Bring forward</button><button onClick={()=>layer(-1)}>Send backward</button><button onClick={()=>layer(Infinity)}>Bring to front</button><button onClick={()=>layer(-Infinity)}>Send to back</button><button disabled={selected.length<2||selected.some(v=>v.locked)} onClick={group}>Group · ⌘/Ctrl G</button><button onClick={()=>applySelection({groupId:undefined})}>Ungroup · ⇧ ⌘/Ctrl G</button>{(['x','y'] as const).flatMap(axis=>(['start','center','end','distribute'] as const).map(mode=><button key={axis+mode} disabled={locked||(mode==='distribute'&&selected.length<3)} onClick={()=>changePage({...page,elements:alignObjects(page.elements,selectedSet,axis,mode,size)})}>{axis==='x'?'Horizontal':'Vertical'} {mode}</button>))}<label>Move to page<select value="" onChange={ev=>{try{commit(moveObjects(book,page.id,ev.target.value,selectedSet));setSelectedIds([]);}catch(error){onError((error as Error).message);}}}><option value="">Choose a page…</option>{book.pages.filter(p=>p!==page).map(p=><option key={p.id} value={p.id}>Page {book.pages.indexOf(p)+1}</option>)}</select></label></div></details></> : <span>Choose a tool to add something to this page.</span>}</div>
-        <div ref={viewport} className={`${s.viewport} ${tool==='pan'?s.panning:''}`} onPointerDownCapture={touchDown} onPointerMoveCapture={touchMove} onPointerUpCapture={ev=>{pointers.current.delete(ev.pointerId);if(pointers.current.size<2)pinch.current=null;pan.current=null;}} onPointerCancelCapture={ev=>{pointers.current.delete(ev.pointerId);pinch.current=null;pan.current=null;}} onDragOver={ev=>{if(ev.dataTransfer.types.includes('Files'))ev.preventDefault();}} onDrop={ev=>{if(ev.dataTransfer.files.length){ev.preventDefault();void upload([...ev.dataTransfer.files],null);}}}>
-          <div className={s.pageSizer} style={{ '--ratio':book.widthMm/book.heightMm, '--zoom':zoom, width:fitWidth*zoom } as CSSProperties}>
-            <div ref={canvas} className={`${s.page} ${grid?s.grid:''}`} style={{aspectRatio:book.widthMm/book.heightMm,backgroundColor:page.paper,overflow:bleed?'visible':'hidden'}} onPointerDown={()=>{if(tool!=='draw')setSelectedIds([]);}}>
+        {surfaceMode && zoomControls}
+        {showSelection && <div className={s.selectionBar} aria-label="Selection actions">{!surfaceMode && selected.length>0 && <>
+          {e?.kind==='text' && !e.locked && <button onClick={()=>setInline(e.id)}>Edit text</button>}
+          {e && !e.locked && (e.kind==='photo'||e.kind==='polaroid') && <button onClick={()=>{
+            replaceTarget.current={page:page.id,object:e.id};
+            photoInput.current?.click();
+          }}>{e.assetId?'Replace photo':'Choose photo'}</button>}
+          <button onClick={inspect}>Properties</button>
+        </>}
+        <button aria-pressed={multiSelect} onClick={()=>setMultiSelect(v=>!v)}>Select several</button>{!selected.length && clipboardCount>0 && <button onClick={()=>paste()}>Paste</button>}{selected.length ? <><span>{selected.length} selected</span><button disabled={locked} onClick={()=>paste(selected)}>Duplicate</button><button onClick={copySelection}>Copy</button><button disabled={!clipboardCount} onClick={()=>paste()}>Paste</button><button onClick={()=>applySelection({locked:!selected.every(v=>v.locked)},true)}>{selected.every(v=>v.locked)?'Unlock':'Lock'}</button><button disabled={locked} onClick={remove}>Delete</button><details><summary>Arrange ↕</summary><div className={s.popover}><button onClick={()=>layer(1)}>Bring forward</button><button onClick={()=>layer(-1)}>Send backward</button><button onClick={()=>layer(Infinity)}>Bring to front</button><button onClick={()=>layer(-Infinity)}>Send to back</button><button disabled={selected.length<2||selected.some(v=>v.locked)} onClick={group}>Group · ⌘/Ctrl G</button><button onClick={()=>applySelection({groupId:undefined})}>Ungroup · ⇧ ⌘/Ctrl G</button>{(['x','y'] as const).flatMap(axis=>(['start','center','end','distribute'] as const).map(mode=><button key={axis+mode} disabled={locked||(mode==='distribute'&&selected.length<3)} onClick={()=>changePage({...page,elements:alignObjects(page.elements,selectedSet,axis,mode,size)})}>{axis==='x'?'Horizontal':'Vertical'} {mode}</button>))}<label>Move to page<select value="" onChange={ev=>{try{commit(moveObjects(book,page.id,ev.target.value,selectedSet));setSelectedIds([]);}catch(error){onError((error as Error).message);}}}><option value="">Choose a page…</option>{book.pages.filter(p=>p!==page).map(p=><option key={p.id} value={p.id}>Page {book.pages.indexOf(p)+1}</option>)}</select></label></div></details></> : <span>Choose a tool to add something to this page.</span>}</div>}
+        <div ref={viewport} className={`${s.viewport} ${tool==='pan'?s.panning:''}`} onPointerDownCapture={touchDown} onPointerMoveCapture={touchMove} onPointerUpCapture={ev=>{pointers.current.delete(ev.pointerId);if(pointers.current.size<2)pinch.current=null;pan.current=null;}} onPointerCancelCapture={ev=>{pointers.current.delete(ev.pointerId);pinch.current=null;pan.current=null;}} onDragOver={ev=>{if(draggedDecoration.current||ev.dataTransfer.types.includes('Files'))ev.preventDefault();}}
+          onDrop={ev=>{
+            ev.preventDefault();
+            if(draggedDecoration.current){dropDecoration(ev);return;}
+            if(ev.dataTransfer.files.length){
+              const dest=(ev.target as HTMLElement).closest<HTMLElement>('[data-leaf]')?.dataset.leaf;
+              if(dest)go(dest);
+              void upload([...ev.dataTransfer.files],null,dest);
+            }
+          }}>
+          <div className={s.pageSizer} data-spread={!single} style={{ '--ratio':book.widthMm/book.heightMm, '--zoom':zoom, width:fitWidth*zoom*(single?1:2) } as CSSProperties}>
+            {!left && partner}
+            <div ref={canvas} data-leaf={page.id} data-current-page={pageIndex+1} data-side={left?'left':'right'} className={`${s.page} ${grid?s.grid:''}`} style={{aspectRatio:book.widthMm/book.heightMm,backgroundColor:page.paper,overflow:bleed?'visible':'hidden'}} onPointerDown={event=>{if(tool!=='draw'){setSelectedIds([]);writeHere(event);}}}>
               <PaperBackground page={page} book={book}/>{safe&&<div className={s.safe} aria-hidden="true"/>}{gutter&&<div className={s.gutter} aria-hidden="true"/>}
-              {page.elements.filter(v=>!v.hidden).map(v=><div key={v.id} data-object={v.id} className={`${shared.object} ${s.object} ${selectedIds.includes(v.id)?s.selected:''} ${v.locked?s.locked:''}`} style={elementStyle(v)} tabIndex={tool==='draw'?-1:0} role="group" aria-label={`${v.name||v.kind}: ${v.text.slice(0,50)}`} onFocus={ev=>{if(ev.target===ev.currentTarget&&!selectedIds.includes(v.id))select(v);}} onPointerDown={ev=>start(ev,v,'move')} onPointerMove={move} onPointerUp={()=>finish()} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>{if(gesture.current)finish(true);}} onDoubleClick={ev=>{if(v.kind==='text'&&!v.locked){ev.stopPropagation();setSelectedIds([v.id]);setInline(v.id);}}}>
-                {inline===v.id?<textarea className={s.inlineText} aria-label="Edit writing on page" autoFocus defaultValue={v.text} maxLength={20000} onPointerDown={ev=>ev.stopPropagation()} onBlur={ev=>{const text=ev.target.value;if(text!==v.text)changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,text,runs:editText(n.text,text,n.runs)}:n)});setInline(null);}} onKeyDown={ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.currentTarget.value=v.text;ev.currentTarget.blur();}}}/>:<ElementContent element={v} book={book}/>}
+              {page.elements.filter(v=>!v.hidden).map(v=><div key={v.id} data-object={v.id} className={`${shared.object} ${s.object} ${selectedIds.includes(v.id)?s.selected:''} ${v.locked?s.locked:''}`} style={elementStyle(v)} tabIndex={tool==='draw'?-1:0} role="group" aria-label={`${v.name||v.kind}: ${v.text.slice(0,50)}`} onFocus={ev=>{if(ev.target===ev.currentTarget&&!selectedIds.includes(v.id))select(v);}} onKeyDown={ev=>{if(ev.target===ev.currentTarget && ev.key==='Enter'){if(v.kind==='text'&&!v.locked)setInline(v.id);else if(!surfaceMode)inspect();}}} onPointerDown={ev=>start(ev,v,'move')} onPointerMove={move} onPointerUp={()=>finish()} onPointerCancel={()=>finish(true)} onLostPointerCapture={()=>{if(gesture.current)finish(true);}} onDoubleClick={ev=>{if(v.kind==='text'&&!v.locked){ev.stopPropagation();setSelectedIds([v.id]);setInline(v.id);}}}>
+                {inline===v.id?<textarea className={s.inlineText} aria-label="Edit writing on page" autoFocus defaultValue={v.text} maxLength={20000} onPointerDown={ev=>ev.stopPropagation()} onBlur={ev=>{const text=ev.target.value;if(!text && !v.text && !surfaceMode)changePage({...page,elements:page.elements.filter(n=>n.id!==v.id)});else if(text!==v.text)changePage({...page,elements:page.elements.map(n=>n.id===v.id?{...n,text,runs:editText(n.text,text,n.runs)}:n)});setInline(null);}} onKeyDown={ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.currentTarget.value=v.text;ev.currentTarget.blur();}}}/>:<ElementContent element={v} book={book}/>}
                 {selectedIds.length===1&&selectedIds[0]===v.id&&!v.locked&&!inline&&tool!=='draw'&&<><button className={s.rotate} aria-label="Rotate selected object" onPointerDown={ev=>start(ev,v,'rotate')}>↻</button>{handles.map(handle=><button key={handle} className={`${s.handle} ${s[handle]}`} aria-label={`Resize ${handle} corner or edge`} onPointerDown={ev=>start(ev,v,handle)}/>)}</>}
               </div>)}
+              {!surfaceMode && <span className={s.folio} aria-hidden>{pageIndex+1}</span>}
               <div ref={guides} className={s.guides} aria-hidden="true"/>
               {tool==='draw'&&<div className={s.drawingOverlay} onPointerDown={drawStart} onPointerMove={drawMove} onPointerUp={()=>drawFinish()} onPointerCancel={()=>drawFinish(true)}><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path ref={draft} fill="none" stroke={drawColor} strokeWidth={drawWidth} opacity={drawTool==='highlighter'?drawOpacity*.3:drawOpacity} strokeLinecap="round" strokeLinejoin="round"/></svg></div>}
             </div>
+            {left && partner}
           </div>
         </div>
+        {!surfaceMode && <>
+          <div className={s.stepper}>
+            <button aria-label="Previous spread" disabled={pageIndex===0} onClick={()=>turn(-1)}>‹</button>
+            <button aria-label="Browse pages" onClick={()=>chooseTool('pages')}>{pageIndex+1} of {book.pages.length}</button>
+            <button aria-label="Next spread" disabled={pageIndex+(single||!left?1:2)>=book.pages.length} onClick={()=>turn(1)}>›</button>
+          </div>
+          <StudioDock choose={chooseTool} active={collection?activeDock:undefined}/>
+        </>}
         {(selected.some(v=>outside(v,size))||overflow)&&<div className={s.warning} role="status">{overflow?'Some writing extends beyond its text box. Enlarge the box or continue on another page. ':'Artwork extends beyond the paper. It is retained in your project and clipped to the page in Reading. '}</div>}
-        <div className={s.viewOptions}>{([['Grid',grid,setGrid],['Safe area',safe,setSafe],['Gutter',gutter,setGutter],['Snapping',snap,setSnap],['Show bleed',bleed,setBleed]] as const).map(([label,checked,set])=><button key={label} aria-pressed={checked} onClick={()=>set(v=>!v)}>{label}</button>)}{!surfaceMode && <button aria-expanded={pagesOpen} onClick={()=>setPagesOpen(v=>!v)}>Pages {pagesOpen?'⌄':'⌃'}</button>}</div>
-        {pagesOpen&&!surfaceMode&&<nav className={s.pages} aria-label="Book pages"><button className={s.addPage} onClick={()=>addPage()}>＋<small>Add page</small></button>{book.pages.map((p,i)=><PageThumbnail key={p.id} book={book} page={p} current={p.id===page.id} index={i} onClick={()=>go(p.id)}/>)}</nav>}
+        {surfaceMode && guideControls}
       </section>
       {properties&&<aside className={s.properties} aria-label="Selection properties"><div className={s.panelHeading}><h2>{selected.length>1?`${selected.length} little things`:'Make it yours'}</h2><button aria-label="Close properties" onClick={()=>setProperties(false)}>×</button></div>{selected.length>1&&<p className={s.help}>Move the selection together. Use Arrange to group, layer, align or distribute. Select one layer for its individual details.</p>}{selected.length>1&&<form className={s.fields} onSubmit={ev=>{ev.preventDefault();try{const transformed=transformSelection(selected,size,groupScale/100,groupAngle);changePage({...page,elements:page.elements.map(v=>transformed.find(t=>t.id===v.id)||v)});setGroupScale(100);setGroupAngle(0);}catch(error){onError((error as Error).message);}}}><label>Scale selection (%)<input type="number" min="10" max="300" required value={groupScale} onChange={ev=>setGroupScale(ev.target.valueAsNumber)}/></label><label>Rotate selection (°)<input type="number" min="-180" max="180" required value={groupAngle} onChange={ev=>setGroupAngle(ev.target.valueAsNumber)}/></label><button disabled={selected.some(v=>v.locked)} type="submit">Apply to selection</button></form>}<StudioInspector cloud={cloud} book={book} page={page} selected={e} allowSurprises={!surfaceMode} onVoice={(asset) => { if (e) commit(setVoiceAsset(latest.current, page.id, e.id, asset)); }} uploadHidden={(type, itemId) => { if (e) { replaceTarget.current = { page: page.id, object: e.id, hidden: { type, itemId } }; photoInput.current?.click(); } }} patch={patch} changePage={changePage} commit={commit} upload={()=>{if(e){replaceTarget.current={page:page.id,object:e.id};photoInput.current?.click();}}} continueText={()=>{if(!e)return;const p=blankPage(page.chapterId);p.elements=[{...newElement('text'),x:10,y:10,width:80,height:80,font:e.font,fontSize:e.fontSize,color:e.color,text:'Continue your letter here…'}];addPage(false,p);}}/><button className={s.mobileDone} onClick={()=>setProperties(false)}>Done</button></aside>}
     </div>

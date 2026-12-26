@@ -79,7 +79,7 @@ export function MemoryPage({book,page,number,strip,update,busy,tools,error}:Prop
       : e!==writing || !e.id.startsWith('line-') || !matches(e,shape.writing));
   if(custom)return <>
     <div inert className={s.custom}><PageContent page={page} book={book} strip={strip}/></div>
-    <button className={s.customEdit} onClick={tools}>Edit layout in Studio ↗</button>
+    <button className={s.customEdit} onClick={tools}>Edit in Studio</button>
   </>;
 
   function revise(elements:BookElement[]) {

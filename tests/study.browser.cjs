@@ -444,7 +444,8 @@ async function run(browser) {
   await dock.getByText(/Top left drawer · 2 pages · Saved on this device/).waitFor();
   await click('Continue editing');
   assert.equal(await page.getByLabel('Write a memory on page 2').inputValue(),'A second day');
-  await click('More tools');
+  await click('Creative Studio');
+  await click('Pages');
   assert.equal(await button('Page 2').getAttribute('aria-current'),'page');
   await click('Back to writing');
   await click('Previous page');

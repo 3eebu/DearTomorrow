@@ -6,7 +6,8 @@ import { validVoiceAsset, validVoiceDesign, VOICE_BOOK_LIMIT, VOICE_COUNT_LIMIT,
 export type ElementKind = 'text' | 'polaroid' | 'photo' | 'note' | 'shape' | 'sticker' | 'drawing' | 'surprise' | 'voice' | 'clip';
 export type TextRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; color?: string };
 export type DrawingStroke = { id: string; tool: 'pencil' | 'pen' | 'marker' | 'highlighter'; color: string; width: number; opacity: number; points: [number, number, number][] };
-export const stickers = ['heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
+export const pressedFlowers = ['pressed-daisy','pressed-fern','pressed-poppy','pressed-lavender','pressed-cosmos','pressed-olive'] as const;
+export const stickers = [...pressedFlowers, 'heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
 export const shapeNames = ['rectangle', 'ellipse', 'heart', 'star', 'line', 'arrow', 'border', 'highlight'] as const;
 export type BookElement = {
   id: string; kind: ElementKind; x: number; y: number; width: number; height: number;
