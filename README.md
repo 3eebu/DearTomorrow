@@ -2,6 +2,8 @@
 
 Dear Tomorrow is a Next.js website for private letters, books, trees and journeys. Guest libraries save in the browser. Configured development environments also support Supabase accounts and private cloud workspaces.
 
+For the current design direction, screenshots and next milestone, see the [project handoff](MASTER_CONTEXT.md).
+
 ## Run locally
 
 Use Node.js 22 and the checked-in npm lockfile.

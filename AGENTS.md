@@ -21,6 +21,7 @@ This repository is the **single source of truth** for Dear Tomorrow. The canonic
 9. Use a single GitHub-connected deployment project (such as Vercel), once set up by the user, so each approved GitHub push can produce an updated preview. Do not assume existing ChatGPT/Codex preview URLs are auto-synced.
 
 ## Reference files
+- [MASTER_CONTEXT.md](MASTER_CONTEXT.md) is the cross-device handoff for creative direction, current milestones, visual references and proposed next steps.
 - `docs/PROGRESS.md` tracks what is built versus only planned.
 - `docs/INFORMATION_PAGES.md` tracks the About and How It Works work.
 - The founder's master directive is the product specification when available.
