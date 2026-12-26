@@ -5,9 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type C
 import { StationeryDialog } from '@/components/stationery-dialog';
 import { movieTypes, readClip, songTypes } from '@/lib/book-clips';
 import { nextDeskPage } from '@/lib/bookmaking';
-import { blankPage, LIMITS, newElement, uid, stickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
+import { fonts, blankPage, LIMITS, newElement, uid, stickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
-import { constrain, outside, resizeObject, snapPosition, alignObjects, transformSelection, strokeHit } from '@/lib/studio-geometry';
+import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit } from '@/lib/studio-geometry';
 import { copyObjects, insertPhoto, moveObjects, placeNewObject, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
 import { surpriseKinds, surpriseNames, type SurpriseKind } from '@/lib/book-surprises';
 import { StudioHistory } from '@/lib/studio-history';
@@ -19,6 +19,7 @@ import { profileBook } from '@/lib/book-perf';
 import { StudioBookSettings } from './studio-settings';
 import { BookSurface } from './cover-renderer';
 import { Flyleaf } from './flyleaf';
+import { SelectionTools } from './selection-tools';
 import { Decorations, StudioDock, pageLabels, pageTools } from './studio-tools';
 import desk from './study/study.module.css';
 import s from './studio.module.css';
@@ -26,7 +27,7 @@ import shared from './memory-books.module.css';
 
 type Tool = 'pages' | 'writing' | 'media' | 'photos' | 'surprises' | 'decorations' | 'draw' | 'paper' | 'templates' | 'layers' | 'book' | 'pan';
 type PhotoTarget = { page: string; object: string; hidden?: { type: SurpriseKind; itemId?: string } };
-type Gesture = { originals: BookElement[]; next: BookElement[]; x: number; y: number; rect: DOMRect; mode: string; pageId: string; nodes: Map<string, HTMLElement>; frames: number[]; previous: number };
+type Gesture = { snap: ReturnType<typeof dragGuides>; active: boolean; originals: BookElement[]; next: BookElement[]; x: number; y: number; rect: DOMRect; mode: string; pageId: string; nodes: Map<string, HTMLElement>; frames: number[]; previous: number };
 const tools: [Tool, string, string][] = [
   ['writing', 'T', 'Writing'], ['photos', '▧', 'Photographs'], ['media', '♫', 'Media'], ['decorations', '❧', 'Decorations'],
   ['draw', '〰', 'Drawing'], ['paper', '▱', 'Paper'], ['surprises', '✉', 'Little Surprises'],
@@ -73,6 +74,8 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const frame = useRef(0), gesture = useRef<Gesture | null>(null), drawing = useRef<DrawingStroke | null>(null), erased = useRef(new Set<string>()), layerDrag = useRef('');
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null), pointers = useRef(new Map<number, { x: number; y: number }>()), pinch = useRef<{ distance: number; zoom: number } | null>(null);
   const page = book.pages.find(p => p.id === pageId) || book.pages[0], pageIndex = book.pages.indexOf(page);
+  const activePage = useRef(page.id);
+  activePage.current = page.id;
   // Even-numbered leaves are on the left, with the flyleaf opposite page one.
   const left = pageIndex%2===1;
   const facingIndex = pageIndex+(left?1:-1);
@@ -120,7 +123,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const rect=event.currentTarget.getBoundingClientRect();
     const x=constrain((event.clientX-rect.left)/rect.width*100,3,72);
     const y=constrain((event.clientY-rect.top)/rect.height*100,3,78);
-    const line={...newElement('text'),text:'',x,y,width:Math.min(64,97-x),height:Math.min(31,97-y),fontSize:4,italic:true};
+    const line:BookElement={...newElement('text'),text:'',x,y,width:Math.min(64,97-x),height:Math.min(33,97-y),fontSize:4.8,font:'hand',lineHeight:1.18};
     changePage({...page,elements:[...page.elements,line]});
     setSelectedIds([line.id]);setInline(line.id);
   }
@@ -252,7 +255,16 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     replaceTarget.current = null; const destination = replacement?.page || droppedOn || page.id; setUploading(true);
     try {
       for (const file of replacement ? files.slice(0, 1) : files) {
-        try { const data = await readPhoto(file); commit(insertPhoto(latest.current, destination, data, file.name, replacement?.object, replacement?.hidden)); }
+        try {
+          const data = await readPhoto(file);
+          if (!canvas.current) return;
+          const next = insertPhoto(latest.current, destination, data, file.name, replacement?.object, replacement?.hidden);
+          commit(next);
+          if (!surfaceMode && !replacement && activePage.current === destination) {
+            const added = next.pages.find(p=>p.id===destination)?.elements.at(-1);
+            if (added) setSelectedIds([added.id]);
+          }
+        }
         catch (error) { onError(error instanceof Error ? error.message : 'Unable to prepare this photograph.'); }
       }
     } finally { setUploading(false); }
@@ -260,41 +272,67 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   function start(event: PointerEvent<HTMLElement>, element: BookElement, mode: string) {
     if (tool === 'draw' || tool === 'pan' || pointers.current.size > 1) return;
     event.stopPropagation();
-    const additive = event.shiftKey || multiSelect;
+    const additive = mode==='move' && (event.shiftKey || multiSelect);
     const ids = additive ? select(element, true) : selectedIds.includes(element.id) ? selectedIds : select(element);
     if (additive || element.locked || !canvas.current || inline) return;
     event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
     const originals = page.elements.filter(v => ids.includes(v.id) && !v.locked), nodes = new Map<string, HTMLElement>();
     canvas.current.querySelectorAll<HTMLElement>('[data-object]').forEach(node => { if (node.dataset.object) nodes.set(node.dataset.object, node); });
-    gesture.current = { originals, next: originals, x: event.clientX, y: event.clientY, rect: canvas.current.getBoundingClientRect(), mode, pageId: page.id, nodes, frames: [], previous: 0 };
+    const rect = canvas.current.getBoundingClientRect();
+    const fixed = page.elements.filter(v=>!originals.includes(v));
+    gesture.current = { originals, next: originals, x: event.clientX, y: event.clientY, rect,
+      active:false, snap:dragGuides(originals,fixed,rect), mode, pageId: page.id, nodes, frames: [], previous: 0 };
   }
   function move(event: PointerEvent<HTMLElement>) {
     const g = gesture.current; if (!g) return;
     const dx = event.clientX - g.x, dy = event.clientY - g.y;
+    if (!g.active) {
+      if (Math.hypot(dx,dy)<(event.pointerType==='touch'?4:2)) return;
+      g.active=true;
+      g.originals.forEach(v=>g.nodes.get(v.id)?.setAttribute('data-drag',g.mode));
+    }
     if (g.mode === 'move') {
-      let offsetX = dx / g.rect.width * 100, offsetY = dy / g.rect.height * 100;
-      if (snap && !event.altKey && g.originals.length === 1) {
-        const value = snapPosition({ ...g.originals[0], x: g.originals[0].x + offsetX, y: g.originals[0].y + offsetY }, page.elements.filter(v => !selectedIds.includes(v.id)), 6 / g.rect.width * 100);
-        offsetX = value.element.x - g.originals[0].x; offsetY = value.element.y - g.originals[0].y;
-        if (guides.current) { guides.current.style.setProperty('--guide-x', `${value.guides.x ?? -100}%`); guides.current.style.setProperty('--guide-y', `${value.guides.y ?? -100}%`); }
+      const enabled = snap && !event.altKey;
+      const rawX = dx/g.rect.width*100, rawY = dy/g.rect.height*100;
+      const x = enabled ? g.snap.x(rawX) : undefined, y = enabled ? g.snap.y(rawY) : undefined;
+      const offsetX = x?.offset ?? rawX, offsetY = y?.offset ?? rawY;
+      if (guides.current) {
+        guides.current.style.setProperty('--guide-x', (x?.guide ?? -100)+'%');
+        guides.current.style.setProperty('--guide-y', (y?.guide ?? -100)+'%');
       }
       g.next = g.originals.map(v => ({ ...v, x: constrain(v.x + offsetX, -100, 200), y: constrain(v.y + offsetY, -100, 200) }));
     } else if (g.mode === 'rotate') {
       g.next = g.originals.map(v => {
         const cx = g.rect.left + (v.x + v.width / 2) / 100 * g.rect.width, cy = g.rect.top + (v.y + v.height / 2) / 100 * g.rect.height;
-        let a = v.rotation + (Math.atan2(event.clientY - cy, event.clientX - cx) - Math.atan2(g.y - cy, g.x - cx)) * 180 / Math.PI;
-        a = ((a + 540) % 360) - 180; if (event.shiftKey) a = Math.round(a / 15) * 15;
-        return { ...v, rotation: a };
+        const a = v.rotation + (Math.atan2(event.clientY - cy, event.clientX - cx) - Math.atan2(g.y - cy, g.x - cx)) * 180 / Math.PI;
+        const rotation = rotationAngle(a,snap && !event.altKey,event.shiftKey);
+        g.nodes.get(v.id)?.setAttribute('data-angle',Math.round(rotation)+'°');
+        return { ...v, rotation };
       });
     } else g.next = g.originals.map(v => resizeObject(v, dx, dy, g.mode, { width: g.rect.width, height: g.rect.height }, v.aspectLocked || event.shiftKey));
     cancelAnimationFrame(frame.current); frame.current = requestAnimationFrame(time => {
       if (g.previous) g.frames.push(time - g.previous); g.previous = time;
-      g.next.forEach(v => { const node = g.nodes.get(v.id); if (node) Object.assign(node.style, elementStyle(v)); });
+      g.next.forEach((v,i) => {
+        const node = g.nodes.get(v.id);
+        if (!node) return;
+        if(g.mode==='move'){
+          const x=(v.x-g.originals[i].x)*g.rect.width/100;
+          const y=(v.y-g.originals[i].y)*g.rect.height/100;
+          node.style.translate=x+'px '+y+'px';
+        } else Object.assign(node.style, elementStyle(v));
+      });
     });
   }
   function finish(cancel = false) {
     const g = gesture.current; if (!g) return;
     cancelAnimationFrame(frame.current); gesture.current = null;
+    g.originals.forEach(v=>{
+      const node=g.nodes.get(v.id);
+      if(!node)return;
+      node.style.removeProperty('translate');
+      delete node.dataset.drag;
+      delete node.dataset.angle;
+    });
     if (guides.current) { guides.current.style.setProperty('--guide-x', '-100%'); guides.current.style.setProperty('--guide-y', '-100%'); }
     if (cancel) { g.originals.forEach(v => { const node = g.nodes.get(v.id); if (node) Object.assign(node.style, elementStyle(v)); }); return; }
     const current = latest.current;
@@ -320,7 +358,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       else setSelectedIds([]);
     }
     if (['delete','backspace'].includes(key)) { event.preventDefault(); remove(); }
-    if (event.key.startsWith('Arrow') && selected.length) {
+    if (event.key.startsWith('Arrow') && selected.length && !(event.target as HTMLElement).closest('[data-panel]')) {
       event.preventDefault(); const n = event.shiftKey ? 2 : .2;
       const dx = event.key === 'ArrowLeft' ? -n : event.key === 'ArrowRight' ? n : 0, dy = event.key === 'ArrowUp' ? -n : event.key === 'ArrowDown' ? n : 0;
       changePage({ ...page, elements: page.elements.map(v => selectedIds.includes(v.id) && !v.locked ? { ...v, x: constrain(v.x + dx, -100, 200), y: constrain(v.y + dy, -100, 200) } : v) }, `nudge:${selectedIds.join()}`);
@@ -332,7 +370,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const node = e?.kind === 'text' && object?.querySelector<HTMLElement>('[data-writing]');
     if (!node) { setOverflow(false); return; }
     const check = () => setOverflow(node.scrollHeight > node.clientHeight + 2); const observer = new ResizeObserver(check); observer.observe(node); check(); return () => observer.disconnect();
-  }, [e, zoom]);
+  }, [e, zoom, inline]);
   function point(event: PointerEvent) { const rect = canvas.current!.getBoundingClientRect(); return [constrain((event.clientX - rect.left) / rect.width * 100, 0, 100), constrain((event.clientY - rect.top) / rect.height * 100, 0, 100), event.pressure || .5] as [number, number, number]; }
   function drawStart(event: PointerEvent<HTMLDivElement>) {
     if (tool !== 'draw' || pointers.current.size > 1) return;
@@ -376,6 +414,34 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const zoomControls=<div className={s.canvasBar}><span>STUDIO <i> / </i> PAGE {pageIndex+1} <i>·</i> {cloud ? "My Space" : "This browser"}</span><div><button aria-label="Zoom out" onClick={()=>setZoom(v=>constrain(v-.25,.5,3))}>−</button><button onClick={()=>setZoom(1)}>Fit page</button><button aria-label="Zoom in" onClick={()=>setZoom(v=>constrain(v+.25,.5,3))}>＋</button><span>{Math.round(zoom*100)}%</span>{surfaceMode && <button aria-pressed={properties} onClick={()=>{if(matchMedia('(max-width:900px)').matches)setCollection(false);setProperties(v=>!v);}}>Properties</button>}</div></div>;
   const guideControls=<div className={s.viewOptions}>{([['Grid',grid,setGrid],['Safe area',safe,setSafe],['Gutter',gutter,setGutter],['Snapping',snap,setSnap],['Show bleed',bleed,setBleed]] as const).map(([label,checked,set])=><button key={label} aria-pressed={checked} onClick={()=>set(v=>!v)}>{label}</button>)}</div>;
   const showSelection=surfaceMode||!!selected.length||multiSelect||!!clipboardCount;
+  const photoSelected = e && (e.kind==='photo'||e.kind==='polaroid');
+  const arrange = <>
+    <button disabled={locked} onClick={()=>layer(1)}>Bring forward</button>
+    <button disabled={locked} onClick={()=>layer(-1)}>Send backward</button>
+    <button disabled={locked} onClick={()=>layer(Infinity)}>Bring to front</button>
+    <button disabled={locked} onClick={()=>layer(-Infinity)}>Send to back</button>
+    <button disabled={selected.length<2||selected.some(v=>v.locked)} onClick={group}>Group</button>
+    <button disabled={!selected.some(v=>v.groupId&&!v.locked)} onClick={()=>applySelection({groupId:undefined})}>Ungroup</button>
+    {(['x','y'] as const).flatMap(axis=>(['start','center','end','distribute'] as const).map((mode,i)=>
+      <button key={axis+mode} disabled={locked||(mode==='distribute'&&selected.length<3)}
+        onClick={()=>changePage({...page,elements:alignObjects(page.elements,selectedSet,axis,mode,size)})}>
+        {(axis==='x'?['Align left','Center across','Align right','Space across']:['Align top','Center vertically','Align bottom','Space vertically'])[i]}
+      </button>))}
+    <label>Move to page<select value="" disabled={locked||book.pages.length===1}
+      onChange={ev=>{try{commit(moveObjects(book,page.id,ev.target.value,selectedSet));setSelectedIds([]);}catch(error){onError((error as Error).message);}}}>
+      <option value="">Choose a page…</option>{book.pages.map((p,i)=>p!==page && <option key={p.id} value={p.id}>Page {i+1}</option>)}
+    </select></label>
+  </>;
+  const actions = <>
+    <button aria-pressed={multiSelect} onClick={()=>setMultiSelect(v=>!v)}>Select several</button>
+    {!!selected.length && <>
+      <button disabled={locked} onClick={()=>paste(selected)}>Duplicate</button>
+      <button onClick={copySelection}>Copy</button>
+      <button onClick={()=>applySelection({locked:!locked},true)}>{locked?'Unlock':'Lock'}</button>
+      <button disabled={locked} onClick={remove}>Delete</button>
+    </>}
+    {!!clipboardCount && <button onClick={()=>paste()}>Paste</button>}
+  </>;
   const partner = !single && <div className={s.partner} data-leaf={facing?.id} data-side={left?'right':'left'}>
     {facing ? <>
       <PageContent book={book} page={facing}/>
@@ -434,7 +500,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           setProperties(true);
         }}>＋ Voice memory</button>}
         {tool === 'paper' && <PagePaperSettings book={book} page={page} changePage={changePage} commit={commit}/>}
-        {tool === 'writing' && <><p className={s.help}>{surfaceMode?'A few words. A whole love letter.': 'Tap a blank spot to write, or choose a style.'}</p>{textStyles.map(([label,fontSize,font,text]) => <button className={s.textSample} key={label} onClick={() => addElement('text', { name: label, fontSize, font, text, height: label === 'Paragraph' || label === 'Handwritten letter' ? 50 : 20, italic: label === 'Quote' })}><strong style={{ fontFamily: font === 'hand' ? 'cursive' : font === 'sans' ? 'Arial' : font === 'mono' ? 'monospace' : 'Georgia' }}>{label}</strong><small>{text.slice(0,42)}</small></button>)}<button onClick={() => addElement('note')}>＋ A folded little note</button></>}
+        {tool === 'writing' && <><p className={s.help}>{surfaceMode?'A few words. A whole love letter.': 'Tap a blank spot to write, or choose a style.'}</p>{textStyles.map(([label,fontSize,font,text]) => <button className={s.textSample} key={label} onClick={() => addElement('text', { name: label, fontSize, font, text, height: label === 'Paragraph' || label === 'Handwritten letter' ? 50 : 20, italic: label === 'Quote' })}><strong style={{ fontFamily: fonts[font] }}>{label}</strong><small>{text.slice(0,42)}</small></button>)}<button onClick={() => addElement('note')}>＋ A folded little note</button></>}
         {tool === 'photos' && <>
           <p className={s.help} id="book-photograph-storage">{cloud ? 'Each photograph saves privately in My Space unless you share this book.' : 'Each photograph saves in this browser with your book.'}</p>
           <button className={s.upload} aria-describedby="book-photograph-storage" disabled={uploading} onClick={() => { replaceTarget.current = null; photoInput.current?.click(); }}>＋ Add photographs</button><p className={s.help}>Drop JPEG, PNG or WebP files onto the canvas. Up to 8 MB each. Transparent PNGs are welcome.</p><div className={s.assets}>{Object.entries(book.assets).map(([id,a]) => <button key={id} aria-label={`Insert ${a.name}`} onClick={() => addElement('photo', { assetId: id, text: a.name })}><img src={a.data} alt={a.name} loading="lazy"/><small>{a.name}</small></button>)}</div>{!Object.keys(book.assets).length && <p className={s.empty}>Your photographs will live here, ready to use again.</p>}</>}
@@ -458,15 +524,27 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       <input hidden ref={songInput} aria-label="Song file" type="file" accept={songTypes.join(',')} onChange={ev=>{const file=ev.target.files?.[0];ev.target.value='';if(file)void attachClip(file,false);}}/>
       <section className={s.center} aria-label="Page workbench">
         {surfaceMode && zoomControls}
-        {showSelection && <div className={s.selectionBar} aria-label="Selection actions">{!surfaceMode && selected.length>0 && <>
-          {e?.kind==='text' && !e.locked && <button onClick={()=>setInline(e.id)}>Edit text</button>}
-          {e && !e.locked && (e.kind==='photo'||e.kind==='polaroid') && <button onClick={()=>{
-            replaceTarget.current={page:page.id,object:e.id};
-            photoInput.current?.click();
-          }}>{e.assetId?'Replace photo':'Choose photo'}</button>}
-          <button onClick={inspect}>Properties</button>
-        </>}
-        <button aria-pressed={multiSelect} onClick={()=>setMultiSelect(v=>!v)}>Select several</button>{!selected.length && clipboardCount>0 && <button onClick={()=>paste()}>Paste</button>}{selected.length ? <><span>{selected.length} selected</span><button disabled={locked} onClick={()=>paste(selected)}>Duplicate</button><button onClick={copySelection}>Copy</button><button disabled={!clipboardCount} onClick={()=>paste()}>Paste</button><button onClick={()=>applySelection({locked:!selected.every(v=>v.locked)},true)}>{selected.every(v=>v.locked)?'Unlock':'Lock'}</button><button disabled={locked} onClick={remove}>Delete</button><details><summary>Arrange ↕</summary><div className={s.popover}><button onClick={()=>layer(1)}>Bring forward</button><button onClick={()=>layer(-1)}>Send backward</button><button onClick={()=>layer(Infinity)}>Bring to front</button><button onClick={()=>layer(-Infinity)}>Send to back</button><button disabled={selected.length<2||selected.some(v=>v.locked)} onClick={group}>Group · ⌘/Ctrl G</button><button onClick={()=>applySelection({groupId:undefined})}>Ungroup · ⇧ ⌘/Ctrl G</button>{(['x','y'] as const).flatMap(axis=>(['start','center','end','distribute'] as const).map(mode=><button key={axis+mode} disabled={locked||(mode==='distribute'&&selected.length<3)} onClick={()=>changePage({...page,elements:alignObjects(page.elements,selectedSet,axis,mode,size)})}>{axis==='x'?'Horizontal':'Vertical'} {mode}</button>))}<label>Move to page<select value="" onChange={ev=>{try{commit(moveObjects(book,page.id,ev.target.value,selectedSet));setSelectedIds([]);}catch(error){onError((error as Error).message);}}}><option value="">Choose a page…</option>{book.pages.filter(p=>p!==page).map(p=><option key={p.id} value={p.id}>Page {book.pages.indexOf(p)+1}</option>)}</select></label></div></details></> : <span>Choose a tool to add something to this page.</span>}</div>}
+        {showSelection && (!surfaceMode && selected.length>0 ?
+          <SelectionTools key={selectedIds.join()} item={e} count={selected.length} locked={locked}
+            patch={patch} inspect={inspect} photo={e?.assetId?book.assets[e.assetId]:undefined}
+            layer={e?page.elements.indexOf(e)+1:0} total={page.elements.length} arrange={arrange}
+            primary={<>
+              {e?.kind==='text' && !locked && <button onClick={()=>setInline(e.id)}>Edit text</button>}
+              {photoSelected && !locked && <button aria-label={e.assetId?'Replace photo':'Choose photo'} onClick={()=>{
+                replaceTarget.current={page:page.id,object:e.id};
+                photoInput.current?.click();
+              }}>{e.assetId?'Replace':'Choose'}<span className={s.desktopLabel}> photo</span></button>}
+              {multiSelect && <button aria-pressed onClick={()=>setMultiSelect(false)}>Done</button>}
+              {locked && <button onClick={()=>applySelection({locked:false},true)}>Unlock</button>}
+            </>}>
+            {actions}
+          </SelectionTools> :
+          <div className={s.selectionBar} aria-label="Selection actions">
+            {actions}
+            {selected.length>0 ? <details><summary>Arrange ↕</summary><div className={s.popover}>{arrange}</div></details>
+              : <span>Choose a tool to add something to this page.</span>}
+          </div>
+        )}
         <div ref={viewport} className={`${s.viewport} ${tool==='pan'?s.panning:''}`} onPointerDownCapture={touchDown} onPointerMoveCapture={touchMove} onPointerUpCapture={ev=>{pointers.current.delete(ev.pointerId);if(pointers.current.size<2)pinch.current=null;pan.current=null;}} onPointerCancelCapture={ev=>{pointers.current.delete(ev.pointerId);pinch.current=null;pan.current=null;}} onDragOver={ev=>{if(draggedDecoration.current||ev.dataTransfer.types.includes('Files'))ev.preventDefault();}}
           onDrop={ev=>{
             ev.preventDefault();

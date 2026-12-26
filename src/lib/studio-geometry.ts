@@ -65,16 +65,37 @@ export function alignObjects(items: BookElement[], selected: Set<string>, axis: 
   const positions = new Map(sorted.map(e => { const box=boxes.get(e.id)!; const pos = mode === 'distribute' ? cursor : mode === 'start' ? start : mode === 'end' ? end - box[size] : (start + end - box[size]) / 2; cursor += box[size] + gap; return [e.id, e[axis]+pos-box[axis]]; }));
   return items.map(e => positions.has(e.id) ? { ...e, [axis]: positions.get(e.id)! } : e);
 }
-export function snapPosition(e: BookElement, others: BookElement[], threshold = .7) {
-  const guides: { x?: number; y?: number } = {}, result = { ...e };
-  for (const axis of ['x', 'y'] as const) {
-    const size = axis === 'x' ? 'width' : 'height';
-    const targets = [0, 50, 100, ...others.filter(o => !o.hidden).flatMap(o => [o[axis], o[axis] + o[size] / 2, o[axis] + o[size]])];
-    let best = threshold;
-    for (const offset of [0, e[size] / 2, e[size]]) for (const target of targets) {
-      const d = Math.abs(e[axis] + offset - target);
-      if (d < best) { best = d; result[axis] = target - offset; guides[axis] = target; }
-    }
+// Measure the visible edges once per gesture, including the tilt and page proportions.
+export function dragGuides(moving: BookElement[], others: BookElement[], page: Size, distance = 5) {
+  const boxes = moving.map(item => bounds(item, page));
+  const fixed = others.filter(item => !item.hidden).map(item => bounds(item, page));
+  function axis(key: 'x' | 'y', size: 'width' | 'height') {
+    const start = Math.min(...boxes.map(box => box[key]));
+    const end = Math.max(...boxes.map(box => box[key] + box[size]));
+    const edges = [start, (start + end) / 2, end];
+    const targets = [0, 50, 100, ...fixed.flatMap(box => [box[key], box[key] + box[size] / 2, box[key] + box[size]])];
+    const tolerance = distance * 100 / page[size];
+    return (delta: number) => {
+      let best = tolerance, offset = delta, guide: number | undefined;
+      for (const edge of edges) for (const target of targets) {
+        const diff = Math.abs(edge + delta - target);
+        if (diff < best) { best = diff; offset = target - edge; guide = target; }
+      }
+      return { offset, guide };
+    };
   }
-  return { element: result, guides };
+  return { x: axis('x', 'width'), y: axis('y', 'height') };
+}
+
+export function snapPosition(e: BookElement, others: BookElement[], threshold = .7) {
+  const snap = dragGuides([e], others, { width:100, height:100 }, threshold);
+  const x = snap.x(0), y = snap.y(0);
+  return { element: { ...e, x:e.x + x.offset, y:e.y + y.offset }, guides:{x:x.guide, y:y.guide} };
+}
+
+export function rotationAngle(degrees: number, snap: boolean, step = false) {
+  const angle = ((degrees % 360 + 540) % 360) - 180;
+  const upright = Math.round(angle / 90) * 90;
+  if (step) return Math.round(angle / 15) * 15;
+  return snap && Math.abs(angle - upright) <= 2.5 ? upright : angle;
 }

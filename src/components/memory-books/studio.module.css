@@ -137,7 +137,24 @@
 [data-side=left]>.folio {left:5%;right:auto}
 .studio .page[data-side=left] .gutter {left:auto;right:0;transform:scaleX(-1)}
 .studio[data-workbench=true] .page .object {animation:none}
-.studio[data-workbench=true] .page .selected {z-index:5}
+.studio[data-workbench=true] .page .selected:has(.inlineText) {z-index:5}
+.studio[data-workbench=true] .page .object[data-drag] {cursor:grabbing}
+.studio[data-workbench=true] .page .object[data-drag=move] {will-change:translate}
+.studio[data-workbench=true] .page .object[data-angle]:after {
+  content:attr(data-angle);position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  color:#fff8ec;background:#542133;border-radius:18px;padding:4px 9px;font:14px/1.3 'DM Sans',sans-serif;pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference) {
+  .studio[data-workbench=true] .object[data-drag=move]>:first-child {
+    filter:drop-shadow(1px 5px 4px #43220d4f);
+  }
+}
+.studio[data-workbench=true] .object>.handle {width:12px;height:12px;min-height:12px}
+.studio[data-workbench=true] .object>.rotate {cursor:grab}
+.studio[data-workbench=true] .object[data-drag] :is(.handle,.rotate) {opacity:.42}
+.studio[data-workbench=true] .guides:before,.studio[data-workbench=true] .guides:after {
+  background:#883d50;box-shadow:none;opacity:.76
+}
 .studio[data-workbench=true] .page>.folio {text-decoration:underline;text-underline-offset:.32em;text-decoration-color:#82433e80}
 .studio[data-workbench=true] .page .selected .rotate {box-shadow:0 1px 4px #46211b4d}
 .studio .dock button:focus-visible {outline-offset:-2px}
@@ -241,7 +258,8 @@
   .studio[data-workbench=true] .selectionBar>button,.studio[data-workbench=true] .selectionBar summary {font-size:11px;min-height:30px;padding:4px 6px}
   .studio[data-workbench=true] .selectionBar details {position:static}
   .studio[data-workbench=true] .popover {right:0}
-  .studio[data-workbench=true]:has(.selectionBar) {--window:max(76px,10dvh)}
+  .studio[data-workbench=true] .page .handle:after {inset:-9px}
+  .studio[data-workbench=true] .object:is(.selected) :is(.n,.e,.w,.s) {display:none}
   .studio[data-workbench=true] .warning {bottom:calc(var(--bottom) + 2px)}
 }
 @media(max-width:640px) {
@@ -258,15 +276,82 @@
   .studio[data-workbench=true] .selectionBar>button,.studio[data-workbench=true] .selectionBar summary {padding:3px;font-size:10px}
 }
 @media(max-height:550px) and (max-width:900px) {
-  .studio[data-workbench=true] {--window:20px;--bottom:52px;--bar:46px}
+  .studio[data-workbench=true] {--window:52px;--bottom:52px;--bar:46px}
   .studio[data-workbench=true] .dock button {gap:0}
    .studio[data-workbench=true] .stepper {position:absolute;right:4px;top:50%;transform:translateY(-50%);flex-direction:column;padding:0}
   .studio[data-workbench=true] .workspace[data-drawer=true] {flex-direction:row}
   .studio[data-workbench=true] :is(.collection,.properties) {width:43%;max-height:100%;order:0}
-  .studio[data-workbench=true]:has(.selectionBar) {--window:52px}
+
   .studio[data-workbench=true] .stepper button:nth-child(2) {display:none}
   .studio[data-workbench=true] .viewport {padding:12px 54px 18px 12px}
 }
 @media(prefers-reduced-motion:reduce) {
   .studio .specimens button:hover>span {transform:none}
+}
+
+/* Keep the book stationary when tools change. The palette opens into the workspace. */
+.studio[data-workbench=true] .selectionBar[data-context] {
+  background:var(--cream) url(/desk/grain.webp);border:1px solid #ad825e80;
+  flex-wrap:nowrap;gap:2px;padding:3px 6px;border-radius:28px;color:#602b34;
+}
+.primaryTools {display:contents}
+.studio[data-workbench=true] .selectionBar[data-context]>button,
+.studio[data-workbench=true] .selectionBar[data-context]>.primaryTools>button {
+  font:italic 16px/1 Georgia,serif;min-height:37px;padding:4px 12px;white-space:nowrap;display:inline-flex;
+  align-items:center;justify-content:center;border-radius:24px;gap:.25em;
+}
+.selectionBar[data-context] button:is([aria-expanded=true],[aria-pressed=true]) {
+  color:#fff9ee;background:var(--wine)
+}
+.selectionBar[data-context] button:focus-visible {outline-offset:-2px}
+.palette {
+  position:absolute;z-index:10;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:min(298px,96vw);
+  border:1px solid #b185606b;border-radius:19px;background:var(--cream) url(/desk/grain.webp);
+  padding:12px;box-shadow:0 3px 5px #45250d24,0 14px 30px #49221632;max-height:min(54dvh,450px);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+.studio[data-workbench=true] .selectionBar .palette button {
+  font:14px/1.15 'DM Sans',sans-serif;min-height:38px;padding:5px;border-radius:10px;
+}
+.studio .palette small {display:block;font:italic 16px Georgia;margin:3px 0 9px;text-align:center}
+.studio .palette input[type=range] {accent-color:var(--wine);width:100%;padding:0;margin:5px 0 0;min-height:32px}
+.arrangeGrid,.handGrid,.palette[data-panel="More actions"] {display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.arrangeGrid>label {grid-column:1/-1}
+.studio .palette label {font:14px/1.4 'DM Sans',sans-serif;display:grid;gap:4px}
+.studio .palette label :is(input,select) {font-size:16px;border-radius:9px;padding:7px;width:100%}
+.studio .palette .captionField input {font:21px/1.1 Caveat,cursive;color:#4d2f27}
+.studio[data-workbench=true] .selectionBar .palette .handGrid button:first-child {font-size:23px}
+.inkRow,.fineTune,.finishGrid {display:flex;align-items:center;justify-content:space-between;gap:3px}
+.fineTune output {min-width:45px;text-align:center;font:italic 17px Georgia}
+.studio[data-workbench=true] .selectionBar .palette .fineTune button {flex:1;font:16px Georgia;min-width:42px}
+.inkRow {margin:9px 0;border-block:1px solid var(--rule);padding:4px 0}
+.inkRow button i {display:block;width:25px;aspect-ratio:1;border-radius:50%;border:1px solid #633b294d}
+.studio[data-workbench=true] .selectionBar .palette .inkRow button[aria-pressed=true] {
+  background:none;box-shadow:inset 0 0 0 1px var(--wine);border-radius:50%
+}
+.studio[data-workbench=true] .selectionBar .palette .finishGrid button {
+  flex:1;min-width:0;font:italic 14px Georgia;display:grid;justify-items:center;gap:7px;padding:9px 0;
+}
+.finishGrid {margin-bottom:8px}
+.finishGrid span {display:block;width:48px;height:52px;box-shadow:0 2px 4px #41271447;transform:rotate(-4deg)}
+.finishGrid :is(i,img) {display:block;width:100%;height:100%;object-fit:cover;background:linear-gradient(#cbdde2,#abbe88)}
+.studio[data-workbench=true] .palette[data-panel=Frame]>button {width:100%;margin-top:6px;border:1px solid var(--rule)}
+@media(min-width:901px) {
+  .center:has(.page[data-side=right]) .palette {transform:translateX(calc(-100% - 6px))}
+  .center:has(.page[data-side=left]) .palette {transform:translateX(6px)}
+}
+@media(max-width:900px) {
+  .selectionBar[data-high=true] .palette {
+    top:calc(100% + 100dvh - var(--bar) - var(--window) - var(--bottom) - 6px);
+    transform:translate(-50%,-100%);
+  }
+  .studio[data-workbench=true] .selectionBar[data-context] {padding:2px 3px;gap:0}
+  .studio[data-workbench=true] .selectionBar[data-context]>button,
+  .studio[data-workbench=true] .selectionBar[data-context]>.primaryTools>button {
+    font-size:clamp(13px,3.6vw,16px);padding:2px clamp(5px,2vw,12px);min-height:40px;
+  }
+  .studio[data-workbench=true] .selectionBar[data-context] .desktopLabel {display:none}
+  .studio[data-workbench=true] .selectionBar[data-context] button:is([aria-label="Properties"],[aria-label="More actions"]) {min-width:35px}
+  .studio[data-workbench=true] .selectionBar .palette button {min-height:40px}
+  .studio[data-workbench=true] .selectionBar[data-context]:has(.primaryTools button[aria-pressed=true]) button {padding-inline:4px}
 }

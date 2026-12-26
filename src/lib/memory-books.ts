@@ -68,7 +68,7 @@ export function shouldCompleteTurn(direction: 1 | -1, progress: number, velocity
   const flick = ageMs < 100 && (direction === 1 ? velocity < -.4 : velocity > .4);
   return !cancelled && (distance > .38 || flick);
 }
-export const fonts = { serif: 'Georgia, serif', sans: 'Arial, sans-serif', hand: '"Segoe Print", "Bradley Hand", cursive', mono: '"Courier New", monospace' };
+export const fonts = { serif: 'Georgia, serif', sans: 'Arial, sans-serif', hand: 'Caveat, "Segoe Print", "Bradley Hand", cursive', mono: '"Courier New", monospace' };
 export function valleyDesign(title:string,material:MemoryBookDocument['cover']['material']):CoverDesign {
   return {
     version:1,motif:'valley',fabric:material==='smooth'?'matte':material,finish:'matte',lettering:'gold',

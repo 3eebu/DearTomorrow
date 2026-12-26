@@ -6,8 +6,8 @@ const url=new URL('/memory-books',process.env.STUDY_URL || 'http://127.0.0.1:317
 assert.ok(['localhost','127.0.0.1'].includes(url.hostname));
 
 async function run(browser){
-  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
-  page.setDefaultTimeout(5000);
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',hasTouch:true});
+  page.setDefaultTimeout(10000);
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   const button=name=>page.getByRole('button',{name,exact:true});
@@ -34,6 +34,16 @@ async function run(browser){
     const writing=page.getByLabel('Edit writing on page');
     await writing.fill('We missed the turn.\nYou turned up the radio.\nI still love that song.');
     await writing.press('Tab');
+    await click('Style');
+    await click('Book');
+    await click('Handwriting');
+    await click('Mulberry');
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(await canvas.locator('[data-writing]').evaluate(el=>
+      getComputedStyle(el).fontFamily.includes('Caveat') && document.fonts.check('22px Caveat')));
+    await snap('ink');
+    await page.keyboard.press('Escape');
+    assert.equal(await button('Style').getAttribute('aria-expanded'),'false');
     await click('Decorate');
     await click('Add daisy');
     const flower=canvas.locator('[data-object]').filter({has:page.getByRole('img',{name:'daisy'})});
@@ -56,6 +66,27 @@ async function run(browser){
     await canvas.locator('[data-object] img').first().waitFor();
     const image=canvas.locator('[data-object]').first();
     const photo=await image.boundingBox();
+    await click('Frame');
+    await click('Instant');
+    await page.getByLabel('Caption',{exact:true}).fill('The way home');
+    await click('Vintage');
+    await snap('frames');
+    assert.deepEqual(await image.boundingBox(),photo);
+    await click('Tilt');
+    await click('Tilt left');
+    assert.match(await image.getAttribute('style'),/rotate\(-1deg\)/);
+    await click('Straighten');
+    await click('Tilt');
+    assert.deepEqual(await image.boundingBox(),photo);
+    const handle=await button('Rotate selected object').boundingBox();
+    await page.mouse.move(handle.x+handle.width/2, handle.y+handle.height/2);
+    await page.mouse.down();
+    await page.mouse.move(photo.x+photo.width+24,photo.y+photo.height/2,{steps:6});
+    assert.equal(await image.getAttribute('data-angle'),'90°');
+    await page.mouse.up();
+    assert.match(await image.getAttribute('style'),/rotate\(90deg\)/);
+    await click('Undo');
+    assert.deepEqual(await image.boundingBox(),photo);
     await page.mouse.move(photo.x+photo.width/2,photo.y+photo.height/2);
     await page.mouse.down();
     await page.mouse.move(photo.x+photo.width*.71,photo.y+photo.height*.6,{steps:8});
@@ -68,6 +99,12 @@ async function run(browser){
     const active=await canvas.boundingBox();
     await click('Tape');
     await button('Add Honey').dragTo(canvas,{targetPosition:{x:placed.x-active.x+placed.width/2,y:placed.y-active.y}});
+    await click('Arrange');
+    await click('Send to back');
+    assert.equal(await canvas.locator('[data-object]').first().locator('img').count(),0);
+    await click('Bring forward');
+    assert.equal(await canvas.locator('[data-object]').first().locator('img').count(),1);
+    await click('Arrange');
     await click('Pressed flowers');
     await click('Edit page 3');
     await snap('spread');
@@ -96,6 +133,24 @@ async function run(browser){
     await click('Close collection');
     await click('Previous spread');
     assert.equal(await canvas.getAttribute('data-current-page'),'2');
+    assert.match(await canvas.innerText(),/The way home/);
+    const original=await canvas.boundingBox();
+    await image.tap();
+    assert.deepEqual(await canvas.boundingBox(),original);
+    await button('Frame').tap();
+    await snap('phone-frame');
+    for(const width of [320,390,768]){
+      await page.setViewportSize({width,height:844});
+      const bar=page.locator('[data-context]');
+      const bounds=await bar.boundingBox();
+      assert.ok(bounds.x>=0 && bounds.x+bounds.width<=width && bounds.height<=52);
+      assert.ok(await bar.evaluate(node=>[...node.querySelectorAll('button, [data-panel]')].every(child=>{
+        const b=child.getBoundingClientRect();
+        return b.left>=0 && b.top>=0 && b.right<=innerWidth && b.bottom<=innerHeight;
+      })));
+    }
+    await page.setViewportSize({width:390,height:844});
+    await click('Frame');
     await click('Next spread');
     await click('Back to writing');
     await click('Back to library');

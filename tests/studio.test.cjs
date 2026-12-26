@@ -266,6 +266,27 @@ test('aspect locking preserves physical proportions and rotated clipping is dete
   const r=geometry.resizeObject(e,30,20,'se',p,true);near(r.width/r.height,e.width/e.height);
   assert.equal(geometry.outside({...e,x:-10},p),true);
 });
+test('drag snaps the visible rotated group edges, with the same pixel tolerance on both axes',()=>{
+  const page={width:500,height:250};
+  const photo={...model.newElement('photo'),x:20,y:30,width:20,height:20,rotation:90};
+  const other={...photo,x:65,y:20};
+  const guide=geometry.dragGuides([photo],[other,{...photo,hidden:true}],page);
+  near(guide.x(34.2).offset,35);
+  near(guide.x(34.2).guide,70);
+  near(guide.y(-18.4).offset,-20);
+  assert.equal(guide.x(1.2).guide,undefined);
+  assert.equal(guide.y(2.4).guide,undefined);
+  const group=geometry.dragGuides([photo,other],[],page);
+  near(group.x(-2.1).offset,-2.5);
+  near(group.x(-2.1).guide,50);
+});
+test('tilt follows the shortest turn and can bypass the right-angle magnets',()=>{
+  near(geometry.rotationAngle(358,true),0);
+  near(geometry.rotationAngle(358,false),-2);
+  near(geometry.rotationAngle(-271,true),90);
+  near(geometry.rotationAngle(-19,false,true),-15);
+  near(geometry.rotationAngle(723,true),3);
+});
 test('multi-object distribution preserves order and locked objects; snapping reports useful guides', () => {
   const items=[0,20,70].map(x=>({...model.newElement('text'),x,width:10}));const ids=new Set(items.map(e=>e.id));
   const aligned=geometry.alignObjects(items,ids,'x','distribute');near(aligned[1].x,35);
