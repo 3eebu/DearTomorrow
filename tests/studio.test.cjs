@@ -16,6 +16,43 @@ const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, `${a} != ${b}`);
 const bookmaking = load('src/lib/bookmaking.ts');
 const magic = load('src/lib/book-surprises.ts');
 const voice = load('src/lib/book-voice.ts');
+const stationery = load('src/lib/stationery.ts');
+
+test('stationery fits narrow and wide books, survives export and uses only local art', () => {
+  const book=make();
+  assert.equal(Object.keys(stationery.collections).length,8);
+  assert.equal(new Set(stationery.stationeryIds).size,stationery.pieces.length);
+  for(const piece of stationery.pieces) {
+    const [id,,aspect]=piece;
+    if(!id.startsWith('pressed-') && !['dated-postmark','always-yours','love-you'].includes(id))
+      assert.ok(fs.existsSync(path.resolve('public/study/stationery',id+'.webp')),id);
+    for(const ratio of [100/320,320/100]) {
+      const el=stationery.stationeryItem(piece,ratio);
+      near(el.width*ratio/el.height,aspect);
+      assert.ok(el.width>=1 && el.height>=1 && el.x+el.width<=100 && el.y+el.height<=100,id);
+      book.pages[0].elements.push({...model.newElement('sticker'),...el});
+    }
+  }
+  model.validateBook(JSON.parse(JSON.stringify(book)));
+  book.pages[0].elements.at(-1).sticker='../bad';
+  assert.throws(()=>model.validateBook(book));
+});
+
+test('postmarks choose the first valid calendar date then use the local day',()=>{
+  const day=new Date(2025,0,3,23,50);
+  assert.equal(stationery.stampDate([undefined,'2025-02-29','2024-02-29','2025-03-02'],day),'2024-02-29');
+  assert.equal(stationery.stampDate(['','summer'],day),'2025-01-03');
+});
+
+test('personal artwork is reusable, unframed and saved in the book asset budget',()=>{
+  const book=make();
+  const next=doc.insertPhoto(book,book.pages[0].id,'data:image/png;base64,AAAA','Tea.png',undefined,undefined,true);
+  const added=next.pages[0].elements.at(-1);
+  assert.equal(added.fit,'contain');
+  assert.equal(model.validateBook(JSON.parse(JSON.stringify(next))).assets[added.assetId].artwork,true);
+  next.assets[added.assetId].artwork='invalid';
+  assert.throws(()=>model.validateBook(next));
+});
 
 test('media cards share their file until the last reference disappears and reject broken imports',()=>{
   const book=make();

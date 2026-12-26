@@ -1,3 +1,4 @@
+import { stationeryIds } from './stationery';
 import { validSurprise, type Surprise } from './book-surprises';
 import { validGift, type GiftDesign } from './book-gift';
 import {validClip} from './book-clips';
@@ -7,7 +8,8 @@ export type ElementKind = 'text' | 'polaroid' | 'photo' | 'note' | 'shape' | 'st
 export type TextRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean; color?: string };
 export type DrawingStroke = { id: string; tool: 'pencil' | 'pen' | 'marker' | 'highlighter'; color: string; width: number; opacity: number; points: [number, number, number][] };
 export const pressedFlowers = ['pressed-daisy','pressed-fern','pressed-poppy','pressed-lavender','pressed-cosmos','pressed-olive'] as const;
-export const stickers = [...pressedFlowers, 'heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
+export const classicStickers = ['heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
+export const stickers = [...stationeryIds, ...classicStickers] as const;
 export const shapeNames = ['rectangle', 'ellipse', 'heart', 'star', 'line', 'arrow', 'border', 'highlight'] as const;
 export type BookElement = {
   id: string; kind: ElementKind; x: number; y: number; width: number; height: number;
@@ -32,7 +34,7 @@ export type MemoryBookDocument = {
   createdAt: string; updatedAt: string; archived: boolean;
   widthMm: number; heightMm: number; cover: { color: string; material: 'linen' | 'leather' | 'smooth'; design?: CoverDesign };
   chapters: { id: string; title: string; description?: string; color?: string }[]; pages: BookPage[];
-  assets: Record<string, { data: string; name: string }>;
+  assets: Record<string, { data: string; name: string; artwork?: boolean }>;
   templates?: { id: string; title: string; page: BookPage }[];
   bookmaking?: { version: 1; desk?: 'memory'|'blank'; collection?: string; series?: string; volume?: number; contents?: boolean };
   gift?: GiftDesign;
@@ -121,6 +123,7 @@ export function validateBook(input: unknown): MemoryBookDocument {
   if (!b.assets || typeof b.assets !== 'object' || Array.isArray(b.assets) || Object.keys(b.assets).length > 500) return fail();
   let assetSize = 0;
   for (const a of Object.values(b.assets)) {
+    if (a?.artwork !== undefined && typeof a.artwork !== 'boolean') return fail();
     if (!a || !str(a.name, 300) || !str(a.data, 8 * 1024 * 1024) || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a.data)) return fail();
     assetSize += a.data.length;
   }

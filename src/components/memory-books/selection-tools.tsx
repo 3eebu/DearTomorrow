@@ -112,6 +112,7 @@ export function SelectionTools({item, photo, patch, primary, arrange, children, 
     <div data-primary className={s.primaryTools}>{primary}</div>
     {!locked && item && <>
       {photoSelected && panel('Frame',<PhotoStyles item={item} photo={photo} patch={patch}/>)}
+      {item.sticker==='dated-postmark' && <button onClick={inspect}>Postmark</button>}
       {(item.kind==='text'||(item.kind==='note'&&!item.surprise)) && panel('Style',<InkStyles item={item} patch={patch}/>)}
       {panel('Tilt',<>
         <div className={s.fineTune}>

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type C
 import { StationeryDialog } from '@/components/stationery-dialog';
 import { movieTypes, readClip, songTypes } from '@/lib/book-clips';
 import { nextDeskPage } from '@/lib/bookmaking';
-import { fonts, blankPage, LIMITS, newElement, uid, stickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
+import { fonts, blankPage, LIMITS, newElement, uid, classicStickers, shapeNames, validateBook, type BookElement, type BookPage, type DrawingStroke, type ElementKind, type MemoryBookDocument } from '@/lib/memory-books';
 import { exportBook, readPhoto } from '@/lib/memory-book-storage';
 import { constrain, outside, resizeObject, dragGuides, rotationAngle, alignObjects, transformSelection, strokeHit } from '@/lib/studio-geometry';
 import { copyObjects, insertPhoto, moveObjects, placeNewObject, pruneVoiceAssets, setVoiceAsset, surpriseElement, voiceElement } from '@/lib/studio-document';
@@ -20,7 +20,8 @@ import { StudioBookSettings } from './studio-settings';
 import { BookSurface } from './cover-renderer';
 import { Flyleaf } from './flyleaf';
 import { SelectionTools } from './selection-tools';
-import { Decorations, StudioDock, pageLabels, pageTools } from './studio-tools';
+import { cancelStamp, stampDate } from '@/lib/stationery';
+import { Decorations, UploadArt, StudioDock, pageLabels, pageTools } from './studio-tools';
 import desk from './study/study.module.css';
 import s from './studio.module.css';
 import shared from './memory-books.module.css';
@@ -29,7 +30,7 @@ type Tool = 'pages' | 'writing' | 'media' | 'photos' | 'surprises' | 'decoration
 type PhotoTarget = { page: string; object: string; hidden?: { type: SurpriseKind; itemId?: string } };
 type Gesture = { snap: ReturnType<typeof dragGuides>; active: boolean; originals: BookElement[]; next: BookElement[]; x: number; y: number; rect: DOMRect; mode: string; pageId: string; nodes: Map<string, HTMLElement>; frames: number[]; previous: number };
 const tools: [Tool, string, string][] = [
-  ['writing', 'T', 'Writing'], ['photos', '▧', 'Photographs'], ['media', '♫', 'Media'], ['decorations', '❧', 'Decorations'],
+  ['writing', 'T', 'Writing'], ['photos', '▧', 'Photographs'], ['media', '♫', 'Media'], ['decorations', '❧', 'Stationery'],
   ['draw', '〰', 'Drawing'], ['paper', '▱', 'Paper'], ['surprises', '✉', 'Little Surprises'],
   ['templates', '▤', 'Templates'], ['layers', '▰', 'Layers'], ['book', '⌑', 'Book settings'], ['pan', '✥', 'Hand'],
 ];
@@ -51,6 +52,9 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   }), [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [tool, setTool] = useState<Tool>(surfaceMode?'writing':'decorations'), [collection, setCollection] = useState(true), [properties, setProperties] = useState(surfaceMode);
   const [single,setSingle]=useState(surfaceMode);
+  const [stationerySet,setStationerySet]=useState('The Post Office');
+  const artInput=useRef<HTMLInputElement>(null);
+  const uploadArt=()=>artInput.current?.click();
   const draggedDecoration=useRef<Partial<BookElement> | undefined>(undefined);
   const options=useRef<HTMLDetailsElement>(null);
   const [zoom, setZoom] = useState(1), [grid, setGrid] = useState(false), [safe, setSafe] = useState(false), [gutter, setGutter] = useState(false), [snap, setSnap] = useState(true), [bleed, setBleed] = useState(true);
@@ -101,6 +105,11 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const target=single?pageIndex+direction:Math.max(0,first+2*direction);
     if(book.pages[target])go(book.pages[target].id);
   }
+  function prepareDecoration(item:Partial<BookElement>,destination:BookPage) {
+    if(item.sticker!=='dated-postmark')return item;
+    const labels=destination.elements.filter(entry=>entry.kind==='polaroid').map(entry=>entry.dateLabel);
+    return {...item,dateLabel:stampDate([...labels,book.cover.design?.date])};
+  }
   function dropDecoration(event:React.DragEvent<HTMLDivElement>) {
     const item=draggedDecoration.current;
     draggedDecoration.current=undefined;
@@ -109,7 +118,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     if(!leaf||!dest||!item)return;
     if(dest.elements.length>=LIMITS.elements){onError('This page is full. Choose another page.');return;}
     const rect=leaf.getBoundingClientRect();
-    const element={...newElement('sticker'),...item,rotation:-5,text:''};
+    const element={...newElement(item.kind ?? 'sticker'),...prepareDecoration(item,dest)};
     element.x=constrain((event.clientX-rect.left)/rect.width*100-element.width/2,0,100-element.width);
     element.y=constrain((event.clientY-rect.top)/rect.height*100-element.height/2,0,100-element.height);
     changePage({...dest,elements:[...dest.elements,element]});
@@ -180,7 +189,9 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   function restore(forward: boolean) { finish(true); const next = forward ? history.current.redo(latest.current) : history.current.undo(latest.current); if (next) { latest.current = next; onChange(next); setInline(null); setHistoryTick(v => v + 1); } }
   function addElement(kind: ElementKind, patch: Partial<BookElement> = {}) {
     if (page.elements.length >= LIMITS.elements) { onError('This page supports 100 objects. Add another page to keep creating.'); return; }
-    const element = placeNewObject({ ...newElement(kind), ...patch }, page.elements);
+    const object = { ...newElement(kind), ...patch };
+    const cancellation = object.sticker==='dated-postmark' && cancelStamp(object,page.elements);
+    const element = cancellation || placeNewObject(object, page.elements);
     changePage({ ...page, elements: [...page.elements, element] }); setSelectedIds([element.id]);
     if(surfaceMode) {
       if(single && matchMedia('(max-width:900px)').matches) setCollection(false);
@@ -251,14 +262,14 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     const next = content || (copy ? clonePage(source) : book.bookmaking?.desk ? nextDeskPage(source) : blankPage(source.chapterId));
     const pages = [...current.pages]; pages.splice(pages.findIndex(p => p.id === source.id) + 1, 0, next); commit({ ...current, pages }); setPageId(next.id); setSelectedIds([]); setInline(null);
   }
-  async function upload(files: File[], replacement = replaceTarget.current, droppedOn?:string) {
+  async function upload(files: File[], replacement = replaceTarget.current, droppedOn?:string, artwork=false) {
     replaceTarget.current = null; const destination = replacement?.page || droppedOn || page.id; setUploading(true);
     try {
       for (const file of replacement ? files.slice(0, 1) : files) {
         try {
           const data = await readPhoto(file);
           if (!canvas.current) return;
-          const next = insertPhoto(latest.current, destination, data, file.name, replacement?.object, replacement?.hidden);
+          const next = insertPhoto(latest.current, destination, data, file.name, replacement?.object, replacement?.hidden, artwork);
           commit(next);
           if (!surfaceMode && !replacement && activePage.current === destination) {
             const added = next.pages.find(p=>p.id===destination)?.elements.at(-1);
@@ -409,7 +420,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     if (pan.current && viewport.current) { viewport.current.scrollLeft = pan.current.left + pan.current.x - event.clientX; viewport.current.scrollTop = pan.current.top + pan.current.y - event.clientY; }
   }
   function go(id: string) { finish(true); drawFinish(true); setPageId(id); setSelectedIds([]); setInline(null); }
-  const matchingStickers = stickers.filter(v => !v.startsWith('pressed-') && v.includes(search.toLowerCase()) && (category === 'all' || ({ romance: ['heart','bow'], botanical: ['branch','rose','daisy'], stationery: ['tape','stamp','label','bookmark'], celebrations: ['stars'], travel: ['ticket','postmark'] }[category]?.includes(v))));
+  const matchingStickers = classicStickers.filter(v => v.includes(search.toLowerCase()) && (category === 'all' || ({ romance: ['heart','bow'], botanical: ['branch','rose','daisy'], stationery: ['tape','stamp','label','bookmark'], celebrations: ['stars'], travel: ['ticket','postmark'] }[category]?.includes(v))));
   const selectedSet = new Set(selectedIds);
   const zoomControls=<div className={s.canvasBar}><span>STUDIO <i> / </i> PAGE {pageIndex+1} <i>·</i> {cloud ? "My Space" : "This browser"}</span><div><button aria-label="Zoom out" onClick={()=>setZoom(v=>constrain(v-.25,.5,3))}>−</button><button onClick={()=>setZoom(1)}>Fit page</button><button aria-label="Zoom in" onClick={()=>setZoom(v=>constrain(v+.25,.5,3))}>＋</button><span>{Math.round(zoom*100)}%</span>{surfaceMode && <button aria-pressed={properties} onClick={()=>{if(matchMedia('(max-width:900px)').matches)setCollection(false);setProperties(v=>!v);}}>Properties</button>}</div></div>;
   const guideControls=<div className={s.viewOptions}>{([['Grid',grid,setGrid],['Safe area',safe,setSafe],['Gutter',gutter,setGutter],['Snapping',snap,setSnap],['Show bleed',bleed,setBleed]] as const).map(([label,checked,set])=><button key={label} aria-pressed={checked} onClick={()=>set(v=>!v)}>{label}</button>)}</div>;
@@ -470,7 +481,7 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
     {inRoom && <div className={desk.closeup+' '+s.deskSurface} inert aria-hidden><div className={desk.tabletop}/></div>}
     <div data-drawer={collection||properties} className={`${s.workspace} ${collection ? s.withCollection : ''} ${properties ? s.withProperties : ''}`}>
       {surfaceMode && <nav className={s.rail} aria-label="Creative tools">{tools.filter(t=>!surfaceMode || !["templates","book","surprises","media"].includes(t[0])).map(([name,icon,label]) => <button key={name} title={label} aria-pressed={collection && tool === name} onClick={() => { setTool(name); if(matchMedia('(max-width:900px)').matches)setProperties(false); setCollection(tool !== name || !collection); setSearch(''); }}><b aria-hidden="true">{icon}</b><span>{label}</span></button>)}</nav>}
-      {collection && <aside key={tool} className={s.collection} data-tool={tool} aria-label={`${tool} collection`}><div className={s.panelHeading}><h2>{pageTool?'Pages':tool==='pan'?'Zoom & guides':tools.find(t=>t[0]===tool)?.[2]}</h2><button aria-label="Close collection" onClick={surfaceMode?()=>setCollection(false):closeDrawer}>×</button></div>
+      {collection && <aside key={tool} className={s.collection} data-tool={tool} aria-label={`${tool} collection`}><div className={s.panelHeading}><h2>{pageTool?'Pages':tool==='pan'?'Zoom & guides':tools.find(t=>t[0]===tool)?.[2]}</h2>{tool==='decorations' && <UploadArt upload={uploadArt} busy={uploading}/>}<button aria-label="Close collection" onClick={surfaceMode?()=>setCollection(false):closeDrawer}>×</button></div>
         {!surfaceMode && pageTool && <div className={s.tabs}>
           {pageTools.map((id,index)=><button key={id} aria-pressed={tool===id} onClick={()=>setTool(id)}>{id==='pages'?'Browse':pageLabels[index]}</button>)}
         </div>}
@@ -505,7 +516,11 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           <p className={s.help} id="book-photograph-storage">{cloud ? 'Each photograph saves privately in My Space unless you share this book.' : 'Each photograph saves in this browser with your book.'}</p>
           <button className={s.upload} aria-describedby="book-photograph-storage" disabled={uploading} onClick={() => { replaceTarget.current = null; photoInput.current?.click(); }}>＋ Add photographs</button><p className={s.help}>Drop JPEG, PNG or WebP files onto the canvas. Up to 8 MB each. Transparent PNGs are welcome.</p><div className={s.assets}>{Object.entries(book.assets).map(([id,a]) => <button key={id} aria-label={`Insert ${a.name}`} onClick={() => addElement('photo', { assetId: id, text: a.name })}><img src={a.data} alt={a.name} loading="lazy"/><small>{a.name}</small></button>)}</div>{!Object.keys(book.assets).length && <p className={s.empty}>Your photographs will live here, ready to use again.</p>}</>}
         {tool === 'photos' && <details><summary>Instant photo frames</summary>{['classic','vintage','wide','mini','retro','thin','custom'].map((frame,i) => <button key={frame} className={s.frameSample} onClick={() => addElement('polaroid', { frame: frame as BookElement['frame'], name: `${frame} instant photo`, background: i===1 ? '#e8dec7' : '#fffaf0', frameMargin: i===5 ? 2 : 5, captionMargin: i===5 ? 9 : 20, width: i===2 ? 62 : i===3 ? 30 : 45, height: i===2 ? 43 : 52 })}><span className={s.miniPolaroid} style={{ background: i===1 ? '#e8dec7' : '#fffaf0', transform: `rotate(${i%2 ? 4 : -4}deg)` }}><i/></span><span>{frame}<small>Editable frame</small></span></button>)}</details>}
-        {tool === 'decorations' && <Decorations drag={item=>{draggedDecoration.current=item;}} ratio={book.widthMm/book.heightMm} insert={item=>addElement('sticker',item)}><label>Find a little thing<input value={search} onChange={ev=>setSearch(ev.target.value)} placeholder="A leaf, a bow…"/></label><label>Collection<select value={category} onChange={ev=>setCategory(ev.target.value)}>{['all','romance','botanical','stationery','celebrations','travel'].map(c=><option key={c}>{c}</option>)}</select></label><div className={s.decorations}>{matchingStickers.map(sticker => <button key={sticker} aria-label={`Add ${sticker}`} onClick={() => addElement('sticker', { sticker, name: sticker, text: '', x: 35, y: 35, width: sticker === 'tape' ? 30 : 20, height: sticker === 'tape' ? 10 : 20, color: ['branch','rose','daisy'].includes(sticker) ? '#78836b' : '#79505a', background: sticker === 'tape' ? '#d8c8a4' : '#e8c8bf', rotation: -5 })}><CreativeGraphic element={{ ...newElement('sticker'), sticker, background: '#ead7c5', color: '#79505a' }}/><small>{sticker}</small></button>)}</div>{!matchingStickers.length && <p className={s.help}>No little things match this search.</p>}
+        {tool === 'decorations' && <Decorations
+          set={stationerySet} change={setStationerySet} assets={book.assets} upload={uploadArt} busy={uploading}
+          drag={item=>{draggedDecoration.current=item;}} ratio={book.widthMm/book.heightMm}
+          insert={item=>addElement(item.kind ?? 'sticker',prepareDecoration(item,page))}>
+          <label>Find a little thing<input value={search} onChange={ev=>setSearch(ev.target.value)} placeholder="A leaf, a bow…"/></label><label>Collection<select value={category} onChange={ev=>setCategory(ev.target.value)}>{['all','romance','botanical','stationery','celebrations','travel'].map(c=><option key={c}>{c}</option>)}</select></label><div className={s.decorations}>{matchingStickers.map(sticker => <button key={sticker} aria-label={`Add ${sticker}`} onClick={() => addElement('sticker', { sticker, name: sticker, text: '', x: 35, y: 35, width: sticker === 'tape' ? 30 : 20, height: sticker === 'tape' ? 10 : 20, color: ['branch','rose','daisy'].includes(sticker) ? '#78836b' : '#79505a', background: sticker === 'tape' ? '#d8c8a4' : '#e8c8bf', rotation: -5 })}><CreativeGraphic element={{ ...newElement('sticker'), sticker, background: '#ead7c5', color: '#79505a' }}/><small>{sticker}</small></button>)}</div>{!matchingStickers.length && <p className={s.help}>No little things match this search.</p>}
         <details><summary>Shapes and borders</summary><div className={s.decorations}>{shapeNames.map(shape => <button key={shape} aria-label={`Add ${shape}`} onClick={() => addElement('shape', { shape, name: shape, text: '', width: 30, height: shape === 'line' || shape === 'arrow' ? 5 : 30, background: '#e8c8bf', fillNone: ['line','arrow','border'].includes(shape) })}><CreativeGraphic element={{ ...newElement('shape'), shape, background: '#e8c8bf' }}/><small>{shape}</small></button>)}</div></details></Decorations>}
         {tool === 'draw' && <><p className={s.help}>A signature, a small sketch, a line only you could make. Draw directly on the page.</p><div className={s.drawTools}>{(['pencil','pen','marker','highlighter','eraser'] as const).map(name => <button key={name} aria-pressed={drawTool === name} onClick={()=>{setDrawTool(name);if(name!=='eraser'){setDrawWidth(({pencil:.25,pen:.5,marker:1.4,highlighter:2.6})[name]);setDrawOpacity(name==='marker'?.85:1);}}}>{name}</button>)}</div><label>Ink<input type="color" value={drawColor} onChange={ev=>setDrawColor(ev.target.value)}/></label><label>Stroke width<input type="range" min=".1" max="4" step=".1" value={drawWidth} onChange={ev=>setDrawWidth(Number(ev.target.value))}/></label><label>Opacity<input type="range" min=".1" max="1" step=".05" value={drawOpacity} onChange={ev=>setDrawOpacity(Number(ev.target.value))}/></label><p className={s.help}>The eraser removes a touched stroke. Each stroke can be undone or recolored in Properties.</p><button onClick={()=>{setTool('layers');setCollection(false);}}>Done drawing</button></>}
         {tool === 'templates' && <><p className={s.help}>Choose a layout to add a new page. Your current page stays as it is.</p><div className={s.lookbook}>{templateNames.map((name,index)=><button key={name} onClick={()=>addPage(false,templatePage(name,page.chapterId))}>
@@ -594,6 +609,11 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
         <div className="dt-sheet-actions"><button className="dt-tactile-primary" type="submit">Save layout</button></div>
       </form>
     </StationeryDialog>}
+    <input ref={artInput} hidden type="file" multiple accept="image/png,image/webp,image/jpeg" onChange={ev=>{
+      const files=[...(ev.target.files||[])];
+      ev.target.value='';
+      if(files.length){setStationerySet('My artwork');void upload(files,null,page.id,true);}
+    }}/>
     <input ref={photoInput} hidden type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={ev=>{const files=[...(ev.target.files||[])];ev.target.value='';if(files.length)void upload(files);}}/>
   </div>;
 }

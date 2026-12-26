@@ -78,8 +78,10 @@ export function copyObjects(elements: BookElement[], offset = 3) {
     return { ...e, id: uid(), x: Math.min(200, e.x + offset), y: Math.min(200, e.y + offset), groupId: e.groupId ? groups.get(e.groupId) : undefined };
   });
 }
+export const artworkPlacement = {fit:'contain',aspectLocked:true,width:30,height:30,x:35,y:35,shadow:0} as const;
+
 export function insertPhoto(book: MemoryBookDocument, pageId: string, data: string, name: string, targetId?: string,
-  hidden?: { type: SurpriseKind; itemId?: string }): MemoryBookDocument {
+  hidden?: { type: SurpriseKind; itemId?: string }, artwork=false): MemoryBookDocument {
   const page = book.pages.find(p => p.id === pageId);
   const target = page?.elements.find(e => e.id === targetId && !e.locked);
   const surprise = target?.surprise;
@@ -90,7 +92,7 @@ export function insertPhoto(book: MemoryBookDocument, pageId: string, data: stri
   if (!targetId && page.elements.length >= LIMITS.elements) throw new Error('This page already has 100 objects. Add another page for this photograph.');
   if (Object.keys(book.assets).length >= 500 || Object.values(book.assets).reduce((n, a) => n + a.data.length, data.length) > LIMITS.assetBytes) throw new Error('This book has reached its 24 MB photo budget. Export a backup and begin another volume.');
   const id = uid();
-  const element = placeNewObject({ ...newElement('photo'), assetId: id, text: name.slice(0, 300) }, page.elements);
+  const element = placeNewObject({ ...newElement('photo'), ...(artwork && artworkPlacement), assetId: id, text: name.slice(0, 300) }, page.elements);
   let replacement: BookElement | undefined = target && { ...target, assetId: id };
   if (target && surprise && hidden) {
     const changed = surprise.type === 'pocket'
@@ -98,7 +100,7 @@ export function insertPhoto(book: MemoryBookDocument, pageId: string, data: stri
       : { ...surprise, message: { ...surprise.message, assetId: id } };
     replacement = { ...target, surprise: changed };
   }
-  const next = { ...book, assets: { ...book.assets, [id]: { data, name: name.slice(0, 300) } },
+  const next = { ...book, assets: { ...book.assets, [id]: { data, name: name.slice(0, 300), ...(artwork && {artwork}) } },
     pages: book.pages.map(p => p.id !== pageId ? p : { ...p,
       elements: replacement ? p.elements.map(e => e.id === targetId ? replacement : e) : [...p.elements, element] }) };
   if (projectBytes(next) > LIMITS.projectBytes) throw new Error('This project has reached its 30 MB project budget. Export a backup and begin another volume.');

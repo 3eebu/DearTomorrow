@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { newElement, pressedFlowers, type BookElement } from '@/lib/memory-books';
+import { newElement, type BookElement, type MemoryBookDocument } from '@/lib/memory-books';
+import { collections, pieces, stampDate, stationeryItem } from '@/lib/stationery';
+import { artworkPlacement } from '@/lib/studio-document';
 import { CreativeGraphic } from './creative-objects';
 import s from './studio.module.css';
 
@@ -27,7 +29,6 @@ export function StudioDock({active,choose}:{active?:string;choose:(tool:DockTool
   </nav>;
 }
 
-const sets=['Pressed flowers','Tape','Stamps','All'] as const;
 const extras=[
   ['Honey','tape','#e7c581','#aa743d'],['Rose','tape','#e9b7af','#9e635f'],
   ['Sage','tape','#bbc7a2','#707854'],['Sky','tape','#bbd0da','#677d96'],
@@ -35,28 +36,101 @@ const extras=[
   ['Admit one','ticket','#e2d8b0','#87582f'],['Keepsake','label','#cdd4bf','#45634c']
 ] as const;
 
-export function Decorations({insert,children,ratio,drag}:{
-  insert:(item:Partial<BookElement>)=>void; drag:(item?:Partial<BookElement>)=>void; children:React.ReactNode;ratio:number
+const favouritesKey='dt-stationery-favourites-v1';
+function readFavourites():string[] {
+  try {
+    const saved=JSON.parse(localStorage.getItem(favouritesKey) || '[]');
+    return Array.isArray(saved) ? pieces.map(([id])=>id).filter(id=>saved.includes(id)) : [];
+  } catch { return []; }
+}
+
+function Heart({filled}:{filled:boolean}) {
+  return <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill={filled?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6">
+    <path d="M12 21 4 13C-3 5 7-1 12 6c5-7 15-1 8 7Z"/>
+  </svg>;
+}
+
+export function UploadArt({upload,busy}:{upload:()=>void;busy:boolean}) {
+  return <button className={s.uploadArt} disabled={busy} aria-label="Upload artwork" title="Upload artwork" onClick={upload}>
+    <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 16V3m-5 5 5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/>
+    </svg><span>Upload artwork</span>
+  </button>;
+}
+
+export function Decorations({insert,children,ratio,drag,assets,upload,busy,set,change}:{
+  insert:(item:Partial<BookElement>)=>void; drag:(item?:Partial<BookElement>)=>void; children:React.ReactNode;ratio:number;
+  assets:MemoryBookDocument['assets'];upload:()=>void;busy:boolean;set:string;change:(next:string)=>void;
 }) {
-  const [set,change]=useState<typeof sets[number]>('Pressed flowers');
-  const items:Partial<BookElement>[]=set==='Pressed flowers'
-    ? pressedFlowers.map(sticker=>({sticker,name:sticker.slice(8),aspectLocked:true,width:Math.min(30,38/ratio),height:Math.min(30*ratio,38)}))
-    : extras.filter(([,sticker])=>(set==='Tape')===(sticker==='tape')).map(([name,sticker,background,color])=>
-      ({name,sticker,background,color,width:sticker==='tape'?32:24,height:sticker==='tape'?12:24}));
+  const [favourites,save]=useState(readFavourites);
+  const [previous,remember]=useState('The Post Office');
+  const filter=set==='Favourites';
+  function choose(next:string) {
+    if(next==='Favourites')remember(set);
+    change(next);
+  }
+  const [warning,warn]=useState(false);
+  function favourite(key:string) {
+    const next=favourites.includes(key)?favourites.filter(id=>id!==key):[...favourites,key];
+    save(next);
+    try { localStorage.setItem(favouritesKey,JSON.stringify(next)); }
+    catch { warn(true); }
+  }
+  const showClassic=!filter && set==='Classics & shapes';
+  const showUploads=!filter && set==='My artwork';
+  const selection=filter ? pieces.filter(([id])=>favourites.includes(id)) :
+    collections[set as keyof typeof collections] ?? [];
+  const items:Partial<BookElement>[]=selection.map(piece=>stationeryItem(piece,ratio));
+  if(showClassic) for(const [name,sticker,background,color] of extras) {
+    items.push({name,sticker,background,color,width:sticker==='tape'?32:24,height:sticker==='tape'?12:24,
+      text:'',x:35,y:32,rotation:-5});
+  }
+  if(showUploads) for(const [assetId,asset] of Object.entries(assets)) {
+    if(asset.artwork) items.push({...artworkPlacement,kind:'photo',assetId,name:asset.name.slice(0,100),text:asset.name});
+  }
   return <>
-    <div className={s.tabs}>{sets.map(tab=><button key={tab} aria-pressed={set===tab} onClick={()=>change(tab)}>{tab}</button>)}</div>
-    {set==='All'?children:<div className={s.specimens}>
-      {items.map(item=><button key={item.name} aria-label={'Add '+item.name} draggable
-        onDragStart={event=>{
-          event.dataTransfer.effectAllowed='copy';
-          event.dataTransfer.setData('application/x-dear-decoration',item.sticker!);
-          drag(item);
-        }}
-        onDragEnd={()=>drag()}
-        onClick={()=>insert({...item,rotation:-5,text:'',x:35,y:32})}>
-        <span aria-hidden><CreativeGraphic element={{...newElement('sticker','sample'),...item}}/></span>
-        {item.name}
-      </button>)}
-    </div>}
+    <div className={s.stationeryBar}>
+      <select aria-label="Stationery collection" value={set} onChange={ev=>choose(ev.target.value)}>
+        {[...Object.keys(collections),'My artwork','Favourites','Classics & shapes'].map(name=><option key={name}>{name}</option>)}
+      </select>
+      <button aria-pressed={filter} aria-label="Show favourites" title={filter?'Back to collection':'Show favourites'} onClick={()=>choose(filter?previous:'Favourites')}>
+        <Heart filled={filter}/>
+      </button>
+    </div>
+    {warning && <p role="status" className={s.help}>This browser could not save your favourites.</p>}
+    {filter && !items.length && <p className={s.help}>Use the heart beside a piece to keep it here on this device.</p>}
+    {showUploads && <p className={s.help}>Upload a PNG, WebP or JPEG up to 8 MB. Your artwork stays with this book.</p>}
+    <div className={s.specimens} key={set}>
+      {items.map(item=>{
+        const key=item.assetId || item.sticker!;
+        const liked=favourites.includes(key);
+        const art=item.assetId && assets[item.assetId];
+        const sample={...newElement('sticker','sample'),...item};
+        if(item.sticker==='dated-postmark')sample.dateLabel=stampDate([]);
+        return <div className={s.piece} key={showClassic?item.name:key}>
+          <button aria-label={'Add '+item.name} draggable
+            onDragStart={event=>{
+              event.dataTransfer.effectAllowed='copy';
+              event.dataTransfer.setData('application/x-dear-decoration',key);
+              drag(item);
+            }}
+            onDragEnd={()=>drag()}
+            onClick={()=>insert(item)}>
+            <span aria-hidden style={art?{background:`center/contain no-repeat url("${art.data}")`}:undefined}>
+              {!art && (item.sticker?.endsWith('-tape') ?
+                <span style={{display:'block',width:'100%',aspectRatio:3.6}}><CreativeGraphic element={sample}/></span>
+                : <CreativeGraphic element={sample}/>)}
+            </span>
+            <em>{item.name}</em>
+          </button>
+          {!art && !showClassic && <button className={s.favourite} aria-pressed={liked} aria-label={'Favourite '+item.name}
+            title={liked?'Remove from favourites':'Save to favourites'} onClick={()=>favourite(key)}>
+            <Heart filled={liked}/>
+          </button>}
+        </div>;
+      })}
+    </div>
+    {showClassic && children}
+    <div className={s.uploadRow}><UploadArt upload={upload} busy={busy}/></div>
   </>;
 }

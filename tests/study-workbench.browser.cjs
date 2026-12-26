@@ -12,6 +12,7 @@ async function run(browser){
   page.on('pageerror',err=>errors.push(err.message));
   const button=name=>page.getByRole('button',{name,exact:true});
   const click=name=>button(name).click();
+  const choose=name=>page.getByRole('combobox',{name:'Stationery collection'}).selectOption(name);
   const canvas=page.locator('[data-current-page]');
   const snap=async name=>{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
@@ -23,8 +24,18 @@ async function run(browser){
     await page.getByLabel('Book title',{exact:true}).fill('Our summer in the hills');
     await click('Open my book');
     await click('Creative Studio');
-    await button('Add daisy').waitFor();
+    await button('Add Alpine').waitFor();
+    await page.evaluate(()=>document.fonts.ready);
     await snap('first');
+    await click('Favourite Alpine');
+    await click('Show favourites');
+    assert.equal(await button('Add Alpine').count(),1);
+    assert.equal(await button('Add Letter').count(),0);
+    for(const [name,piece] of [['Paper Drawer','Railway'],['Little Things','Silk bow'],['From Home','Tea time'],['Love Letters','Always yours']]){
+      await choose(name);
+      await button('Add '+piece).waitFor();
+    }
+    await choose('Pressed flowers');
     await click('Next spread');
     await click('＋ Add a page');
     assert.equal(await canvas.getAttribute('data-current-page'),'3');
@@ -97,7 +108,7 @@ async function run(browser){
     await button('Add daisy').waitFor();
     const placed=await image.boundingBox();
     const active=await canvas.boundingBox();
-    await click('Tape');
+    await choose('Classics & shapes');
     await button('Add Honey').dragTo(canvas,{targetPosition:{x:placed.x-active.x+placed.width/2,y:placed.y-active.y}});
     await click('Arrange');
     await click('Send to back');
@@ -105,16 +116,47 @@ async function run(browser){
     await click('Bring forward');
     assert.equal(await canvas.locator('[data-object]').first().locator('img').count(),1);
     await click('Arrange');
-    await click('Pressed flowers');
+    await choose('Pressed flowers');
     await click('Edit page 3');
     await snap('spread');
-    await click('Tape');
+    await choose('Classics & shapes');
     await click('Add Honey');
     await click('Undo');
-    await click('Stamps');
     await click('Add Love');
     await click('Undo');
-    await click('Pressed flowers');
+    await choose('Washi Tape');
+    await click('Add Olive vine');
+    await canvas.getByRole('img',{name:'Olive vine'}).waitFor();
+    await click('Undo');
+    await choose('The Post Office');
+    await button('Add Alpine').dragTo(canvas,{targetPosition:{x:rect.width*.85,y:rect.height*.19}});
+    await click('Add Postmark');
+    const stamp=await canvas.getByRole('img',{name:'Alpine'}).boundingBox();
+    const mark=await canvas.getByRole('img',{name:'Postmark'}).boundingBox();
+    assert.ok(mark.x<stamp.x && mark.x+mark.width>stamp.x && mark.y<stamp.y+stamp.height);
+    await click('Postmark');
+    await page.getByLabel('Postmark place').fill('Lahore');
+    await page.getByLabel('Postmark date').fill('2023-08-14');
+    await click('Close properties');
+    await click('Decorate');
+    await canvas.getByText('LAHORE').waitFor();
+    await canvas.getByText('2023').waitFor();
+    await page.mouse.move(5,5);
+    await canvas.click({position:{x:rect.width*.46,y:rect.height*.87}});
+    await snap('stationery');
+    await page.locator('input[accept^="image/png,image/webp,image/jpeg"]').setInputFiles(path.resolve('public/study/stationery/teacup.webp'));
+    await button('Add teacup.webp').waitFor();
+    await canvas.getByAltText('teacup.webp').waitFor();
+    assert.equal(await canvas.getByAltText('teacup.webp').evaluate(el=>getComputedStyle(el).objectFit),'contain');
+    await click('Add teacup.webp');
+    assert.equal(await canvas.getByAltText('teacup.webp').count(),2);
+    await click('Undo');
+    await click('Undo');
+    await choose('Kulfu & Chippu');
+    await click('Add Chippu');
+    await canvas.getByRole('img',{name:'Chippu'}).waitFor();
+    await click('Undo');
+    await choose('The Post Office');
     await page.setViewportSize({width:390,height:844});
     await click('Decorate');
     for(const [width,height] of [[390,844],[320,640],[768,1024],[844,390]]) {
@@ -130,6 +172,9 @@ async function run(browser){
       assert.ok(bounds.every(v=>v>=0),'The full page fits the visible work area at '+width);
     }
     await page.setViewportSize({width:390,height:844});
+    await button('Add Wild rose').tap();
+    await canvas.getByRole('img',{name:'Wild rose'}).waitFor();
+    await click('Undo');
     await click('Close collection');
     await click('Previous spread');
     assert.equal(await canvas.getAttribute('data-current-page'),'2');
@@ -158,9 +203,20 @@ async function run(browser){
     await click('Continue editing');
     await click('Creative Studio');
     await flower.waitFor();
+    await click('Decorate');
+    assert.equal(await button('Favourite Alpine').getAttribute('aria-pressed'),'true');
+    await canvas.getByText('LAHORE').waitFor();
+    await canvas.getByText('2023').waitFor();
+    await canvas.getByRole('img',{name:'Alpine'}).waitFor();
+    await canvas.getByRole('group',{name:'Postmark: Lahore'}).tap();
+    await button('Postmark').waitFor();
+    assert.ok(await page.locator('[data-context]').evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      return box.left>=0 && box.right<=innerWidth;
+    }));
     assert.match(await canvas.innerText(),/missed the turn/);
     assert.deepEqual(errors,[]);
-    console.log('Spread, writing, photo, pressed flower, undo, redo, responsive layout and reload passed.');
+    console.log('Spread, writing, photo, eight collections, postmark, favourites, uploads, undo, redo, responsive layout and reload passed.');
   } catch(error) {await snap('failure');throw error;}
 }
 (async()=>{

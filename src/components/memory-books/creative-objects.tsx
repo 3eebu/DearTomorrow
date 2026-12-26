@@ -1,17 +1,55 @@
 import { pressedFlowers } from '@/lib/memory-books';
+import { isStationery } from '@/lib/stationery';
+import { useId } from 'react';
 import type { BookElement, BookPage, DrawingStroke, MemoryBookDocument } from '@/lib/memory-books';
 import type { CSSProperties } from 'react';
 
-// Original code-drawn ornaments. Imported projects cannot supply SVG markup or paths.
+function Postmark({element:e}:{element:BookElement}) {
+  const arc=useId();
+  const date=e.dateLabel ? new Date(e.dateLabel+'T12:00:00') : null;
+  const readable=date && !isNaN(date.valueOf());
+  const place=e.text.trim().slice(0,24).toUpperCase();
+  return <svg role="img" aria-label={e.name || 'Postmark'} width="100%" height="100%" viewBox="0 0 144 100"
+    fill="none" stroke={e.color} opacity=".88">
+    <circle cx="50" cy="50" r="47" strokeWidth="1.8" strokeDasharray="54 1 14 .6 18 1.4 79 .6"/>
+    <circle cx="50" cy="50" r="44" strokeDasharray="1 2.8" strokeWidth=".8"/>
+    <path id={arc} d="M13 51a37 37 0 0 1 74 0" stroke="none"/>
+    {[34,49,64].map(y=><path key={y} d={`M93 ${y}c19 10 30 -10 50 0`} strokeWidth="1.7"/>)}
+    <g fontFamily="Georgia,serif" fontSize="14" fill={e.color} stroke="none" textAnchor="middle">
+      <text fontSize={Math.min(11,154/Math.max(1,place.length))} letterSpacing=".5">
+        <textPath href={'#'+arc} startOffset="50%">{place}</textPath>
+      </text>
+      {readable && <>
+        <text x="50" y="53">{date.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()}</text>
+        <text x="50" y="71">{date.getFullYear()}</text>
+      </>}
+    </g>
+  </svg>;
+}
+
+// Imported projects can only select a known illustration, never a URL or SVG path.
 export function CreativeGraphic({ element: e }: { element: BookElement }) {
   const flower = pressedFlowers.findIndex(id=>id===e.sticker);
   if (e.kind==='sticker' && flower>=0) {
     return <div style={{width:'100%',height:'100%',display:'grid',placeItems:'center',containerType:'size'}}>
       <span role="img" aria-label={e.name || pressedFlowers[flower].slice(8)}
-        style={{width:'min(100cqw,100cqh)',aspectRatio:1,display:'block',
+        style={{width:'min(100cqw,100cqh)',aspectRatio:1,display:'block',filter:'drop-shadow(0 1px 1px #4d281d29)',
           backgroundImage:'url(/study/pressed-botanicals.webp)',backgroundSize:'300% 200%',
           backgroundPosition:(flower%3)*50+'% '+Math.floor(flower/3)*100+'%'}}/>
     </div>;
+  }
+  if (e.kind==='sticker' && isStationery(e.sticker)) {
+    if (e.sticker==='dated-postmark') return <Postmark element={e}/>;
+    if (e.sticker==='always-yours'||e.sticker==='love-you') {
+      return <svg role="img" aria-label={e.name} width="100%" height="100%" viewBox="0 0 180 60">
+        <text x="90" y="39" fill={e.color} fontFamily="Caveat,cursive" fontSize="32" textAnchor="middle">{e.sticker==='always-yours'?'Always yours':'I love you'}</text>
+        <path d="M32 51Q73 45 149 50Q117 49 83 54" fill="none" stroke={e.color} strokeLinecap="round" strokeWidth="1.4"/>
+      </svg>;
+    }
+    const tape=e.sticker?.endsWith('-tape');
+    return <span role="img" aria-label={e.name || e.sticker} style={{display:'block',width:'100%',height:'100%',
+      background:`center / ${tape?'100% 100%':'contain'} no-repeat url(/study/stationery/${e.sticker}.webp)`,
+      filter:tape?undefined:'drop-shadow(0 1px 1px #4d281d35)'}}/>;
   }
   const common = { fill: e.fillNone ? 'none' : e.background, stroke: e.color, strokeWidth: e.strokeWidth ?? 1.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   const heart = 'M50 86C39 75 10 56 10 34C10 9 41 6 50 28C59 6 90 9 90 34C90 56 61 75 50 86Z';
