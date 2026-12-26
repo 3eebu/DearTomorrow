@@ -6,6 +6,7 @@ import { StudioHistory } from '@/lib/studio-history';
 import { BookSurface, coverPage } from './cover-renderer';
 import { BookStudio } from './book-studio';
 import { BookReader } from './book-reader';
+import { CreateBook } from './create-book';
 import s from './bookmaking.module.css';
 
 const surfaceNames = { front: 'Front cover', back: 'Back cover', insideFront: 'Inside front', insideBack: 'Inside back' };
@@ -28,7 +29,7 @@ export function CoverStudio({ book, onChange, onDone, status, onError, cloud, ex
   exitLabel?: string;
 }) {
   const [surface, setSurface] = useState<CoverSurface>('front');
-  const [mode, setMode] = useState<'guided' | 'advanced' | 'preview'>('guided');
+  const [mode, setMode] = useState<'guided' | 'advanced' | 'preview' | 'binding'>('guided');
   const [pendingTemplate, setPendingTemplate] = useState<typeof templates[number]>();
   const history = useRef(new StudioHistory());
   const design = coverDesign(book);
@@ -69,6 +70,8 @@ export function CoverStudio({ book, onChange, onDone, status, onError, cloud, ex
     setSurface('front');
   }
   const returnToCover = () => setMode('guided');
+  if(mode==='binding')return <CreateBook editing={book} simple paused tea={false} handingOff={false}
+    prepare={()=>{}} pour={()=>{}} onClose={returnToCover} onCreate={next=>{commit(next);returnToCover();}}/>;
   if (mode === 'preview') return <BookReader book={book} onEdit={returnToCover} onExit={returnToCover}
     exitLabel="← Cover Studio" editLabel="Continue cover editing ↗"/>;
   if (mode === 'advanced') return <BookStudio
@@ -105,6 +108,8 @@ export function CoverStudio({ book, onChange, onDone, status, onError, cloud, ex
         <p>{book.widthMm} × {book.heightMm} mm · {book.pages.length} numbered pages</p>
       </main>
       <aside className={`${s.controls} dt-stationery dt-stationery-card`}>
+        {design.motif==='valley'&&!design.surfaces.front&&!design.surfaces.back &&
+          <button onClick={()=>{window.scrollTo({top:0,behavior:'instant'});setMode('binding');}}>Design binding</button>}
         <details>
           <summary>Editable starting covers</summary>
           {templates.map(name => <button key={name} onClick={() =>
@@ -155,7 +160,7 @@ export function CoverStudio({ book, onChange, onDone, status, onError, cloud, ex
           </label>
           {design.ribbon && <label>Ribbon colour<input type="color" value={design.ribbon}
             onChange={event => patch({ ribbon: event.target.value })}/></label>}
-          <p>Spine lettering appears on books with 20 or more pages.</p>
+          {design.motif!=='valley' && <p>Spine lettering appears on books with 20 or more pages.</p>}
         </details>
       </aside>
     </div>

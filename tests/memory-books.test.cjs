@@ -51,6 +51,19 @@ test('the valley cover survives a backup and unknown motifs fail validation', ()
     assert.throws(()=>validateBook(restored));
   }
 });
+test('guided bindings keep their tooling and reject broken photo references and invalid options', () => {
+  const book=make();
+  book.assets.picture={name:'Cover',data:'data:image/png;base64,aGVsbG8='};
+  const binding={...sandbox.exports.valleyDesign(book.title,'linen'),illustration:'photo',photoId:'picture',
+    photoX:75,photoY:10,spineColor:'#243555',spineLettering:'deboss',ornament:'stars',border:'double',clasp:true,corners:false};
+  book.cover.design=binding;
+  assert.deepEqual(validateBook(JSON.parse(JSON.stringify(book))).cover.design,JSON.parse(JSON.stringify(binding)));
+  for(const bad of [{illustration:'invalid'},{photoId:undefined},{photoId:'missing'},{photoX:-1},{photoY:101},{photoZoom:4},
+    {spineColor:'red'},{spineLettering:'fire'},{ornament:'??'},{border:[]},{clasp:1},{corners:'yes'}]){
+    book.cover.design={...binding,...bad};
+    assert.throws(()=>validateBook(book));
+  }
+});
 test('square, landscape and portrait dimensions survive a backup round trip', () => {
   for (const [w,h] of [[203.2,203.2],[254,203.2],[148,210]]) {
     const b = make(); b.widthMm = w; b.heightMm = h;

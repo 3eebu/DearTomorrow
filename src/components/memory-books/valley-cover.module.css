@@ -104,7 +104,10 @@
 .spine[data-ink=emboss] b {filter:drop-shadow(0 1px 2px #190413) drop-shadow(0 -1px #ffffff55)}
 .binding {
   position:absolute;inset:0 91% 0 0;
-  background:linear-gradient(90deg,#16080db3,#5e251738 9%,#ffe8d541 23%,#fff2dc1c 37%,#2201098a 64%,#18020dc2 69%,#19020a4d 73%,#ffe9bf33 79%,transparent 98%);
+  background-color:var(--spine-dye);
+  background-image:linear-gradient(90deg,#16080db3,#5e251738 9%,#ffe8d541 23%,#fff2dc1c 37%,#2201098a 64%,#18020dc2 69%,#19020a4d 73%,#ffe9bf33 79%,transparent 98%),var(--grain);
+  background-size:100% 100%,var(--scale);
+  background-blend-mode:normal,overlay;
 }
 .cloth[data-bands=true] .binding i {
   position:absolute;left:1%;width:68%;height:4%;top:13%;border-radius:18%;
@@ -182,8 +185,59 @@
   .valley {top:73%}
   .type {bottom:28%}
 }
+.cloth[data-border=none] .frame {border:0;box-shadow:none}
+.cloth[data-border=double] .frame:before {
+  content:'';position:absolute;inset:1.1cqmin;border:solid max(.6px,.35cqmin) currentColor;
+  border-image:var(--foil) 1;
+}
+.cloth[data-art=moon] .valley {mask-image:url(/study/moon-window.svg);mask-size:contain}
+.cloth[data-art=none] .type {inset:12% 8%}
+.cloth:is([data-art=monogram],[data-art=photo]) .type {top:6%;bottom:54%}
+.portrait,.seal {
+  position:absolute;left:50%;top:71%;transform:translate(-50%,-50%);
+  height:min(41%,50cqw);aspect-ratio:1.32;
+  border:solid .65cqmin currentColor;
+  background-size:cover;
+  box-shadow:0 .55cqmin .75cqmin #1804018a,inset 0 .7cqmin 1.2cqmin #22080766;
+}
+.portrait {border-image:var(--foil) 1;outline:.22cqmin solid currentColor;outline-offset:1cqmin;overflow:hidden}
+.portrait i {position:absolute;inset:0;background-size:cover}
+.portrait:after {position:absolute;inset:0;content:'';box-shadow:inset 0 .6cqmin 1cqmin #270c0a59}
+.seal {
+  aspect-ratio:1;border-radius:50%;height:min(38%,52cqw);container-type:size;
+  border-width:.34cqmin;outline:.64cqmin double currentColor;outline-offset:.95cqmin;
+  display:grid;place-items:center;
+}
+.seal span,.message {
+  font:italic 400 31cqmin/1.4 'Playfair Display',Georgia,serif;
+  padding:0 .12em;background:var(--foil);background-clip:text;color:transparent;
+  filter:drop-shadow(var(--relief));
+}
+.seal span {white-space:nowrap;letter-spacing:-.03em}
+.message {font-size:.66em;text-wrap:balance;white-space:pre-wrap}
+.cloth[data-back=true] :is(.binding,.seam,.guards,.clasp) {transform:scaleX(-1)}
+.cloth[data-back=true] .binding {inset:0 0 0 91%}
+.cloth[data-back=true] .seam {inset:2.2% 8.4% 2.2% 1.85%}
+.cloth[data-back=true] .frame {inset:5.5% 10.5% 6% 5%}
+.clasp {
+  position:absolute;right:0;top:50%;margin-top:-4.2cqmin;
+  height:8.4cqmin;width:12cqmin;
+  border-radius:5cqmin 0 0 5cqmin;
+  background:radial-gradient(circle at 4.2cqmin 48%,#fff3af 0,#ae672b 12%,#522807 15%,#f1cc81 17%,#834316 24%,transparent 25%),
+    linear-gradient(#643210,#f4c671 9%,#a6682e 13%,#ffdda1 24%,#9d6229 80%,#ffe1a1 86%,#5b2a0d);
+  box-shadow:0 .6cqmin .7cqmin #16050096;
+}
+.cloth[data-back=true] .clasp {left:0;right:auto}
+.spine:not([data-ornament=none]) b {width:64cqmax;font-size:min(42cqmin,max(2cqmax,98cqmax / var(--length)))}
+.spine svg {
+  position:absolute;top:50%;left:13%;width:min(60cqmin,7cqmax);aspect-ratio:1;
+  transform:translate(-50%,-50%);filter:drop-shadow(var(--relief));
+}
+.spine svg+svg {left:87%}
+.spine[data-vertical=true] svg {left:50%;top:13%;transform:translate(-50%,-50%) rotate(-90deg)}
+.spine[data-vertical=true] svg+svg {top:87%}
 @media (forced-colors:active) {
-  .name,.subtitle,.imprint,.spine b {color:CanvasText;filter:none}
+  .name,.subtitle,.imprint,.spine b,.seal span,.message {color:CanvasText;filter:none}
   .cloth [data-foil-light] {display:none}
 }
 :is(.cloth,.spine)[data-light=true][data-ink=gold] {

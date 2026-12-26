@@ -158,8 +158,19 @@ export async function POST(request:NextRequest) {
         if(kind!=='books'||id!==undefined||input.content===true)return failure(400,'Choose a valid book shelf.');
         // Select only shelf fields through the owner's RLS policy. The second scope
         // read guards against a save between the revision and projection queries.
+        const bindingFields=['fabric','lettering','ink','initials','branding','date','spineTitle','bands','ribbon',
+          'illustration','border','corners','clasp','spineColor','spineLettering','ornament'] as const;
         const {data:rows,error:rowError}=await client.from('dt_documents').select(
-          'source_id,title,updated_at,summary,subtitle:payload->>subtitle,createdAt:payload->>createdAt,archived:payload->archived,widthMm:payload->widthMm,heightMm:payload->heightMm,color:payload->cover->>color,material:payload->cover->>material,motif:payload->cover->design->>motif,frontId:payload->cover->design->surfaces->front->>id,chapters:payload->chapters,bookmaking:payload->bookmaking'
+          `source_id,title,updated_at,summary,subtitle:payload->>subtitle,createdAt:payload->>createdAt,archived:payload->archived,
+          widthMm:payload->widthMm,heightMm:payload->heightMm,color:payload->cover->>color,material:payload->cover->>material,
+          motif:payload->cover->design->>motif,frontId:payload->cover->design->surfaces->front->>id,
+          chapters:payload->chapters,bookmaking:payload->bookmaking,
+          fabric:payload->cover->design->fabric,lettering:payload->cover->design->lettering,ink:payload->cover->design->ink,
+          initials:payload->cover->design->initials,branding:payload->cover->design->branding,date:payload->cover->design->date,
+          spineTitle:payload->cover->design->spineTitle,bands:payload->cover->design->bands,ribbon:payload->cover->design->ribbon,
+          illustration:payload->cover->design->illustration,border:payload->cover->design->border,corners:payload->cover->design->corners,
+          clasp:payload->cover->design->clasp,spineColor:payload->cover->design->spineColor,spineLettering:payload->cover->design->spineLettering,
+          ornament:payload->cover->design->ornament`
         ).eq('owner_id',user.id).eq('kind','books');
         const {data:latest,error:latestError}=await client.rpc('dt_scope',{kind_name:kind,include_content:false});
         if(rowError||latestError||!rows||!latest)return failure(503,'Your book shelf could not be opened.');
@@ -170,6 +181,15 @@ export async function POST(request:NextRequest) {
           // Rebuild the guided thumbnail without fetching page objects or photos.
           const material=row.material==='leather'||row.material==='smooth'?row.material:'linen';
           const design=row.motif==='valley' && row.frontId==null ? valleyDesign(row.title,material) : undefined;
+          if(design) {
+            // Keep the shelf light. A mounted photo is resolved with the private
+            // document at the desk, never pulled into the library projection.
+            for(const key of bindingFields) {
+              if(row[key]!=null)Object.assign(design,{[key]:row[key]});
+            }
+            if(row.ribbon==null)delete design.ribbon;
+            if(design.illustration==='photo')design.illustration='none';
+          }
           return {
             id:row.source_id,title:row.title,subtitle:row.subtitle??'',createdAt:row.createdAt??row.updated_at,
             updatedAt:row.updated_at,archived:row.archived===true,widthMm:Number(row.widthMm)||203.2,heightMm:Number(row.heightMm)||203.2,

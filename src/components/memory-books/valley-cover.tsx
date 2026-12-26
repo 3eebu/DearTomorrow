@@ -15,7 +15,7 @@ function Sprig() {
   </svg>;
 }
 
-type CoverBook=Pick<MemoryBookDocument,'title'|'subtitle'|'cover'>;
+type CoverBook=Pick<MemoryBookDocument,'title'|'subtitle'|'cover'> & Partial<Pick<MemoryBookDocument,'assets'>>;
 
 export function lightCloth(hex:string){
   const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
@@ -25,21 +25,32 @@ export function lightCloth(hex:string){
 export function BookSpine({book,vertical=false,inscription}:{book:CoverBook;vertical?:boolean;inscription?:string}) {
   const design=book.cover.design!;
   const text=inscription || design.spineTitle || book.title;
-  return <i className={s.spine} data-vertical={vertical} data-ink={design.lettering} data-light={lightCloth(book.cover.color)}
-    data-bands={design.bands} data-weave={design.fabric}
-    style={{'--cloth':book.cover.color,'--ink':design.ink} as CSSProperties}>
+  const dye=design.spineColor??book.cover.color;
+  const ink=design.spineColor?(lightCloth(dye)?'#44291e':'#f6e4c3'):design.ink;
+  return <i className={s.spine} data-vertical={vertical} data-ink={design.spineLettering??design.lettering} data-light={lightCloth(dye)}
+    data-bands={design.bands} data-weave={design.fabric} data-ornament={design.ornament??'none'}
+    style={{'--cloth':dye,'--ink':ink} as CSSProperties}>
+    {design.ornament && design.ornament!=='none' && [0,1].map(end=>
+      <svg key={end} viewBox="0 0 40 40" aria-hidden fill="currentColor">
+        {design.ornament==='stars' ? <path d="M20 0Q22 18 35 20Q22 22 20 40Q18 22 5 20Q18 18 20 0M6 4L8 8 12 10 8 11 6 16 5 11 1 10 5 8ZM34 24L36 28 40 30 36 31 34 36 33 31 29 30 33 28Z"/>
+        : <path d="M20 38Q18 18 20 13Q11 6 20 0Q29 6 21 13V38M20 21Q3 21 5 7Q17 9 20 21M20 21Q37 21 35 7Q23 9 20 21M20 32Q5 32 4 21Q16 20 20 32M20 32Q35 32 36 21Q24 20 20 32"/>}
+      </svg>)}
     <b style={{'--length':Math.max(1,Array.from(text).length)} as CSSProperties}>{text}</b>
   </i>;
 }
 
-export function ValleyCover({book}:{book:CoverBook}) {
+export function ValleyCover({book,back=false}:{book:CoverBook;back?:boolean}) {
   const area=useRef<HTMLDivElement>(null);
   const design=book.cover.design!;
   const words=book.title.trim().split(/\s+/);
   const accent=words.length<=5 && book.title.length<35 ? words.pop() : undefined;
   const title=<>{words.join(' ')}{accent && <> <em>{accent}</em></>}</>;
   const foil=['gold','silver','rose'].includes(design.lettering);
-  const imprint=[design.initials,design.branding?'Dear Tomorrow':'',design.date].filter(Boolean).join(' · ');
+  const art=back?'none':design.illustration??'valley';
+  const photo=design.photoId && book.assets?.[design.photoId]?.data;
+  const position=(design.photoX??50)+'% '+(design.photoY??50)+'%';
+  const monogram=Array.from(design.initials.trim() || book.title.trim().split(/\s+/).map(w=>Array.from(w)[0]).slice(0,2).join('')).slice(0,8).join('');
+  const imprint=[art!=='monogram'&&design.initials,design.branding?'Dear Tomorrow':'',design.date].filter(Boolean).join(' · ');
 
   // Fit the lettering to the actual typeface, including long unbroken names.
   useLayoutEffect(()=>{
@@ -63,26 +74,33 @@ export function ValleyCover({book}:{book:CoverBook}) {
     observer.observe(box);
     document.fonts.addEventListener('loadingdone',fit);
     return ()=>{observer.disconnect();document.fonts.removeEventListener('loadingdone',fit);};
-  },[book.title,book.subtitle,imprint]);
+  },[book.title,book.subtitle,imprint,art,design.recipient]);
 
   return <div className={s.cloth} data-ink={design.lettering} data-light={lightCloth(book.cover.color)} data-weave={design.fabric} data-bands={design.bands}
-    style={{backgroundColor:book.cover.color,'--ink':design.ink} as CSSProperties}>
+    data-art={art} data-back={back} data-border={design.border??'sprigs'}
+    style={{backgroundColor:book.cover.color,'--ink':design.ink,'--spine-dye':design.spineColor??book.cover.color} as CSSProperties}>
     <div className={s.binding} aria-hidden><i/><i/><i/></div>
     {design.fabric==='leather' && <div className={s.seam} aria-hidden/>}
     <div className={s.frame}>
-      <Sprig/><Sprig/>
+      {(!design.border||design.border==='sprigs')&&<><Sprig/><Sprig/></>}
       <div className={s.type} ref={area}>
-        <div>
+        {back ? <div className={s.message}>{design.recipient}</div> : <div>
           {imprint && <div className={s.imprint}>{imprint}</div>}
           <div className={s.stamp}>
             <div className={s.name}>{title}</div>
             {foil && <div className={s.name} data-foil-light aria-hidden>{title}</div>}
           </div>
           {book.subtitle && <div className={s.subtitle}>{book.subtitle}</div>}
-        </div>
+        </div>}
       </div>
-      <div className={s.valley} aria-hidden>{foil && <i data-foil-light/>}</div>
+      {(art==='valley'||art==='moon') && <div className={s.valley} aria-hidden>{foil && <i data-foil-light/>}</div>}
+      {art==='monogram' && <div className={s.seal}>
+        <span style={{fontSize:Math.min(39,94/Math.max(1,monogram.replace(/\s/g,'').length))+'cqmin'}}>{monogram}</span>
+      </div>}
+      {art==='photo' && photo && <div className={s.portrait}><i style={{backgroundImage:'url("'+photo+'")',
+        backgroundPosition:position,transformOrigin:position,transform:'scale('+(design.photoZoom??1)+')'}}/></div>}
     </div>
-    {design.fabric==='leather' && <div className={s.guards} aria-hidden><i/><i/></div>}
+    {(design.corners??design.fabric==='leather') && <div className={s.guards} aria-hidden><i/><i/></div>}
+    {design.clasp && <div className={s.clasp} aria-hidden/>}
   </div>;
 }

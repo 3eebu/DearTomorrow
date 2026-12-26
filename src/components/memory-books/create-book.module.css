@@ -287,15 +287,6 @@
 .creator .form .actions {margin:clamp(9px,1.7vh,22px) 0 0;width:100%;justify-content:space-between}
 .creator .form .link {font-size:.95em}
 .creator .form .label {margin-top:clamp(14px,2.7vh,32px)}
-.display[data-preview=spine] .volume {transform:translateY(-15%) rotate(-4deg) scale(.8)}
-.inscription {
-  position:absolute;bottom:6%;left:11%;width:78%;height:11%;
-  transform:rotate(-4deg);
-  box-shadow:.2cqw .6cqw 1cqw #200701a6;
-  animation:arrive .26s ease-out both;
-}
-.creator[data-simple=true] .display[data-preview=spine] .volume {transform:translateY(-15%) scale(.8)}
-.creator[data-simple=true] .inscription {transform:none}
 .display[data-preview=paper] .hinge {visibility:hidden}
 .proof {
   position:absolute;inset:2.3% 2% 5% 5%;overflow:hidden;container-type:size;
@@ -345,15 +336,60 @@
   .sections {margin-bottom:12px}
   .creator .form .sections button {font-size:1em}
   .creator .form .primary {margin-top:10px}
-  .creator .display .inscription {left:16%;width:68%;height:13%}
   .creator .swatches button:before {max-width:36px}
-}
-@media(prefers-reduced-motion:reduce) {
-  .creator .inscription {animation:none}
 }
 @media(max-width:520px) {
   .creator:has(.form[data-designing=true]) {--preview:clamp(150px,24svh,255px)}
   .creator .form[data-designing=true] h1 {font-size:clamp(27px,7.8vw,36px)}
   .creator .form .details {gap:7px;min-height:calc(3 * clamp(38px,4.7vh,52px) + 160px)}
   .creator .form .sections {margin-bottom:8px}
+}
+.creator .form .sections button {min-width:0}
+.creator .form .details {grid-template-columns:minmax(0,1fr)}
+.creator .form .pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+.creator .details input[type=range] {padding:0;accent-color:var(--wine);box-shadow:none;cursor:pointer;background:none;border:0}
+.creator .details textarea {font:inherit;resize:none;background:#fff9ee90;border:1px solid #75422f59;line-height:1.4}
+.creator .details .pair input[type=color] {padding:2px;height:clamp(38px,4.7vh,52px)}
+.creator .form .choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em}
+.creator .form .choices button {font-size:.84em;white-space:nowrap}
+.choices span {
+  display:grid;place-items:center;position:relative;aspect-ratio:1.12;
+  border-radius:10% 4% 4% 10%;margin:4px auto 10px;width:89%;
+  box-shadow:inset 3px 0 4px #2c040e77,1px 2px 3px #4c200a66;
+  background:linear-gradient(130deg,#81334a,#551b2d);color:#ffe2ac;
+  font:italic 1.23em 'Playfair Display',Georgia,serif;
+}
+.choices button[aria-pressed=true] span {outline:1px solid var(--wine);outline-offset:3px}
+.choices :is([data-picture=valley],[data-picture=moon]):before {
+  content:'';position:absolute;inset:7%;background:#ffe2ac;
+  mask:url(/study/valley.svg) center/contain no-repeat;
+}
+.choices [data-picture=moon]:before {mask-image:url(/study/moon-window.svg)}
+.photoTools {display:flex;gap:1em;justify-content:space-between}
+.crop {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:.89em}
+.creator .form .crop input[type=range] {border:0;background:none;padding:0;margin:0;height:31px}
+.creator .form [role=alert] {display:block;color:#78122d}
+@media(min-width:971px) and (min-aspect-ratio:6/5) {
+  .creator .form[data-designing=true] {
+    max-height:100%;overflow:auto;overscroll-behavior:contain;padding:0 5px 8px;scrollbar-width:thin;
+  }
+  .creator:not([data-simple=true]) .form[data-designing=true] {left:3%;width:24.5%}
+  .creator .form .details:has(.check) {gap:7px}
+}
+@media(max-width:970px),(max-aspect-ratio:6/5) {
+  .creator:has(.form[data-designing=true]) {--preview:clamp(212px,min(66vw,31svh),390px)}
+  .creator .form .choices span {max-width:78px}
+  .creator .form[data-designing=true] .primary {
+    position:absolute;top:15px;right:var(--pad);margin:0;
+    min-height:42px;width:auto;padding:.55em 1.17em;
+  }
+  .creator .form[data-designing=true] h1 {margin-top:6px}
+  .creator .form .details {min-height:0}
+}
+@media(max-width:360px),(min-width:971px) and (max-width:1100px) {
+  .creator .form .choices button {font-size:12px}
+  .creator .form .sections button {font-size:14px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .creator * {animation:none!important;transition:none!important}
 }

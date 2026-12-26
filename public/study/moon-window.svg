@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 186" fill="#000">
+  <!-- The two residents of the study, watching the last light. -->
+  <defs>
+    <path id="star" d="M0-8Q.6-1 6 0Q.6 1 0 8Q-.6 1-6 0Q-.6-1 0-8"/>
+    <path id="pine" d="M0 0L-5 15-2 13-10 28-4 25-14 42-6 39-19 58-9 55-23 76-3 70-2 86H2L3 70 23 76 10 55 19 58 6 39 14 42 4 25 10 28 2 13 5 15Z"/>
+    <g id="wood">
+      <use href="#pine" transform="translate(10 61) scale(.9 1.05)"/>
+      <use href="#pine" transform="translate(30 81) scale(.66 .8)"/>
+      <use href="#pine" transform="translate(53 44) scale(.88 1.3)"/>
+      <use href="#pine" transform="translate(70 87) scale(.56 .8)"/>
+      <use href="#pine" transform="translate(87 99) scale(.46 .65)"/>
+      <use href="#pine" transform="translate(104 119) scale(.3 .42)"/>
+    </g>
+  </defs>
+  <path d="M251 6a26 26 0 1 0 16 42A24 24 0 0 1 251 6"/>
+  <use href="#star" x="193" y="36"/><use href="#star" x="281" y="17"/>
+  <use href="#star" x="357" y="37"/><use href="#star" x="112" y="48"/>
+  <use href="#star" x="303" y="61"/><use href="#star" x="167" y="70"/>
+  <g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="2" d="M14 112L74 79 89 84 133 54 188 97 206 89 229 106M271 102L326 70 346 82 383 60 457 108"/>
+    <path d="M94 92L133 54 123 77 137 68 146 78 141 68 178 99M300 94L326 70 318 85 329 78 337 83M347 93L383 60 370 83 385 72 405 87 392 71M63 114Q135 92 187 116M289 114Q350 94 433 117M106 119H178M306 119H385M131 125H186M301 125H337M158 131H188M297 131H359M110 138H165M315 138H397"/>
+  </g>
+  <use href="#wood" x="27"/><use href="#wood" transform="translate(453 0) scale(-1 1)"/>
+  <path d="M4 150Q66 135 142 151T272 152Q389 132 476 152Q410 145 334 155T172 159Q78 145 4 150M94 165Q201 159 325 167T94 165M192 176Q241 172 289 176Q250 179 192 176"/>
+  <path d="M195 151Q184 137 199 119L195 119 201 110Q189 103 195 92L195 80 206 88Q215 85 223 90L232 82 231 98Q235 105 226 111Q228 125 233 135L230 134 234 153Z"/>
+  <path d="M242 153Q241 140 248 124L245 126 251 112Q241 107 245 96L244 83 254 91Q263 87 272 92L282 84 281 101Q281 108 274 113Q286 131 281 146Q280 152 277 154Z"/>
+  <path fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" d="M203 149C182 160 170 130 156 146M270 148C300 162 296 127 321 144"/>
+  <circle cx="167" cy="25" r="1.6"/><circle cx="307" cy="39" r="1.7"/><circle cx="216" cy="64" r="1.3"/><circle cx="389" cy="27" r="1.6"/>
+</svg>

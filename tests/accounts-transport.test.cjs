@@ -113,7 +113,7 @@ test('the private route handles shelf thumbnails, single-use uploads and streame
     return {data:null};
   }};
   const shelfRows=[
-    {title:'Mountains',material:'smooth',motif:'valley',frontId:null},
+    {title:'Mountains',material:'smooth',motif:'valley',frontId:null,spineTitle:'A trip',bands:false,ornament:'leaves',illustration:'moon'},
     {title:'Freeform',material:'linen',motif:'valley',frontId:'front'},
     {title:'Legacy',material:'leather'},
   ];
@@ -134,6 +134,8 @@ test('the private route handles shelf thumbnails, single-use uploads and streame
     return {select(fields){
       assert.match(fields,/motif:payload->cover->design->>motif/);
       assert.match(fields,/frontId:payload->cover->design->surfaces->front->>id/);
+      assert.match(fields,/spineTitle:payload->cover->design->spineTitle/);
+      assert.match(fields,/ornament:payload->cover->design->ornament/);
       assert.doesNotMatch(fields,/->pages|->assets/);
       const query={data:shelfRows,eq(){return query;}};
       return query;
@@ -170,6 +172,11 @@ test('the private route handles shelf thumbnails, single-use uploads and streame
   const {books}=await shelf.json();
   assert.equal(books[0].cover.design.motif,'valley');
   assert.equal(books[0].cover.design.fabric,'matte');
+  assert.equal(books[0].cover.design.ornament,'leaves');
+  assert.equal(books[0].cover.design.spineTitle,'A trip');
+  assert.equal(books[0].cover.design.bands,false);
+  assert.equal(books[0].cover.design.ribbon,undefined);
+  assert.equal(books[0].cover.design.illustration,'moon');
   assert.equal(books[1].cover.design,undefined);
   assert.equal(books[2].cover.design,undefined);
   assert.equal((await post(uploadJson)).status,413);

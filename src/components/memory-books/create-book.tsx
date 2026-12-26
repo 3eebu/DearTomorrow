@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { createBook, formats, valleyDesign, type CoverDesign, type MemoryBookDocument } from '@/lib/memory-books';
+import { createBook, formats, valleyDesign, uid, LIMITS, projectBytes, type CoverDesign, type MemoryBookDocument } from '@/lib/memory-books';
+import {readPhoto} from '@/lib/memory-book-storage';
 import { deskPapers } from '@/lib/bookmaking';
 import { paperStyle, PaperBackground } from './creative-objects';
-import { BookSpine, lightCloth } from './valley-cover';
+import { lightCloth } from './valley-cover';
+import { BindingPreview, type Rotation } from './binding-preview';
 import { BookSurface } from './cover-renderer';
 import {liftBook,type ClosedBook} from './desk-opening';
 import room from './study/study.module.css';
@@ -12,11 +14,18 @@ import binding from './binding.module.css';
 import s from './create-book.module.css';
 
 type Props = {
+  editing?:MemoryBookDocument;
   simple:boolean; paused:boolean; tea:boolean; pour:()=>void;
   prepare:(seed:MemoryBookDocument)=>void;
   onCreate:(book:MemoryBookDocument,from?:ClosedBook)=>void; onClose:()=>void; handingOff:boolean;
 };
-const sections=[['design','Cover'],['spine','Spine'],['paper','Paper'],['pages','Size']] as const;
+const sections=[['design','Cover'],['art','Art'],['spine','Spine'],['trim','Trim'],['paper','Paper'],['pages','Size']] as const;
+const pictures=[['valley','Valley'],['moon','Moonrise'],['monogram','Initials'],['none','Title only']] as const;
+const letteringOptions=<>
+  <option value="gold">Gold foil</option><option value="silver">Silver foil</option>
+  <option value="rose">Rose gold</option><option value="engraved">Engraved</option>
+  <option value="emboss">Embossed</option><option value="deboss">Debossed</option><option value="print">Printed ink</option>
+</>;
 type Panel='name'|typeof sections[number][0];
 type Format=typeof formats[number];
 const shapes=[['Square',formats[1]],['Portrait',formats[2]],['Landscape',formats[4]]] as const;
@@ -60,29 +69,41 @@ function Binding({book,panel}:{book:MemoryBookDocument;panel:Panel}) {
       </div>}
       <button type="submit" hidden={panel!=='name'} form="new-adventure" className={s.unseal} aria-label="Open the cover"/>
     </div>
-    {panel==='spine' && <div className={s.inscription} aria-hidden><BookSpine book={book}/></div>}
   </div>;
 }
 
-export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,prepare}:Props) {
-  const [panel,setPanel]=useState<Panel>('name');
-  const [title,setTitle]=useState(sampleTitle);
-  const [subtitle,setSubtitle]=useState('');
-  const [fabric,setFabric]=useState<CoverDesign['fabric']>('leather');
-  const [lettering,setLettering]=useState<CoverDesign['lettering']>('gold');
-  const [spine,setSpine]=useState('');
-  const [bands,setBands]=useState(true);
-  const [marked,setMarked]=useState(true);
-  const [ribbon,setRibbon]=useState(ribbons[0][1]);
+export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,prepare,editing}:Props) {
+  const original=editing?.cover.design;
+  const [panel,setPanel]=useState<Panel>(editing?'design':'name');
+  const [rotation,rotate]=useState<Rotation>({view:'Front'});
+  const [title,setTitle]=useState(editing?.title??sampleTitle);
+  const [subtitle,setSubtitle]=useState(editing?.subtitle??'');
+  const [fabric,setFabric]=useState<CoverDesign['fabric']>(original?.fabric??'leather');
+  const [lettering,setLettering]=useState<CoverDesign['lettering']>(original?.lettering??'gold');
+  const [spine,setSpine]=useState(original?.spineTitle??'');
+  const [bands,setBands]=useState(original?.bands??true);
+  const [marked,setMarked]=useState(!original||!!original.ribbon);
+  const [ribbon,setRibbon]=useState(original?.ribbon??ribbons[0][1]);
+  const [extras,setExtras]=useState<Partial<CoverDesign>>(original??{});
+  const [monogram,setMonogram]=useState(original?.initials??'');
+  const [photo,setPhoto]=useState<{id:string;name:string;data:string}>();
+  const [uploading,setUploading]=useState(false);
+  const [warning,warn]=useState('');
+  const file=useRef<HTMLInputElement>(null);
+  const art=extras.illustration??'valley';
+  function detail(patch:Partial<CoverDesign>,view:Rotation['view']='Front') {
+    setExtras(prev=>({...prev,...patch}));
+    rotate({view});
+  }
   const [paper,setPaper]=useState<typeof deskPapers[number]>(deskPapers[0]);
   const material=fabric==='leather'||fabric==='linen'?fabric:'smooth';
   const designing=panel!=='name';
-  const [colour,setColour]=useState(colours[0][1]);
+  const [colour,setColour]=useState(editing?.cover.color??colours[0][1]);
   const [blank,setBlank]=useState(false);
   const [format,setFormat]=useState<Format>(formats[4]);
   const [unit,setUnit]=useState<'mm'|'in'>('mm');
-  const [dimensions,setDimensions]=useState<number[]>([format[1],format[2]]);
-  const [seed]=useState(()=>createBook(sampleTitle,format[1],format[2],colour,material,true));
+  const [dimensions,setDimensions]=useState<number[]>(editing?[editing.widthMm,editing.heightMm]:[format[1],format[2]]);
+  const [seed]=useState(()=>editing??createBook(sampleTitle,format[1],format[2],colour,material,true));
   useEffect(()=>{
     if(handingOff||simple)return;
     // Warm the paper and writing controls only after the camera has settled.
@@ -123,6 +144,7 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
   },[dimensions]);
   function show(next:Panel,trigger?:HTMLButtonElement) {
     if(trigger)returning.current=trigger;
+    rotate({view:next==='spine'?'Spine':'Front'});
     setPanel(next);
   }
   useLayoutEffect(()=>{
@@ -133,28 +155,53 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
   },[designing]);
   useEffect(()=>{
     function escape(e:KeyboardEvent) {
-      if(e.key!=='Escape'||e.defaultPrevented||submitted.current)return;
-      if(panel==='name')onClose();
+      if(e.key!=='Escape'||e.defaultPrevented||submitted.current||uploading)return;
+      if(panel==='name'||editing)onClose();
       else setPanel('name');
     }
     document.addEventListener('keydown',escape);
     return ()=>document.removeEventListener('keydown',escape);
-  },[panel,onClose]);
+  },[panel,onClose,editing,uploading]);
 
-  const ink=lightCloth(colour)?'#44291e':'#f6e4c3';
+  const ink=editing?.cover.color===colour?original?.ink:undefined;
+  const selectedPhoto=art==='photo'?photo:undefined;
   const book:MemoryBookDocument={
     ...seed,title:title.trim(),subtitle:subtitle.trim(),widthMm,heightMm,
+    assets:selectedPhoto?{...seed.assets,[selectedPhoto.id]:{name:selectedPhoto.name,data:selectedPhoto.data}}:seed.assets,
     cover:{color:colour,material,design:{
-      ...valleyDesign(title.trim(),material),fabric,lettering,bands,ink,
-      spineTitle:spine.trim()||title.trim(),ribbon:marked?ribbon:undefined,
+      ...valleyDesign(title.trim(),material),...extras,fabric,lettering,bands,
+      ink:ink??(lightCloth(colour)?'#44291e':'#f6e4c3'),
+      initials:art==='monogram'?monogram.trim():original?.illustration==='monogram'?'':original?.initials??'',
+      photoId:art==='photo'?(selectedPhoto?.id??original?.photoId):undefined,
+      spineTitle:spine.trim(),ribbon:marked?ribbon:undefined,
     }},
-    pages:seed.pages.map(p=>({...p,paper:paper.paper,texture:paper.texture})),
-    bookmaking:{version:1,desk:blank?'blank':'memory'},
+    pages:editing?seed.pages:seed.pages.map(p=>({...p,paper:paper.paper,texture:paper.texture})),
+    bookmaking:editing?seed.bookmaking:{version:1,desk:blank?'blank':'memory'},
   };
+
+  async function choosePhoto(image:File) {
+    setUploading(true);
+    warn('');
+    try {
+      const data=await readPhoto(image);
+      const assets=Object.values(seed.assets);
+      if(assets.length>=500||assets.reduce((n,item)=>n+item.data.length,data.length)>LIMITS.assetBytes)
+        throw new Error('This photo would exceed the book’s photo budget. Try a smaller file.');
+      setPhoto({id:uid(),name:image.name.slice(0,300),data});
+      detail({illustration:'photo',photoX:50,photoY:50,photoZoom:1.1});
+    } catch(reason) {
+      warn(reason instanceof Error?reason.message:'Try another photograph.');
+    } finally {setUploading(false);}
+  }
 
   function submit(event:FormEvent) {
     event.preventDefault();
-    if(submitted.current)return;
+    if(submitted.current||uploading)return;
+    if(editing){
+      if(projectBytes(book)>LIMITS.projectBytes){warn('The book exceeds 30 MB. Try a smaller photo.');return;}
+      onCreate(book);
+      return;
+    }
     if(panel!=='name'){show('name');return;}
     if(!valid){show('pages');return;}
     if(!book.title){input.current?.focus();return;}
@@ -168,15 +215,17 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
     });
   }
   const divisor=unit==='in'?25.4:1;
-  const back=panel==='name'?onClose:()=>show('name');
+  const back=panel==='name'||editing?onClose:()=>show('name');
   return <section className={s.creator} data-simple={simple} data-quiet={simple||paused} inert={handingOff} data-handoff={handingOff}
     aria-labelledby="book-setup-heading">
     <div className={(simple?'':room.closeup+' ')+s.workspace}>
       {!simple && <div className={room.tabletop+' '+s.wood} aria-hidden/>}
-      <Binding book={book} panel={panel}/>
+      {designing&&panel!=='paper'&&panel!=='pages'
+        ? <BindingPreview book={book} rotation={rotation} select={rotate}/>
+        : <Binding book={book} panel={panel}/>}
       <form data-designing={designing} id="new-adventure" className={s.form} onSubmit={submit}>
-        <button type="button" className={s.back} onClick={back}>
-          ← {panel!=='name'?'Back to title':simple?'Back to library':'Back to study'}
+        <button type="button" className={s.back} disabled={uploading} onClick={back}>
+          ← {editing?'Cancel changes':panel!=='name'?'Back to title':simple?'Back to library':'Back to study'}
         </button>
         <h1 id="book-setup-heading" ref={heading} tabIndex={-1}>
           {designing?'Bind your book.':'Name your adventure.'}
@@ -203,7 +252,7 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
         </div>
         {panel!=='name' && <>
           <div className={s.sections} role="group" aria-label="Book design">
-            {sections.map(([key,label])=><button type="button" key={key} aria-pressed={panel===key}
+            {sections.filter(([key])=>!editing||(key!=='pages'&&key!=='paper')).map(([key,label])=><button type="button" key={key} aria-pressed={panel===key} disabled={uploading}
               onClick={()=>show(key)}>{label}</button>)}
           </div>
           <div className={s.details}>
@@ -213,25 +262,74 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
                 <option value="linen">Woven linen</option><option value="leather">Leather</option>
                 <option value="velvet">Velvet</option><option value="vintage">Pressed paper</option>
                 <option value="matte">Smooth hardcover</option>
+                {original&&!['linen','leather','velvet','vintage','matte'].includes(original.fabric)&&<option value={original.fabric}>{original.fabric}</option>}
               </select></label>
               <div>Cover colour
                 <Swatches palette={colours} label="Cover colour" value={colour} change={setColour}/>
               </div>
               <label>Lettering<select value={lettering} onChange={e=>setLettering(e.target.value as typeof lettering)}>
-                <option value="gold">Gold foil</option><option value="silver">Silver foil</option>
-                <option value="rose">Rose gold</option><option value="engraved">Engraved</option>
-                <option value="emboss">Embossed</option><option value="print">Printed ink</option>
+                {letteringOptions}
+              </select></label>
+            </>}
+            {panel==='art' && <>
+              <div className={s.choices} role="group" aria-label="Cover illustration">
+                {pictures.map(([key,label])=><button type="button" key={key} aria-pressed={art===key} disabled={uploading}
+                  onClick={()=>detail({illustration:key})}>
+                  <span aria-hidden data-picture={key}>{key==='monogram'?'Aa':key==='none'?'Title':''}</span>{label}
+                </button>)}
+              </div>
+              <input hidden type="file" ref={file} accept="image/jpeg,image/png,image/webp" aria-label="Choose cover photo"
+                onChange={e=>{const chosen=e.target.files?.[0];e.target.value='';if(chosen)void choosePhoto(chosen);}}/>
+              <div className={s.photoTools}>
+                <button type="button" className={s.link} disabled={uploading} onClick={()=>file.current?.click()}>
+                  {uploading?'Preparing…':art==='photo'?'Replace photo':'Use a photo'}
+                </button>
+                {art==='photo'?<button type="button" disabled={uploading} onClick={()=>{detail({illustration:'none'});setPhoto(undefined);warn('');}}>Remove</button>
+                  :(photo||original?.photoId)&&<button type="button" disabled={uploading} onClick={()=>detail({illustration:'photo'})}>Restore photo</button>}
+              </div>
+              {art==='photo' && <div className={s.crop}>
+                {(['photoX','photoY','photoZoom'] as const).map((key,index)=><label key={key}>{['Horizontal','Vertical','Zoom'][index]}
+                  <input type="range" {...(key==='photoZoom'?{min:1,max:3,step:.05,value:extras[key]??1}:{min:0,max:100,value:extras[key]??50})}
+                    onChange={e=>detail({[key]:Number(e.target.value)})}/>
+                </label>)}
+              </div>}
+              {art==='monogram'&&<label>Monogram<input type="text" maxLength={8} value={monogram} placeholder="Book initials"
+                onChange={e=>{setMonogram(e.target.value);rotate({view:'Front'});}}/></label>}
+              <label>Border<select value={extras.border??'sprigs'} onChange={e=>detail({border:e.target.value as CoverDesign['border']})}>
+                <option value="sprigs">Botanical</option><option value="double">Double rule</option><option value="none">No border</option>
               </select></label>
             </>}
             {panel==='spine' && <>
               <label>Spine title<input type="text" maxLength={120} value={spine} placeholder={book.title || 'Same as the cover'}
-                onChange={e=>setSpine(e.target.value)}/></label>
-              <small>Leave empty to use the book title.</small>
-              <label>Binding<select value={bands?'bands':'plain'} onChange={e=>setBands(e.target.value==='bands')}>
-                <option value="bands">Banded spine</option><option value="plain">Plain spine</option>
-              </select></label>
+                onChange={e=>{setSpine(e.target.value);rotate({view:'Spine'});}}/></label>
+              <div className={s.pair}>
+                <label>Binding<select value={bands?'bands':'plain'} onChange={e=>{setBands(e.target.value==='bands');rotate({view:'Spine'});}}>
+                  <option value="bands">Banded</option><option value="plain">Plain</option>
+                </select></label>
+                <label>Ornament<select value={extras.ornament??'none'} onChange={e=>detail({ornament:e.target.value as CoverDesign['ornament']},'Spine')}>
+                  <option value="none">None</option><option value="stars">Stars</option><option value="leaves">Leaves</option>
+                </select></label>
+              </div>
+              <div className={s.pair}>
+                <label>Spine lettering<select value={extras.spineLettering??''}
+                  onChange={e=>detail({spineLettering:(e.target.value||undefined) as CoverDesign['spineLettering']},'Spine')}>
+                  <option value="">Same</option>{letteringOptions}
+                </select></label>
+                <label>Spine colour<input type="color" value={extras.spineColor??colour}
+                  onChange={e=>detail({spineColor:e.target.value},'Spine')}/></label>
+              </div>
+              {extras.spineColor&&<button className={s.link} type="button" onClick={()=>detail({spineColor:undefined},'Spine')}>Match cover colour</button>}
               <label className={s.check}><input type="checkbox" checked={marked} onChange={e=>setMarked(e.target.checked)}/>Ribbon bookmark</label>
               {marked && <Swatches palette={ribbons} label="Ribbon colour" value={ribbon} change={setRibbon}/>}
+            </>}
+            {panel==='trim' && <>
+              <label className={s.check}><input type="checkbox" checked={extras.corners??fabric==='leather'}
+                onChange={e=>detail({corners:e.target.checked})}/>Brass corners</label>
+              <label className={s.check}><input type="checkbox" checked={!!extras.clasp}
+                onChange={e=>detail({clasp:e.target.checked})}/>Brass clasp</label>
+              <label>Back-cover inscription<textarea rows={3} maxLength={120} value={extras.recipient??''}
+                onFocus={()=>rotate({view:'Back'})} placeholder="For the one who…" onChange={e=>detail({recipient:e.target.value},'Back')}/></label>
+              <small>Up to 120 characters</small>
             </>}
             {panel==='paper' && <>
               <div>Page paper</div>
@@ -268,12 +366,13 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
               <div className={s.summary} role="status">{valid?shape+' · '+dimensions.map(n=>Number((n/divisor).toFixed(2))).join(' × ')+' '+unit:'Enter a valid width and height.'}</div>
             </>}
           </div>
-          <button className={s.primary} type="submit">Done</button>
+          {warning && <small role="alert">{warning}</small>}
+          <button disabled={uploading} className={s.primary} type="submit">{editing?'Save binding':'Done'}</button>
         </>}
       </form>
       {!simple && <>
         <button type="button" className={room.deskTea} aria-label="Tea steam" aria-pressed={tea} onClick={pour}><i/><i/></button>
-        <button type="button" className={room.deskPen} aria-label="Write the book title"
+        <button type="button" className={room.deskPen} disabled={uploading} aria-label="Write the book title"
           onClick={()=>{show('name');requestAnimationFrame(()=>input.current?.focus());}}/>
       </>}
     </div>

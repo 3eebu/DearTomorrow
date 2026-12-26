@@ -37,7 +37,22 @@ export type MemoryBookDocument = {
 };
 export const coverSurfaces = ['front','back','insideFront','insideBack'] as const;
 export type CoverSurface = typeof coverSurfaces[number];
-export type CoverDesign = { version: 1; motif?: 'valley'; fabric: 'linen'|'cotton'|'velvet'|'leather'|'pebbled'|'suede'|'matte'|'vintage'|'modern'; finish: 'matte'|'satin'|'gloss'|'textured'|'distressed'; lettering: 'print'|'gold'|'rose'|'silver'|'emboss'|'deboss'|'engraved'; ink: string; initials: string; recipient: string; date: string; branding: boolean; spineTitle: string; bands: boolean; ribbon?: string; surfaces: Partial<Record<CoverSurface,BookPage>> };
+export const letteringStyles = ['print','gold','rose','silver','emboss','deboss','engraved'] as const;
+export type CoverDesign = {
+  version: 1; motif?: 'valley';
+  fabric: 'linen'|'cotton'|'velvet'|'leather'|'pebbled'|'suede'|'matte'|'vintage'|'modern';
+  finish: 'matte'|'satin'|'gloss'|'textured'|'distressed';
+  lettering: typeof letteringStyles[number]; ink: string;
+  initials: string; recipient: string; date: string; branding: boolean;
+  spineTitle: string; bands: boolean; ribbon?: string;
+  surfaces: Partial<Record<CoverSurface,BookPage>>;
+  illustration?: 'valley'|'moon'|'monogram'|'photo'|'none';
+  photoId?: string; photoX?: number; photoY?: number; photoZoom?: number;
+  border?: 'sprigs'|'double'|'none';
+  corners?: boolean; clasp?: boolean;
+  spineColor?: string; spineLettering?: typeof letteringStyles[number];
+  ornament?: 'stars'|'leaves'|'none';
+};
 export const LIMITS = { pages: 200, elements: 100, books: 32, uploadBytes: 8 * 1024 * 1024, projectBytes: 30 * 1024 * 1024, assetBytes: 24 * 1024 * 1024, strokes: 200, points: 2000 };
 export const uid = () => crypto.randomUUID();
 export function projectBytes(book: MemoryBookDocument) {
@@ -142,7 +157,17 @@ export function validateBook(input: unknown): MemoryBookDocument {
   for(const c of b.chapters) if(!optional(c.description,v=>str(v,2000))||!optional(c.color,color)) return fail();
   if(b.bookmaking !== undefined){const m=b.bookmaking;if(!m||m.version!==1||!optional(m.desk,v=>v==='memory'||v==='blank')||!optional(m.collection,v=>str(v,100))||!optional(m.series,v=>str(v,100))||!optional(m.volume,v=>num(v,1,999)&&Number.isInteger(v))||!optional(m.contents,v=>typeof v==='boolean'))return fail();}
   if(b.cover.design !== undefined){const d=b.cover.design;
-    if(!d||d.version!==1||(d.motif!==undefined&&d.motif!=='valley')||!['linen','cotton','velvet','leather','pebbled','suede','matte','vintage','modern'].includes(d.fabric)||!['matte','satin','gloss','textured','distressed'].includes(d.finish)||!['print','gold','rose','silver','emboss','deboss','engraved'].includes(d.lettering)||!color(d.ink)||![d.initials,d.recipient,d.date,d.spineTitle].every(v=>str(v,120))||typeof d.branding!=='boolean'||typeof d.bands!=='boolean'||!optional(d.ribbon,color)||!d.surfaces||typeof d.surfaces!=='object'||Array.isArray(d.surfaces)||Object.keys(d.surfaces).some(k=>!(coverSurfaces as readonly string[]).includes(k)))return fail();
+    if(!d||d.version!==1||(d.motif!==undefined&&d.motif!=='valley')||!['linen','cotton','velvet','leather','pebbled','suede','matte','vintage','modern'].includes(d.fabric)||!['matte','satin','gloss','textured','distressed'].includes(d.finish)||!letteringStyles.includes(d.lettering)||!color(d.ink)||![d.initials,d.recipient,d.date,d.spineTitle].every(v=>str(v,120))||typeof d.branding!=='boolean'||typeof d.bands!=='boolean'||!optional(d.ribbon,color)||!d.surfaces||typeof d.surfaces!=='object'||Array.isArray(d.surfaces)||Object.keys(d.surfaces).some(k=>!(coverSurfaces as readonly string[]).includes(k)))return fail();
+    if(!optional(d.illustration,v=>typeof v==='string'&&['valley','moon','monogram','photo','none'].includes(v))
+      || !optional(d.photoId,v=>str(v,100)&&Object.hasOwn(b.assets,v as string))
+      || (d.illustration==='photo'&&!d.photoId)
+      || ![d.photoX,d.photoY].every(n=>optional(n,v=>num(v,0,100)))
+      || !optional(d.photoZoom,v=>num(v,1,3))
+      || !optional(d.border,v=>v==='sprigs'||v==='double'||v==='none')
+      || !optional(d.ornament,v=>v==='stars'||v==='leaves'||v==='none')
+      || !optional(d.spineColor,color)
+      || (d.spineLettering!==undefined&&!letteringStyles.includes(d.spineLettering))
+      || ![d.corners,d.clasp].every(flag=>optional(flag,v=>typeof v==='boolean')))return fail();
     for(const surface of Object.values(d.surfaces))if(!surface||surface.chapterId!==''||!page(surface))return fail();
   }
   if (b.templates !== undefined && (!Array.isArray(b.templates) || b.templates.length > 20 || !b.templates.every(t => t && str(t.id, 100) && str(t.title, 100) && page(t.page)))) return fail();
