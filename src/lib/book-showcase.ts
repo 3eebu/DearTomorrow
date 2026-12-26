@@ -1,5 +1,5 @@
 import { blankPage, createBook, newElement, uid, validateBook, type BookElement, type BookPage, type DrawingStroke } from './memory-books';
-import { coverDesign } from './bookmaking';
+import { heirloom, valleyDesign } from './memory-books';
 import { defaultGift } from './book-gift';
 import { surpriseElement, voiceElement } from './studio-document';
 import { VOICE_RATE, voiceWav } from './book-voice';
@@ -36,16 +36,17 @@ function coast(): BookElement {
 }
 function surprise(type: SurpriseKind, label: string, words: string, y = 30): BookElement {
   const element = surpriseElement(type);
-  return { ...element, y, x: 18, width: 64, height: 38, fontSize: 4.1,
+  const width=type==='fold'?35:type==='envelope'?46:58;
+  return { ...element, y, x: (100-width)/2, width, height: 38, fontSize: 4.1,
     surprise: { ...element.surprise!, label, message: newMessage(words) } };
 }
 
 export function newShowcase() {
-  const book = createBook('Every Little Thing About Us', 180, 240, '#6b4049', 'linen', true);
+  const book = createBook(heirloom.title, heirloom.widthMm, heirloom.heightMm, heirloom.color, 'linen', true);
   book.id = 'dear-tomorrow-showcase';
   book.subtitle = 'A small collection of ordinary wonders';
   book.dedication = 'For the person who made the smallest things worth keeping.';
-  book.cover.design = { ...coverDesign(book), branding: false, lettering: 'gold', initials: 'A & M', ribbon: '#bc8683',
+  book.cover.design = { ...valleyDesign(book.title,'linen'), branding: false, lettering: 'gold', initials: 'A & M', ribbon: '#d59430',
     date: 'THE FIRST VOLUME', spineTitle: 'Every Little Thing', finish: 'satin' };
   book.bookmaking = { version: 1, contents: true };
   book.gift = { ...defaultGift, tag: 'With all my love', to: 'Avery', from: 'Morgan',
@@ -78,7 +79,9 @@ export function newShowcase() {
   }), 'Synthetic example chime') };
 
   const compositions: [string, BookElement[], BookPage['texture']?][] = [
-    [cream, [caption('AN EXAMPLE ADVENTURE BOOK', 12), title('Every little thing\nabout us.', 32, 10), ornament('branch', 39, 64, 24, '#7c886f'), caption('Avery & Morgan · a fictional keepsake', 84)], 'handmade'],
+    [cream, [caption('THE FIRST VOLUME', 11), title('The light on the hills', 24, 6.4),
+      {...letter('We stayed until the last house across the valley turned its lights on. You counted the windows. I kept losing my place.', 44),align:'center',italic:true},
+      caption('Avery & Morgan', 84)], 'handmade'],
     [clay, [caption('CHAPTER ONE', 15), title('The small\nhours.', 40, 11), caption('Before the rest of the world woke up.', 76)], 'handmade'],
     [cream, [title('The kitchen light', 12), letter('You always turned on the little lamp first.\n\nI began to love the hour between the kettle singing and the rest of the day beginning.', 43)]],
     [cream, [title('A roomful of sun', 9), frame('A photograph for this spot', 19, 29, 63, 48, -4), caption('Place your own photo in this editable frame.', 86)]],
@@ -98,8 +101,12 @@ export function newShowcase() {
     [clay, [title('One last thing'), popup, caption('For the days yet to come.', 85)]],
     [cream, [ornament('branch', 39, 21, 24, '#778573'), title('There will be\nmore pages.', 47, 9), caption('Always, yours.', 77)]],
   ];
+  // Studio text uses page width units. Fit the original compositions to the
+  // shorter landscape sheets without scaling visitors' own books.
   book.pages = compositions.map(([paper, elements, texture], index) => ({
-    ...blankPage(book.chapters[Math.floor(index / 6)].id), paper, elements, texture: texture ?? 'grain',
+    ...blankPage(book.chapters[Math.floor(index / 6)].id), paper,
+    elements:elements.map(e=>({...e,fontSize:e.fontSize*(e.kind==='text' && e.fontSize>=6 ? .63 : .74)})),
+    texture: texture ?? 'grain',
     textureStrength: .23,
   }));
   return validateBook(book);

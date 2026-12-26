@@ -84,6 +84,8 @@ test('a new insert uses free paper when a default placement overlaps; example op
   const { newShowcase } = require('./load-book-model.cjs')('./book-showcase');
   const example = newShowcase(), another = newShowcase();
   assert.equal(example.title, 'Every Little Thing About Us');
+  assert.equal(example.widthMm/example.heightMm,5/3);
+  assert.equal(example.cover.design.motif,'valley');
   assert.equal(example.pages.length, 18);
   assert.equal(example.chapters.length, 3);
   assert.notEqual(example.pages[0].id, another.pages[0].id);

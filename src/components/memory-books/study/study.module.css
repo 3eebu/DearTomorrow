@@ -766,7 +766,11 @@
 }
 .heirloom {
   container-type:inline-size;
-  background:url(/study/heirloom.webp) center/contain no-repeat;
+}
+.heirloom:before {
+  /* The hinge measures the front board. Let the painted ribbon extend below it. */
+  content:'';position:absolute;inset:-1% -2% -20% -1%;
+  background:url(/study/heirloom.webp) center/100% 100% no-repeat;
 }
 .heirloom span {
   position:absolute;top:9.6%;left:17%;width:72%;

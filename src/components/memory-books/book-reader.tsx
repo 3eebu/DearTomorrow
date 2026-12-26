@@ -29,6 +29,9 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   startWrapped?: boolean; desk?: React.ReactNode; source?:ClosedBook; preparing?:boolean; onDeskClose?:()=>void; pauseMotion?:boolean;
 }) {
   const inline=!!onDeskClose;
+  // Follow the study's close-up breakpoint so a full-width tablet cover
+  // doesn't turn into two half-width pages as the hinge opens.
+  const singleQuery=inline?'(max-width:820px),(max-aspect-ratio:6/5)':'(max-width:700px)';
   const atDesk=inline||!!desk;
   const gift = useGiftPresentation(startWrapped && !!book.gift, book.id);
   const atmosphere=useEnvironment(book.id,atDesk);
@@ -38,7 +41,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   const [opened, setOpened] = useState(atDesk), [coverMotion, setOpening] = useState(false);
   const [landed,setLanded]=useState(false);
   const opening=coverMotion||!!source&&!landed;
-  const [index, setIndex] = useState(()=>atDesk?savedPageIndex(book):0), [single, setSingle] = useState(()=>typeof window!=='undefined' && matchMedia('(max-width: 700px)').matches), [linear, setLinear] = useState(false);
+  const [index, setIndex] = useState(()=>atDesk?savedPageIndex(book):0), [single, setSingle] = useState(()=>typeof window!=='undefined' && matchMedia(singleQuery).matches), [linear, setLinear] = useState(false);
   const [advancedAvailable, setAdvancedAvailable] = useState(true);
   const [turn, setTurn] = useState<Direction | null>(null);
   const [interactions, setInteractions] = useState<ReadonlyMap<string, Interaction>>(new Map());
@@ -72,11 +75,11 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   useLayoutEffect(()=>{
     const el=volume.current;
     if(!source||!el)return;
-    return openAtSpine(source,el,matchMedia('(max-width: 700px)').matches,()=>setLanded(true));
-  },[source]);
+    return openAtSpine(source,el,matchMedia(singleQuery).matches,()=>setLanded(true));
+  },[source,singleQuery]);
 
   useLayoutEffect(() => {
-    const media = matchMedia('(max-width: 700px)'), motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const media = matchMedia(singleQuery), motion = matchMedia('(prefers-reduced-motion: reduce)');
     const resize = () => {
       settling.current=false;hover.current=false;
       cancelAnimationFrame(frame.current); active.current = null; drag.current = null; queued.current = null; setTurn(null);
@@ -89,7 +92,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     if (!CSS.supports('transform-style', 'preserve-3d')) { setAdvancedAvailable(false); setLinear(true); }
     resize(); preference(); media.addEventListener('change', resize); motion.addEventListener('change', preference);
     return () => { cancelAnimationFrame(frame.current); cancelAnimationFrame(coverFrame.current); media.removeEventListener('change', resize); motion.removeEventListener('change', preference); };
-  }, [book.pages.length, pauseMotion]);
+  }, [book.pages.length, pauseMotion,singleQuery]);
 
   function stacks(cursor: number) {
     const root = volume.current; if (!root) return;

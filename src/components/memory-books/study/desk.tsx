@@ -145,7 +145,7 @@ export function DeskView({active,book,back,opening,paused,edit,remember,shelve,o
     setSource(undefined);
     setReading(false);
   }
-  const ratio=example?1499/1049:book.widthMm/book.heightMm;
+  const ratio=book.widthMm/book.heightMm;
   return <>
   <section className={s.closeup} data-reading={reading} inert={reading} aria-label={'At the desk · '+book.title}>
     <div className={s.tabletop} aria-hidden/>
@@ -162,7 +162,7 @@ export function DeskView({active,book,back,opening,paused,edit,remember,shelve,o
     </div>
     {failed && <p className={s.status} role="alert">Couldn’t load this book. Try opening it again.</p>}
     <div className={s.focusArea} style={{'--aspect':example?ratio:ratio*.96} as CSSProperties}>
-      <div data-close-book={active||undefined} data-ribbon={!!book.cover.design?.ribbon} className={s.volume}>
+      <div data-close-book={active||undefined} data-ribbon={example||!!book.cover.design?.ribbon} className={s.volume}>
         {example ? <div data-board className={s.heirloom}><span>{book.title}</span></div> :
           <div className={s.binding} style={{'--cloth':book.cover.color} as CSSProperties}>
             <div className={binding.block} style={{'--stock':document?.pages[0]?.paper} as CSSProperties} aria-hidden/>

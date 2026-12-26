@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { BookShelfEntry } from '@/lib/book-shelf';
+import {heirloom} from '@/lib/memory-books';
 
 export type Rect = [number, number, number, number];
 export function place([x,y,w,h]:Rect): CSSProperties {
@@ -24,9 +25,9 @@ export const spaces = [{id:'shelf',name:'Bookshelf'}, ...furniture];
 export const desk = {id:'desk',name:'Writing desk'};
 // This sample always opens the showcase. Keep it out of the user's saved books.
 export const sample:BookShelfEntry = {
-  id:'study:example',title:'Every Little Thing About Us',subtitle:'An example Adventure Book',
-  createdAt:'',updatedAt:'',archived:false,widthMm:180,heightMm:240,
-  cover:{color:'#6b4049',material:'linen'},pageCount:18,chapterCount:3,
+  id:'study:example',title:heirloom.title,subtitle:'An example Adventure Book',
+  createdAt:'',updatedAt:'',archived:false,widthMm:heirloom.widthMm,heightMm:heirloom.heightMm,
+  cover:{color:heirloom.color,material:'linen'},pageCount:18,chapterCount:3,
 };
 export const spines = ['rose','sun','north','moon'];
 export type Memento = {id:string; where:string; text:string; photo?:string};

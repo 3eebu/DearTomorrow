@@ -163,8 +163,14 @@ async function run(browser) {
       });
       await button(inspect).press('Enter');
       const windowHandle=await button(name).elementHandle();
+      const boardSize=await page.locator('[data-close-book] [data-board]').evaluate(el=>[el.offsetWidth,el.offsetHeight]);
       await click('Read '+sample);
       await button('Close book').waitFor();
+      const spread=page.locator('[data-inline=true] [data-material]');
+      const pageSize=await spread.evaluate(el=>[el.offsetWidth/2,el.offsetHeight]);
+      assert.ok(Math.abs(pageSize[0]/pageSize[1]-boardSize[0]/boardSize[1])<.02);
+      assert.ok(pageSize[0]>=boardSize[0]*.88,'The painted example keeps its size on opening');
+      await spread.getByText('The light on the hills').waitFor();
       assert.ok(await windowHandle.evaluate(el=>el.isConnected));
       await click('Close book');
       await page.waitForFunction(name=>document.activeElement?.getAttribute('aria-label')===name,'Read '+sample);
@@ -517,6 +523,7 @@ async function run(browser) {
   await snap('real-cover');
   await openBoundBook('[data-close-book]','Read Trip to the lake');
   await button('Close book').waitFor();
+  assert.ok(Math.abs(await page.locator('[data-inline=true] [data-material]').evaluate(ratio)/2-1.25)<.02);
   await page.locator('[data-inline=true] header').getByText('Trip to the lake',{exact:true}).waitFor();
   const previous=button('Turn previous page — drag or press Enter');
   const edge=await previous.boundingBox();

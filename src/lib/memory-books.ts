@@ -73,6 +73,9 @@ export function valleyDesign(title:string,material:MemoryBookDocument['cover']['
   };
 }
 
+// The painted heirloom's front board excludes the exposed page block and ribbon.
+export const heirloom={title:'Every Little Thing About Us',widthMm:250,heightMm:150,color:'#721e26'} as const;
+
 export const formats = [
   ['Small square', 152.4, 152.4], ['Classic square', 203.2, 203.2], ['Portrait keepsake', 152.4, 203.2],
   ['A5 portrait', 148, 210], ['Landscape album', 254, 203.2], ['Custom', 200, 200],

@@ -165,15 +165,23 @@
 
 }
 .reader[data-inline=true] .readStage .physicalBook {
-  width:min(94cqw,calc(94cqh * var(--ratio) * 2));
+  width:min(96cqw,calc(96cqh * var(--ratio) * 2));
   transform:none;
   transform-style:flat;
 }
+.reader[data-inline=true] :is(.leftPage,.rightPage) {
+  border-radius:1% 3% 2% 1% / 2% 4% 3% 1%;
+}
+.reader[data-inline=true] .leftPage {border-radius:3% 1% 1% 2% / 4% 2% 1% 3%}
 /* The cover projects itself. Only a turning sheet needs the shared camera. */
 .reader[data-inline=true] .physicalBook[data-turning=true] {perspective:3800px}
 .reader[data-inline=true] .singleStage .physicalBook {
   width:min(96cqw,calc(94cqh * var(--ratio)));
+  aspect-ratio:var(--ratio);
 }
+.reader[data-inline=true] .singleStage :is(.rightPage,.stackRight,.turnSheet) {left:0;width:100%}
+.reader[data-inline=true] .singleStage .backBoard {left:-1%;width:102%}
+.reader[data-inline=true] .singleStage .gutter {display:none}
 /* At the study's overhead angle the 3D fore-edge is edge-on. Leave several
    sheets visible between the top page and the coloured board beneath it. */
 .reader[data-inline=true] .pageStack {
@@ -186,8 +194,8 @@
   box-shadow:0 3px var(--cover-color),0 8px 13px #35170f47;
 }
 .reader[data-inline=true] :is(.leftPage,.rightPage):after {
-  box-shadow:inset 0 -.21cqh .46cqh #8f532633;
-  background:linear-gradient(var(--side,90deg),#64351752,#74412517 3%,#fff5cf28 7%,transparent 18% 94%,#a5733714);
+  box-shadow:inset 0 0 .8cqw #ad663330,inset 0 0 1px #874729;
+  background:linear-gradient(var(--side,90deg),#854a2a7a,#b97d4224 3%,#ffe5c01a 6%,transparent 12% 89%,#dc99611a);
 }
 .reader[data-inline=true] .leftPage:after {--side:270deg}
 .reader[data-inline=true] .turnEdge {z-index:3}
