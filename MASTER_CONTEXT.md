@@ -8,15 +8,23 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | --- | --- |
 | Active work | **Adventure Book** at `/memory-books` on [`3eebu/DearTomorrow` · `staging`](https://github.com/3eebu/DearTomorrow/tree/staging) |
 | Approved on staging | **21K.1C.1** · [Vinyl and folded voice letter](https://github.com/3eebu/DearTomorrow/commit/f066a0224ade014dddc3bf9f1025af7c8f66d8c5). Creative Direction approved the visuals. GitHub staging advanced from 21K.1B at `1e174bd` to `f066a02` by fast-forward. |
-| Latest implementation | **21K.1C.2** · [Cassette and vintage radio](https://github.com/3eebu/DearTomorrow/compare/staging...codex/21k1c2-cassette-radio) on `codex/21k1c2-cassette-radio`, based on `f066a02`. |
-| Next proposed task | **Creative review** of the cassette, radio and Media picker. Await the founder’s direction before integrating this branch or starting another style. The mobile reader has a separate refinement stage. |
+| Latest implementation | **21K.1C.3** · [Music box and gramophone](https://github.com/3eebu/DearTomorrow/compare/codex/21k1c2-cassette-radio...codex/21k1c3-music-box-gramophone) on `codex/21k1c3-music-box-gramophone`. Includes the cassette and radio from `4c36f3d`. |
+| Next proposed task | **Creative review** of all five music players and the phone Sound drawer together. The modern music card and minimal waveform remain concepts. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Fetch the latest staging and the 21K.1C.2 review branch and check their history before editing. Compare the player sheet with the actual Studio and reader. Vinyl and the folded voice letter are approved on staging. Wait for feedback on cassette and radio. Preserve existing audio, personalisation, older books, page proportions and the surrounding mobile reader. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Fetch the latest staging and codex/21k1c3-music-box-gramophone and check their history before editing. This branch already includes 21K.1C.2 at 4c36f3d. Check for later changes from the other laptop. Preserve existing audio, personalisation, older books and page proportions. Leave main and production untouched.
+
+## 21K.1C.3 · Music box and gramophone for review
+
+[Desktop reader](docs/review/21k1c3-reader.webp) · [Phone Sound drawer](docs/review/21k1c3-picker.webp) · [Music box](docs/review/21k1c3-box.webp) · [Gramophone](docs/review/21k1c3-gramophone.webp)
+
+- Choose a player in Creative Studio → Media → Sound. Change a placed song in Properties or Media. The music box has its own finish. Vinyl and gramophone share the wood finish and centre photograph.
+- The music box opens on play, holds its pose on pause and closes at the end. The [miniature renderer](scripts/render-music-box.cjs) bakes a 96-frame turn for the dancer. The gramophone uses the vinyl motor and a separate tonearm that follows the groove.
+- The reader keeps playing when a resize leaves the current page in place. Turning a page stops its sound. The screenshots use a temporary guest book.
 
 ## 21K.1C.2 · Cassette and vintage radio for review
 

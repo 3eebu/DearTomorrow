@@ -11,7 +11,8 @@ export const pressedFlowers = ['pressed-daisy','pressed-fern','pressed-poppy','p
 export const classicStickers = ['heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
 export const stickers = [...stationeryIds, ...classicStickers] as const;
 export const shapeNames = ['rectangle', 'ellipse', 'heart', 'star', 'line', 'arrow', 'border', 'highlight'] as const;
-export const songPlayers = ['vinyl', 'cassette', 'radio'] as const;
+export const songPlayers = ['vinyl', 'cassette', 'radio', 'music-box', 'gramophone'] as const;
+export const boxFinishes = { sage:'Sage', honey:'Honey', rose:'Rose', pewter:'Pewter' };
 export type SongPlayer = typeof songPlayers[number];
 export const shells = { sage:'Sage', blue:'Cornflower blue', rose:'Dusty rose', honey:'Honey' };
 export const finishes = { burgundy:'Burgundy enamel', spruce:'Spruce enamel', navy:'Midnight blue', black:'Graphite' };
@@ -34,6 +35,7 @@ export type BookElement = {
   clipId?: string;
   playerStyle?: SongPlayer | 'ticket';
   shell?: keyof typeof shells;
+  boxFinish?: keyof typeof boxFinishes;
   radioFinish?: keyof typeof finishes;
   tapeSticker?: keyof typeof tapeStickers;
   wood?: 'walnut' | 'oak' | 'rosewood' | 'ebony';
@@ -183,11 +185,12 @@ export function validateBook(input: unknown): MemoryBookDocument {
       } else if (e.kind === 'surprise') return fail();
       if (e.kind === 'clip' ? !str(e.clipId,100) || !Object.hasOwn(b.clips ?? {}, e.clipId!) : e.clipId !== undefined) return fail();
       if (e.wood !== undefined || e.playerStyle !== undefined || e.shell !== undefined ||
-          e.radioFinish !== undefined || e.tapeSticker !== undefined) {
+          e.boxFinish !== undefined || e.radioFinish !== undefined || e.tapeSticker !== undefined) {
         if (!e.clipId || !b.clips?.[e.clipId]?.startsWith('data:audio/') ||
             !optional(e.wood, value => ['walnut', 'oak', 'rosewood', 'ebony'].includes(value as string)) ||
             !optional(e.playerStyle, value => value === 'ticket' || songPlayers.includes(value as SongPlayer)) ||
             !optional(e.shell, value => typeof value === 'string' && Object.hasOwn(shells, value)) ||
+            !optional(e.boxFinish, value => typeof value === 'string' && Object.hasOwn(boxFinishes, value)) ||
             !optional(e.radioFinish, value => typeof value === 'string' && Object.hasOwn(finishes, value)) ||
             !optional(e.tapeSticker, value => typeof value === 'string' && Object.hasOwn(tapeStickers, value))) return fail();
       }

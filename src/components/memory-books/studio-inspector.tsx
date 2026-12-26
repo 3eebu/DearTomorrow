@@ -1,5 +1,5 @@
 'use client';
-import { finishes, shells, songStyle, tapeStickers, fonts, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
+import { boxFinishes, finishes, shells, songStyle, tapeStickers, fonts, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
 import { isStationery } from '@/lib/stationery';
 import { editText, formatRange } from '@/lib/studio-content';
 import { VoicePlayback } from './voice-memory';
@@ -31,6 +31,7 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
   const check = (label: string, key: keyof BookElement) => e && <label className={s.check}><input type="checkbox" checked={!!e[key]} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.checked })}/>{label}</label>;
   const colour = (label: string, key: 'color' | 'background' | 'borderColor', fallback = '#493b34') => e && <label>{label}<input type="color" value={e[key] || fallback} disabled={e.locked} onChange={ev => patch({ [key]: ev.target.value }, `${e.id}:${key}`)}/></label>;
   const style = e && songStyle(e);
+  const record = style === 'vinyl' || style === 'gramophone';
   const folded = e?.voice?.style === 'folded';
   const sound = e?.clipId ? book.clips?.[e.clipId] : e?.voice?.assetId ? book.voiceAssets?.[e.voice.assetId]?.data : undefined;
   function format(key: 'bold' | 'italic' | 'underline') {
@@ -62,9 +63,13 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
         {sound?.startsWith('data:audio/') && <label>Player style<select disabled={e.locked} value={style}
           onChange={event => patch(playerPatch(book, e, event.target.value as ReturnType<typeof songStyle>))}>
           <option value="vinyl">Vinyl record</option><option value="cassette">Cassette</option>
-          <option value="radio">Vintage radio</option><option value="ticket">Classic ticket</option>
+          <option value="radio">Vintage radio</option><option value="music-box">Music box</option>
+          <option value="gramophone">Gramophone</option><option value="ticket">Classic ticket</option>
         </select></label>}
-        {style === 'vinyl' && <label>Wood finish<select disabled={e.locked} value={e.wood ?? 'walnut'} onChange={ev=>patch({wood:ev.target.value as BookElement['wood']})}>
+        {style === 'music-box' && <label>Box finish<select disabled={e.locked} value={e.boxFinish ?? 'sage'} onChange={ev=>patch({boxFinish:ev.target.value as BookElement['boxFinish']})}>
+          {Object.entries(boxFinishes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select></label>}
+        {record && <label>Wood finish<select disabled={e.locked} value={e.wood ?? 'walnut'} onChange={ev=>patch({wood:ev.target.value as BookElement['wood']})}>
           <option value="walnut">Walnut</option><option value="oak">Honey oak</option>
           <option value="rosewood">Rosewood</option><option value="ebony">Ebony</option>
         </select></label>}
@@ -83,9 +88,9 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
           </select></label>
           <p className={s.help}>Press the left knob to play. Drag the right knob up or down for volume.</p>
         </>}
-        {(style === 'vinyl' || style === 'cassette') && <>
-          <label>{style === 'vinyl' ? 'Centre label' : 'Label photograph'}<select disabled={e.locked} value={e.assetId || ''} onChange={ev=>patch({assetId:ev.target.value || undefined})}>
-            <option value="">{style === 'vinyl' ? 'Mountain print' : 'No photograph'}</option>
+        {(record || style === 'cassette') && <>
+          <label>{record ? 'Centre label' : 'Label photograph'}<select disabled={e.locked} value={e.assetId || ''} onChange={ev=>patch({assetId:ev.target.value || undefined})}>
+            <option value="">{record ? 'Mountain print' : 'No photograph'}</option>
             {Object.entries(book.assets).map(([id,photo])=><option key={id} value={id}>{photo.name}</option>)}
           </select></label>
           <button disabled={e.locked} onClick={upload}>Choose label photograph</button>
@@ -105,7 +110,7 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
           <option value="hand">Soft pencil</option><option value="bold">Bold pen</option>
           <option value="slant">Slanted script</option><option value="book">Book serif</option>
         </select></label>
-        <div className={s.fields}>{colour('Ink','color')}{colour(folded?'Waveform':style==='vinyl'?'Label ring & play':'Play symbol','borderColor','#782437')}</div>
+        <div className={s.fields}>{colour('Ink','color')}{colour(folded?'Waveform':record?'Label ring & play':'Play symbol','borderColor','#782437')}</div>
         {sound && <ListenOnPage id={interactionKey(page.id,e.id)} data={sound}/>}
       </>}
       {e.voice && <>{!folded && <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}

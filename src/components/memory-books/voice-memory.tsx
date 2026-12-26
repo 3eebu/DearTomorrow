@@ -130,6 +130,8 @@ export function VoiceCard({ element, book, pageId, interactive = false, linear =
   const asset = design.assetId ? book.voiceAssets?.[design.assetId] : undefined;
   const player = useContext(VoicePlayback);
   const key = interactionKey(pageId, element.id);
+  const stop = interactive ? player?.stop : undefined;
+  useEffect(() => () => stop?.(key), [key, stop]);
   const active = player?.id === key;
   const playing = !!active && !!player?.playing;
   const title = design.title || 'Voice memory';

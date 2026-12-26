@@ -498,9 +498,9 @@ test('song styles keep one clip, placement and personal details through copy, ba
   const book=doc.insertPhoto(next,pageId,'data:image/png;base64,AAAA','Hills',id);
   const card=book.pages[0].elements[0];
   near(card.height*200/(card.width*250),.72);
-  Object.assign(card,{shell:'rose',radioFinish:'navy',tapeSticker:'alpine',wood:'oak',cropX:34,italic:true,rotation:7});
+  Object.assign(card,{shell:'rose',boxFinish:'honey',radioFinish:'navy',tapeSticker:'alpine',wood:'oak',cropX:34,italic:true,rotation:7});
   const original={...card};
-  for(const style of ['radio','vinyl','ticket','radio','cassette']){
+  for(const style of ['radio','music-box','vinyl','ticket','gramophone','radio','cassette']){
     Object.assign(card,doc.playerPatch(book,card,style));
     assert.equal(model.songStyle(card),style);
     near(card.y+card.height/2,50);
@@ -521,6 +521,20 @@ test('song styles keep one clip, placement and personal details through copy, ba
   assert.deepEqual({...after,clipId:original.clipId},JSON.parse(JSON.stringify(original)));
 });
 
+test('music box and gramophone keep their style when replacing or saving a song', () => {
+  const book=make(), page=book.pages[0].id;
+  const song=n=>({kind:'song',title:'Tune',data:voice.voiceWav(new Float32Array(n),'Song').data});
+  for (const style of ['gramophone','music-box']) {
+    const {next,id}=doc.placeSound(book,page,{...song(320),style});
+    const card=next.pages[0].elements.find(e=>e.id===id);
+    near(card.height*book.heightMm/(card.width*book.widthMm),1.09);
+    const replaced=doc.placeSound(next,page,song(640),id).next;
+    const saved=model.validateBook(JSON.parse(JSON.stringify(replaced))).pages[0].elements.find(e=>e.id===id);
+    assert.equal(saved.playerStyle,style);
+    assert.notEqual(saved.clipId,card.clipId);
+  }
+});
+
 test('legacy ticket and vinyl detection and validation of portable player settings', () => {
   const b=model.createBook('Summer',250,200,'#772233','linen',true);
   const song={kind:'song',title:'Side A',data:voice.voiceWav(new Float32Array(320),'Sample').data};
@@ -531,7 +545,7 @@ test('legacy ticket and vinyl detection and validation of portable player settin
   assert.equal(model.songStyle(card),'ticket');
   Object.assign(card,doc.playerPatch(book,card,'cassette'));
   model.validateBook(book);
-  for(const [key,value] of [['shell','toString'],['playerStyle','film'],['radioFinish','silver'],['tapeSticker','../day'],['tapeSticker',['kulfu']]]) {
+  for(const [key,value] of [['shell','toString'],['boxFinish','toString'],['playerStyle','film'],['radioFinish','silver'],['tapeSticker','../day'],['tapeSticker',['kulfu']]]) {
     const invalid=structuredClone(book);
     invalid.pages[0].elements[0][key]=value;
     assert.throws(()=>model.validateBook(invalid));

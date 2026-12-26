@@ -253,7 +253,10 @@
 }
 .picker {margin:10px 0 14px;color:#682334}
 .picker.picker p {font:italic 16px/1.25 Georgia,serif;margin:0 0 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.picker>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.picker>div {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.picker>div>button {grid-column:span 2}
+.picker>div>button:nth-child(n+4) {grid-column:span 3}
+.miniInstrument {position:relative;width:min(100cqw,110cqh);aspect-ratio:1/1.09;transform:translateY(8%)}
 .picker.picker button {
   width:100%;min-width:0;display:grid;justify-items:center;gap:5px;
   padding:7px 0;border:1px solid #885a4233;border-radius:9px;

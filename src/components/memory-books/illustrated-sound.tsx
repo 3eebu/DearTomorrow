@@ -6,12 +6,13 @@ import { voiceEnvelope, voiceTime } from '@/lib/book-voice';
 import { interactionKey } from '@/lib/book-surprises';
 import { songStyle, fonts, type BookElement, type MemoryBookDocument } from '@/lib/memory-books';
 import { Cassette, Radio } from './portable-players';
+import { Gramophone, MusicBox } from './heirloom-players';
 import { VoicePlayback } from './voice-memory';
 import s from './illustrated-sound.module.css';
 
 // Integrate angular speed rather than restarting a CSS animation on every pause.
 // Keep the last phase across stops. The audio element owns playback and seeking.
-function usePlatter(running: boolean) {
+function usePlatter(running: boolean, style: string) {
   const disc = useRef<HTMLDivElement>(null);
   const motor = useRef({ angle: 0, speed: 0 });
   useEffect(() => {
@@ -42,7 +43,7 @@ function usePlatter(running: boolean) {
     update();
     reduced.addEventListener('change', update);
     return () => { cancelAnimationFrame(frame); reduced.removeEventListener('change', update); };
-  }, [running]);
+  }, [running, style]);
   return disc;
 }
 
@@ -100,7 +101,7 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
   const running = !!active?.running;
   const progress = active?.duration ? Math.min(1, active.time / active.duration) : 0;
   const styleName = voice ? 'letter' : songStyle(e);
-  const platter = usePlatter(styleName === 'vinyl' && running);
+  const platter = usePlatter((styleName === 'vinyl' || styleName === 'gramophone') && running, styleName);
   const [volume, setVolume] = useState(100);
   const level = styleName === 'radio' ? volume : 100;
   const setLevel = active?.setLevel;
@@ -118,6 +119,13 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
     : data ? <span className={s.hit}>{mark}</span> : null;
   const photograph = photo ? {backgroundImage:'url("' + photo + '")',
     backgroundPosition:e.cropX + '% ' + e.cropY + '%'} : undefined;
+  const record = <>
+    <div ref={platter} className={s.disc}>
+      <span className={s.label} style={photograph}/>
+    </div>
+    <span className={s.spindle}/>
+  </>;
+  const lidOpen = !live || (!!active && !active.error && (!active.duration || active.time < active.duration));
   const strip = <div className={s.strip}><span>{title}</span></div>;
   const style = { '--ink': e.color, '--accent': e.borderColor || '#782437', fontFamily: fonts[e.font],
     fontWeight: e.bold ? 700 : 400, fontStyle: e.italic ? 'italic' : 'normal' } as CSSProperties;
@@ -143,24 +151,21 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
     </div> : styleName === 'cassette' ?
       <Cassette element={e} title={title} photograph={photograph} control={control}
         readTime={active?.readTime} running={running} duration={active?.duration ?? 0} progress={progress}/>
-      : styleName === 'radio' ?
-      <div className={s.single}>
+      : <div className={s.single}>
+      {styleName === 'music-box' ?
+        <MusicBox control={control} finish={e.boxFinish} running={running} open={lidOpen}/> :
+      styleName === 'gramophone' ?
+        <Gramophone control={control} finish={e.wood} running={running} progress={progress} record={record}/> :
+      styleName === 'radio' ?
         <Radio finish={e.radioFinish} progress={progress} control={control} volume={volume}
-          changeVolume={live ? setVolume : undefined}/>
-        {strip}
-      </div> : <div className={s.single}>
+          changeVolume={live ? setVolume : undefined}/> :
       <div className={s.deck}>
         <div className={s.wood} data-wood={e.wood}/>
-        <div className={s.rim}>
-          <div ref={platter} className={s.disc}>
-            <span className={s.label} style={photograph}/>
-          </div>
-          <span className={s.spindle}/>
-        </div>
+        <div className={s.rim}>{record}</div>
         <i className={s.pivot}/>
         <i className={s.arm} style={{ transform: 'rotate(' + (running ? -5 + progress * 14 : -11) + 'deg)' }}/>
         {control}
-      </div>
+      </div>}
       {strip}
     </div>}
     {active && <Transport player={active} editing={editing} title={title} transcript={voice?.transcript}

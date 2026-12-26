@@ -299,7 +299,8 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     onPointerUp={() => release()} onPointerCancel={() => release(true)} onLostPointerCapture={() => { if (drag.current) release(true); }}
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(direction); } if (e.key === 'Escape') commands.current.cancel(); }}><span aria-hidden="true">{direction === 1 ? '›' : '‹'}</span></button>;
   const soundControls = useRef<HTMLDivElement>(null);
-  const voiceScope = linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}:${single}` : 'closed-or-turning';
+  // Keep audio on the current page through a resize. Leaving the page stops its player on unmount.
+  const voiceScope = linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}` : 'closed-or-turning';
   function closeMenu(){
     if(!menu.current)return;
     menu.current.open=false;

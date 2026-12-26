@@ -268,6 +268,12 @@
     border:none;border-radius:22px 22px 0 0;box-shadow:0 -3px 12px #3516112e;
   }
   .studio[data-workbench=true] .properties {max-height:42dvh}
+  /* Two rows of instruments plus the three audio sources, in the Sound tab only. */
+  @media(min-height:551px) {
+    .studio[data-workbench=true] .collection[data-tool=media]:has([data-player-picker]) {
+      max-height:min(53dvh,350px);
+    }
+  }
   .studio[data-workbench=true] .panelHeading {padding:8px 0 0;margin:0}
   .studio[data-workbench=true] .panelHeading h2 {font-size:25px}
   .studio[data-workbench=true] .specimens {display:flex;overflow-x:auto;scrollbar-width:thin;gap:4px;scroll-snap-type:x proximity}

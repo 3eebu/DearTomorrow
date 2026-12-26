@@ -1,0 +1,82 @@
+.box,.gramophone {
+  position:absolute;
+  top:0;
+  height:83%;
+  --finish:brightness(1);
+}
+.box {width:77%;left:11.5%}
+.gramophone {width:72.38%;left:13.81%}
+.box > :is(button,span),.gramophone > :is(button,span) {left:89%;top:83%;z-index:4}
+.box > :is(button,span) {left:50%;top:86%}
+
+.base,.inside,.cover,.cabinet,.needle,.hinge {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  background-size:100% 100%;
+}
+.base,.cabinet {
+  filter:var(--finish) drop-shadow(.6cqw 1.35cqw .95cqw #4a251975);
+}
+.cabinet {background-image:url(/study/sound/gramophone.webp)}
+.gramophone[data-finish=oak] {--finish:sepia(.42) brightness(1.16)}
+.gramophone[data-finish=rosewood] {--finish:hue-rotate(-15deg) brightness(.92)}
+.gramophone[data-finish=ebony] {--finish:saturate(.25) brightness(.56)}
+/* Keep the horn brass when changing the cabinet. */
+.gramophone:not([data-finish=walnut])::after {
+  content:"";position:absolute;inset:0;
+  background:url(/study/sound/gramophone.webp) 0 0/100% 100%;
+  clip-path:polygon(0 0,100% 0,100% 54%,82% 54%,82% 57%,67% 57%,67% 54%,0 54%);
+}
+.turntable {
+  position:absolute;z-index:1;
+  left:12%;top:54.4%;width:60%;aspect-ratio:1;
+  transform-origin:top;transform:scaleY(.235);
+  border-radius:50%;background:#241f1d;
+  box-shadow:0 3cqw #201916,0 4cqw #c38a48,.3cqw 5cqw 2cqw #33190ae6;
+}
+.needle {z-index:2;filter:drop-shadow(.38cqw .75cqw .28cqw #2a1109ad)}
+.sweep {transition:transform .38s ease-out}
+
+.box[data-finish=honey] {--finish:sepia(.58) brightness(1.16)}
+.box[data-finish=rose] {--finish:sepia(.55) hue-rotate(-39deg) saturate(1.3)}
+.box[data-finish=pewter] {--finish:saturate(.38) brightness(.69)}
+.base {top:40.2%;height:59.8%;background-image:url(/study/sound/box-base.webp)}
+.hinge {
+  height:42.4%;transform-origin:50% 100%;transform-style:preserve-3d;
+  transform:rotateX(-143deg);z-index:2;
+  transition:transform .51s .21s cubic-bezier(.37,0,.21,1);
+}
+.cover,.inside {backface-visibility:hidden;filter:var(--finish)}
+.inside {background-image:url(/study/sound/box-inside.webp)}
+.cover {background-image:url(/study/sound/box-cover.webp);transform:rotateX(180deg)}
+.figure {
+  position:absolute;left:25%;width:50%;bottom:37%;aspect-ratio:144/176;
+  transform-origin:50% 100%;transform:scale(.02);opacity:0;
+  transition:transform .34s ease-in,opacity .14s .19s;
+}
+.figure::before {
+  content:"";position:absolute;bottom:0;left:33%;width:40%;height:7%;border-radius:50%;
+  background:radial-gradient(ellipse,#652b08aa,transparent 70%);
+}
+.box[data-open=true] .hinge {transform:rotateX(0deg);transition-delay:0s;z-index:1}
+.box[data-open=true] .figure {
+  transform:scale(1);opacity:1;z-index:2;
+  transition:transform .43s .27s cubic-bezier(.18,.76,.36,1),opacity .15s .27s;
+}
+/* Frames run left to right in eight rows. Keep the same pose on pause. */
+.dancer {position:absolute;inset:0;overflow:hidden}
+.dancer::after {
+  content:"";position:absolute;left:0;top:0;width:1200%;height:800%;
+  background:url(/study/sound/dancer.webp) 0 0/100% 100%;
+  animation:column .4s steps(12) infinite,row 3.2s steps(8) infinite;
+  animation-play-state:paused;
+}
+.box[data-turning=true] .dancer::after {animation-play-state:running}
+@keyframes column {to {transform:translateX(-100%)}}
+@keyframes row {to {translate:0 -100%}}
+@media (prefers-reduced-motion: reduce) {
+  .sweep,.hinge,.box[data-open=true] .figure,.figure {transition:none}
+  .dancer::after {animation:none}
+}
