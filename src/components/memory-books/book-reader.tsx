@@ -24,9 +24,9 @@ import making from './bookmaking.module.css';
 import environment from './reader-environment.module.css';
 type Direction = 1 | -1;
 type Gesture = { x: number; y: number; last: number; time: number; velocity: number; width: number; height: number; initial: number; corner: number; moved: boolean };
-export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', editLabel = 'Open Studio ↗', startWrapped = false, desk, source, preparing=false, onDeskClose, pauseMotion = false }: {
+export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '← Library', editLabel = 'Open Studio ↗', startWrapped = false, desk, source, preparing=false, onDeskClose, pauseMotion = false }: {
   book: MemoryBookDocument; onEdit?: () => void; onExit: () => void; exitLabel?: string; editLabel?: string;
-  startWrapped?: boolean; desk?: React.ReactNode; source?:ClosedBook; preparing?:boolean; onDeskClose?:()=>void; pauseMotion?:boolean;
+  previewPage?: number; startWrapped?: boolean; desk?: React.ReactNode; source?:ClosedBook; preparing?:boolean; onDeskClose?:()=>void; pauseMotion?:boolean;
 }) {
   const inline=!!onDeskClose;
   // Follow the study's close-up breakpoint so a full-width tablet cover
@@ -41,7 +41,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
   const [opened, setOpened] = useState(atDesk), [coverMotion, setOpening] = useState(false);
   const [landed,setLanded]=useState(false);
   const opening=coverMotion||!!source&&!landed;
-  const [index, setIndex] = useState(()=>atDesk?savedPageIndex(book):0), [single, setSingle] = useState(()=>typeof window!=='undefined' && matchMedia(singleQuery).matches), [linear, setLinear] = useState(false);
+  const [index, setIndex] = useState(()=>previewPage ?? (atDesk?savedPageIndex(book):0)), [single, setSingle] = useState(()=>typeof window!=='undefined' && matchMedia(singleQuery).matches), [linear, setLinear] = useState(false);
   const [advancedAvailable, setAdvancedAvailable] = useState(true);
   const [turn, setTurn] = useState<Direction | null>(null);
   const [interactions, setInteractions] = useState<ReadonlyMap<string, Interaction>>(new Map());
@@ -274,7 +274,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     if(preparing)return;
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { commands.current.cancel(); return; }
-      if ((event.target as HTMLElement).closest('input,textarea,select,button,summary,[contenteditable],[data-surprise-object]')) return;
+      if ((event.target as HTMLElement).closest('input,textarea,select,button,dialog,summary,[contenteditable],[data-surprise-object]')) return;
       if (event.key === 'ArrowRight') { event.preventDefault(); commands.current.next(); }
       if (event.key === 'ArrowLeft') { event.preventDefault(); commands.current.previous(); }
     };
@@ -372,7 +372,7 @@ export function BookReader({ book, onEdit, onExit, exitLabel = '← Library', ed
     </header>
     {environmentScene!=='study' && <ReadingAtmosphere scene={environmentScene} paused={atmosphere.paused}/>}
     {!inline && <>{places}{back}</>}
-    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
+    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,height:90}}><ElementContent element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
       <Area className={`${s.readStage} ${single ? s.singleStage : ''}`} aria-label="Adventure Book reading area">
         {environmentScene==='study' && desk}
         <div className={s.groundShadow} aria-hidden="true"/>

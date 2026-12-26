@@ -1,0 +1,26 @@
+'use client';
+
+import {useState} from 'react';
+import {createPortal} from 'react-dom';
+import {StationeryDialog} from '@/components/stationery-dialog';
+import type {BookElement} from '@/lib/memory-books';
+import s from './clip-card.module.css';
+
+export function ClipCard({element, data, interactive}: {element:BookElement; data:string; interactive:boolean}) {
+  const [open,setOpen]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const video=data.startsWith('data:video/');
+  const title=element.text || (video?'A little film':'Our song');
+  const style={backgroundColor:element.background,color:element.color};
+  const face=<><i aria-hidden>{video?'▶':'♫'}</i><span><small>{video?'Play film':'Play song'}</small><em>{title}</em></span></>;
+  if (!interactive) return <div className={s.ticket} style={style}>{face}</div>;
+  return <>
+    <button className={s.ticket} style={style} aria-label={'Play '+title} onPointerDown={ev=>ev.stopPropagation()}
+      onClick={ev=>{ev.stopPropagation();setFailed(false);setOpen(true);}}>{face}</button>
+    {open && createPortal(<StationeryDialog title={title} eyebrow={video?'A little film':'On the record'} onClose={()=>setOpen(false)}>
+      {failed ? <p role="alert">This device cannot play this file.</p> : video ?
+        <video className={s.player} aria-label={title} src={data} playsInline controls autoPlay onError={()=>setFailed(true)}/> :
+        <audio className={s.player} aria-label={title} src={data} controls autoPlay onError={()=>setFailed(true)}/>}
+    </StationeryDialog>,document.body)}
+  </>;
+}

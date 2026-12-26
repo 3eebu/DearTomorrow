@@ -7,6 +7,7 @@ import s from './memory-books.module.css';
 import { CreativeGraphic, Drawing, PaperBackground } from './creative-objects';
 import { PaperSurprise, useInteraction } from './paper-surprise';
 import { surpriseOverlapsStrip } from '@/lib/book-surprises';
+import { ClipCard } from './clip-card';
 import { VoiceCard } from './voice-memory';
 
 function LegacyNote({ element, interactive, pageId }: { element: BookElement; interactive: boolean; pageId?: string }) {
@@ -23,6 +24,7 @@ export function ElementContent({ element: e, book, interactive = false, pageId }
 }) {
   if (e.surprise) return <PaperSurprise element={e} book={book} interactive={interactive} pageId={pageId ?? ''}
     front={e.surprise.type === 'reverse' ? <Photograph element={e} book={book}/> : undefined}/>;
+  if (e.clipId && book.clips?.[e.clipId]) return <ClipCard element={e} data={book.clips[e.clipId]} interactive={interactive}/>;
   if (e.voice) return <VoiceCard element={e} book={book} pageId={pageId ?? ''} interactive={interactive}/>;
   if (e.kind === 'drawing') return <Drawing strokes={e.strokes || []}/>;
   if (e.kind === 'shape' || e.kind === 'sticker') return <CreativeGraphic element={e}/>;

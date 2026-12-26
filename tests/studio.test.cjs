@@ -17,6 +17,20 @@ const bookmaking = load('src/lib/bookmaking.ts');
 const magic = load('src/lib/book-surprises.ts');
 const voice = load('src/lib/book-voice.ts');
 
+test('media cards share their file until the last reference disappears and reject broken imports',()=>{
+  const book=make();
+  book.clips={film:'data:video/webm;base64,GkXfow=='};
+  const card={...model.newElement('clip'),clipId:'film'};
+  book.pages[0].elements=[card,...doc.copyObjects([card])];
+  model.validateBook(JSON.parse(JSON.stringify(book)));
+  assert.throws(()=>model.validateBook({...book,clips:{}}));
+  assert.throws(()=>model.validateBook({...book,clips:{film:'data:video/webm;base64,AAAA'}}));
+  book.pages[0].elements.pop();
+  assert.equal(doc.pruneVoiceAssets(book).clips.film,book.clips.film);
+  book.pages[0].elements.pop();
+  assert.equal(doc.pruneVoiceAssets(book).clips,undefined);
+});
+
 test('voice recordings survive a backup and reject wrong media, headers, durations, and references', () => {
   const book = make(), page = book.pages[0], card = doc.voiceElement();
   page.elements.push(card);

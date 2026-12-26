@@ -40,6 +40,16 @@ function testBucket() {
   return {store,files,reads:()=>reads};
 }
 
+test('book video headers survive private upload and restore, mismatched media is rejected',async()=>{
+  const {store}=testBucket();
+  const bookScope=owner+'/books/book-a';
+  const original={clips:{movie:'data:video/mp4;base64,AAAAEGZ0eXBpc29t',web:'data:video/webm;base64,GkXfow=='}};
+  const packed=await packMedia(original,bookScope,store);
+  assert.ok(!JSON.stringify(packed).includes('base64'));
+  assert.equal(JSON.stringify(await restoreMedia(packed,bookScope,store)),JSON.stringify(original));
+  await assert.rejects(packMedia({clips:{bad:photo.replace('image/png','video/mp4')}},bookScope,store));
+});
+
 test('private attachment sidecars preserve complete bytes, nested references, and repeat saves',async()=>{
   const {store,files}=testBucket();
   const original={id:'journey-a',checkpoints:[{id:'first',letter:{pages:[{text:'A little note.',photo:{data:photo}}]}}]};

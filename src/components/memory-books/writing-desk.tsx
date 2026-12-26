@@ -127,7 +127,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
       onFocus={()=>setNumber(Math.min(index,book.pages.length))} onPointerDown={()=>setNumber(Math.min(index,book.pages.length))}>
       {index===0 ? book.cover.design?.surfaces.insideFront ? <BookSurface book={book} surface="insideFront"/> :
         <Flyleaf book={book} write={strip?undefined:dedication=>change({...book,dedication})}/>
-        : page ? <MemoryPage book={book} page={page} number={index} strip={strip} update={change} busy={setBusy} tools={tools} error={error}/>
+        : page ? <MemoryPage book={book} page={page} number={index} strip={strip} update={change} busy={setBusy} tools={()=>{try{localStorage.setItem(positionKey,page.id);}catch{/* Storage is optional. */}tools();}} error={error}/>
         : <button className={s.another} onClick={add}>＋ Add a page</button>}
       {!strip&&(single||index%2===1)&&<i aria-hidden data-cover-shadow className={details.coverShadow}/>}
     </div>;

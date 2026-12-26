@@ -28,9 +28,16 @@ export function voiceElement(): BookElement {
 }
 
 export function pruneVoiceAssets(book: MemoryBookDocument) {
-  if (!book.voiceAssets) return book;
+  if (!book.voiceAssets && !book.clips) return book;
   const pages = [...book.pages, ...(book.templates?.map(template => template.page) ?? []),
     ...Object.values(book.cover.design?.surfaces ?? {})];
+  if (book.clips) {
+    const ids = new Set(pages.flatMap(page => page.elements.map(element => element.clipId)));
+    const entries = Object.entries(book.clips);
+    const clips = entries.filter(([id]) => ids.has(id));
+    if (clips.length !== entries.length) book = {...book, clips: clips.length ? Object.fromEntries(clips) : undefined};
+  }
+  if (!book.voiceAssets) return book;
   const used = new Set(pages.flatMap(page => page.elements.map(element => element.voice?.assetId)));
   const entries = Object.entries(book.voiceAssets);
   const kept = entries.filter(([id]) => used.has(id));

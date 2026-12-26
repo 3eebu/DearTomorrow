@@ -1,0 +1,12 @@
+.ticket.ticket {
+  display:flex;align-items:center;gap:6%;width:100%;height:100%;min-height:0;
+  padding:0 6%;border:0;border-radius:.35em;text-align:left;font:inherit;overflow:hidden;
+  box-shadow:inset 0 0 0 1px #633f3026,0 .15em .45em #41241622;
+  background-image:linear-gradient(110deg,#fffaee3d,transparent,#6534210c);
+}
+.ticket i {flex:none;display:grid;place-items:center;width:22%;aspect-ratio:1;border:1px solid;border-radius:100%;font:normal 1.2em Georgia}
+.ticket span {flex:1;min-width:0;border-left:1px dashed #83574570;padding-left:6%}
+.ticket small {font:normal .65em system-ui;letter-spacing:.12em;text-transform:uppercase}
+.ticket em {font:italic 1.1em Georgia;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.ticket:hover i,button.ticket:focus-visible i {background:#ffffff55}
+.player {display:block;width:100%;max-height:60dvh;margin:1em auto;border-radius:10px}

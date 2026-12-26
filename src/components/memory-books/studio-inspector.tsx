@@ -36,6 +36,13 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
       {(e.kind === 'photo' || e.kind === 'polaroid' || (allowSurprises && e.surprise)) &&
         <p className={s.help}>{cloud ? 'Photographs save with this book in My Space.' : 'Photographs save with this book in this browser.'}</p>}
       {allowSurprises && <SurpriseInspector element={e} book={book} patch={patch} upload={uploadHidden}/>}
+      {e.clipId && <>
+        <label>Playback title<input maxLength={100} value={e.text} disabled={e.locked} onChange={ev=>patch({text:ev.target.value},'clip-title')}/></label>
+        <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>
+        {book.clips?.[e.clipId]?.startsWith('data:video/') ?
+          <video key={e.clipId} style={{width:'100%'}} src={book.clips[e.clipId]} playsInline controls preload="metadata"/> :
+          <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
+      </>}
       {e.voice && <><div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>
         <VoiceInspector cloud={cloud} key={e.id} element={e} book={book} onChange={patch} onRecording={onVoice}/></>}
       {(e.kind === 'photo' || e.kind === 'polaroid') && <><label>Use a saved photograph<select disabled={e.locked} value={e.assetId || ''} onChange={ev => patch({ assetId: ev.target.value || undefined })}><option value="">Choose from this book…</option>{Object.entries(book.assets).map(([id, asset]) => <option key={id} value={id}>{asset.name}</option>)}</select></label><button disabled={e.locked} onClick={upload}>{e.assetId ? 'Replace photograph' : 'Choose photograph'} ↗</button></>}

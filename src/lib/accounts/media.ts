@@ -6,7 +6,7 @@ import {recordServiceEvent} from './service-events';
 export const mediaBucket='dear-tomorrow-private';
 export class PrivateMediaUnavailable extends Error {}
 const marker='$dearMedia';
-const allow = /^data:(image\/(?:jpeg|png|webp)|audio\/(?:wav|mpeg|ogg|webm|mp4));base64,([A-Za-z0-9+/]+={0,2})$/;
+const allow = /^data:(image\/(?:jpeg|png|webp)|audio\/(?:wav|mpeg|ogg|webm|mp4)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/]+={0,2})$/;
 type Store=NonNullable<ReturnType<typeof privateStorage>>;
 function expectedBytes(bytes:Buffer,mime:string) {
   if(mime==='image/jpeg')return bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
@@ -15,8 +15,8 @@ function expectedBytes(bytes:Buffer,mime:string) {
   if(mime==='audio/wav')return bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WAVE';
   if(mime==='audio/mpeg')return bytes.toString('ascii',0,3)==='ID3'||bytes[0]===255&&(bytes[1]&0xe0)===0xe0;
   if(mime==='audio/ogg')return bytes.toString('ascii',0,4)==='OggS';
-  if(mime==='audio/webm')return bytes.subarray(0,4).equals(Buffer.from([26,69,223,163]));
-  return mime==='audio/mp4'&&bytes.toString('ascii',4,8)==='ftyp';
+  if(mime==='audio/webm'||mime==='video/webm')return bytes.subarray(0,4).equals(Buffer.from([26,69,223,163]));
+  return (mime==='audio/mp4'||mime==='video/mp4')&&bytes.toString('ascii',4,8)==='ftyp';
 }
 
 export async function saveImage(bytes:Buffer,mime:string,owner:string,store:Store) {
@@ -63,7 +63,7 @@ export async function packMedia(payload:unknown,prefix:string,store:Store|null) 
     if(!match)return null;
     const [,mime,base64]=match;
     const bytes=Buffer.from(base64,'base64');
-    if(bytes.length>6000000||!expectedBytes(bytes,mime))throw new Error('A photograph or audio attachment could not be verified.');
+    if(bytes.length>6000000||!expectedBytes(bytes,mime))throw new Error('A media attachment could not be verified.');
     if(!store) {
       recordServiceEvent('storage.write_failed');
       throw new PrivateMediaUnavailable('Private media storage is not configured.');
