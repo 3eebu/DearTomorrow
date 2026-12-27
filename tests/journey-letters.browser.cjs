@@ -31,6 +31,30 @@ async function openWorkspace(page) {
   await heading(page,'Journeys').waitFor();
   await page.waitForFunction(()=>!document.querySelector('.jg-send').disabled);
 }
+async function checkGlobeLight(page) {
+  const toggle=button(page,'Live day and night');
+  const overlay=page.locator('.jg-world canvas').last();
+  await page.waitForFunction(()=>document.querySelector('.jg-world canvas:last-of-type')?.width>300);
+  // In the home view, the open Indian Ocean lies east of Africa, south
+  // of the equator. Sample the twilight layer away from land and labels.
+  const shade=()=>overlay.evaluate(canvas=>canvas.getContext('2d').getImageData(
+    Math.round(canvas.width*.7),Math.round(canvas.height*.63),1,1).data[3]);
+  const draw=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))));
+  await page.clock.setFixedTime(new Date('2026-03-21T20:00:00Z'));
+  await toggle.click();
+  await draw();
+  assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+  assert.ok(await shade()>195,'Night side should be shaded');
+  await page.clock.setFixedTime(new Date('2026-03-21T08:00:00Z'));
+  await draw();
+  assert.ok(await shade()>195,'Paused lighting should remain still');
+  await toggle.click();
+  await toggle.click();
+  await draw();
+  assert.ok(await shade()<35,'Day side should show through');
+  await toggle.click();
+  await page.clock.setFixedTime(beforeFlight);
+}
 async function summary(page,input) {
   await button(page,'Create a journey').click();
   await page.getByLabel('Journey name').fill(input.name);
@@ -86,6 +110,7 @@ async function run() {
     await page.clock.setFixedTime(beforeFlight);
     await openWorkspace(page);
     await button(page,'Pause motion').click();
+    await checkGlobeLight(page);
     const globe = page.locator('.jg-world canvas').last();
     await globe.press('ArrowLeft');
     await button(page,'Zoom in').click();
@@ -243,6 +268,8 @@ async function run() {
       mobile.on('pageerror',error=>errors.push(error.message));
       await mobile.clock.setFixedTime(beforeFlight);
       await openWorkspace(mobile);
+      await button(mobile,'Resume motion').waitFor();
+      if(width===390)await checkGlobeLight(mobile);
       await upload(mobile,completedFixture());
       await envelope(mobile,1).waitFor();
       assert.equal(await mobile.locator('.jl-map svg').getAttribute('data-intro'),null);

@@ -2,7 +2,7 @@
 
 Open `/journey-letters` from the Letters page or the homepage creation menu. Enter two cities, their local departure and arrival times, and an optional dedication. Review the itinerary, then prepare six envelopes in the shared Letter Studio. The Opening view shows the sealed letters that are waiting, ready, or already opened.
 
-## Illustrated globe (22B)
+## Illustrated globe (22B–22C)
 
 The library opens on a rotating globe. The Lahore–London flight and boats are illustrative. Choose a city with Find a place, then Send a letter to prefill the arrival city and zone in the existing six-letter flow. My journeys jumps to the library. There is no automatic dispatch from the globe.
 
@@ -10,6 +10,10 @@ Drag horizontally on touch screens, scroll vertically to reach the library, or u
 
 - The surface is an original color treatment of [Natural Earth II, 1:50m, shaded relief and water](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/) (public domain). The map uses terrain colors, with illustrative trees and mountains anchored separately. It has no street-level or political boundary layer.
 - The on-demand local search index adapts [GeoNames cities15000](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The bundled snapshot contains 34,313 entries sorted by population. Each row stores name, country code, latitude, longitude and IANA zone. Country labels come from English Intl.DisplayNames. No search queries are sent to a third party.
+
+Painted mountains, forests, terraces and dunes turn with their regions. More details appear as you zoom. Drifting clouds, a banking plane and sailboats with wakes share the scene's motion control.
+
+The globe opens in daylight. Select the moon to follow the approximate daylight boundary using the device clock in UTC. No location permission is needed. The night lights mark 840 cities selected from the GeoNames index above by population and geographic area. They are illustrative. Select the sun to return to daylight.
 
 ## Scheduling and locations
 

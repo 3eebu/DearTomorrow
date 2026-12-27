@@ -78,6 +78,7 @@ export const JourneyGlobe=memo(function JourneyGlobe({create,disabled}:{
   const earth=useRef<HTMLCanvasElement>(null), layer=useRef<HTMLCanvasElement>(null);
   const control=useRef<ReturnType<typeof mountGlobe>|null>(null);
   const [paused,setPaused]=useState(false);
+  const [live,setLive]=useState(false);
   const [city,setCity]=useState<Destination|null>(null);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -110,6 +111,14 @@ export const JourneyGlobe=memo(function JourneyGlobe({create,disabled}:{
           <button aria-label="Zoom out" onClick={()=>control.current?.zoom(.8)}>−</button>
           <span>Drag to explore</span>
           <button aria-label="Zoom in" onClick={()=>control.current?.zoom(1.25)}>+</button>
+          <button className="jg-daylight" aria-pressed={live} aria-label="Live day and night"
+            title={live?'Return to the sunlit atlas':'Show live day and night'}
+            onClick={()=>{control.current?.daylight(!live);setLive(!live);}}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round">
+              {live?<><circle cx="12" cy="12" r="4.4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></>:
+                <path d="M20.6 15.1A9 9 0 0 1 8.9 3.4a9 9 0 1 0 11.7 11.7Z" fill="currentColor"/>}
+            </svg>
+          </button>
           <button className="jg-motion" aria-label={paused?'Resume motion':'Pause motion'} title={paused?'Resume motion':'Pause motion'}
             onClick={()=>{control.current?.pause(!paused);setPaused(!paused);}}>
             <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path d={paused?'M3 1L15 8 3 15Z':'M3 2H6V14H3ZM10 2H13V14H10Z'}/></svg>

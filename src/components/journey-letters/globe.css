@@ -48,6 +48,9 @@ body:has(.jg) .dt-global-brand {font-size:clamp(1.25rem,2.35vw,2.35rem)}
 .jg button {border:0;padding:0;background:none;color:inherit}
 .jg :focus-visible {outline:2px solid #ffc957;outline-offset:4px}
 .jg-stars {position:absolute;inset:0;z-index:-1;pointer-events:none}
+@media(min-width:761px) and (min-aspect-ratio:1/1){
+  .jg-stars {mask-image:radial-gradient(ellipse 15% 16% at 12% 42%,transparent 58%,#000)}
+}
 .jg-stars i {position:absolute;width:2px;height:2px;background:#ffc959;border-radius:50%;animation:jg-twinkle 4.8s ease-in-out infinite alternate}
 .jg-stars i:nth-child(5n) {width:11px;height:15px;clip-path:polygon(50% 0,61% 40%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 40%);animation-duration:3.2s}
 .jg-stars i:nth-child(7n) {width:5px;height:5px;transform:rotate(45deg);border-radius:1px}
@@ -79,16 +82,22 @@ body:has(.jg) .dt-global-brand {font-size:clamp(1.25rem,2.35vw,2.35rem)}
 .jg-world canvas:last-of-type:active {cursor:grabbing}
 .jg-world i {display:block;position:absolute;background:center/contain no-repeat;pointer-events:none}
 .jg-world .jg-balloon {left:-5%;top:10%;width:10%;height:16%;background-image:url(/journeys/balloon.webp);animation:jg-float 10s ease-in-out infinite alternate}
-.jg-world .jg-cloud {width:22%;height:10%;background-image:url(/journeys/cloud.webp);animation:jg-clouds 28s ease-in-out infinite alternate;filter:drop-shadow(3px 9px 2px #072a3630)}
-.jg-cloud.north {left:15%;top:2%}
+.jg-world .jg-cloud {width:22%;height:10%;animation:jg-clouds 28s ease-in-out infinite alternate;filter:drop-shadow(4px 10px 2px #072a3628)}
+.jg-world .jg-cloud.north {background-image:url(/journeys/cumulus.webp)}
+.jg-world .jg-cloud.south {background-image:url(/journeys/wisps.webp);animation-duration:22s;width:24%}
+.jg-world .jg-cloud.east {background-image:url(/journeys/cirrus.webp);animation-duration:32s}
+.jg-cloud.north {left:15%;top:1%}
 .jg-cloud.south {left:-2%;top:68%;animation-delay:-16s}
-.jg-cloud.east {right:-8%;top:19%;width:19%;animation-delay:-9s}
+.jg-cloud.east {right:-7%;top:15%;width:19%;animation-delay:-9s}
 @keyframes jg-float {to{transform:translate(8%,13%) rotate(3deg)}}
-@keyframes jg-clouds {from{transform:translateX(-19%)}to{transform:translateX(20%)}}
-.jg[data-paused=true] i {animation-play-state:paused}
+@keyframes jg-clouds {from{transform:translate(-14%,2%)}50%{transform:translate(0,-6%)}to{transform:translate(17%,6%)}}
+.jg:is([data-paused=true],[data-outside]) i {animation-play-state:paused}
 .jg-controls {display:flex;align-items:center;justify-content:center;margin-top:8px;gap:4px;font-size:clamp(1rem,1.38vw,1.38rem)}
 .jg-controls button {width:44px;height:44px;font:1.3rem Georgia,serif;border-radius:50%}
-.jg-controls .jg-motion {position:absolute;right:var(--edge);top:12px}
+.jg-controls :is(.jg-motion,.jg-daylight) {position:absolute;right:var(--edge);top:12px}
+.jg-controls .jg-daylight {right:calc(var(--edge) + 44px)}
+.jg-daylight svg {width:19px;height:19px}
+.jg-controls button svg {display:block;margin:auto}
 .jg-motion svg {width:17px;height:17px}
 .jg-actions {position:absolute;inset:auto var(--edge) 5%;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
 .jg-actions>* {pointer-events:auto}
@@ -118,11 +127,34 @@ body:has(.jg) .dt-global-brand {font-size:clamp(1.25rem,2.35vw,2.35rem)}
   .jg-case::before {width:clamp(65px,19vw,105px)}
   .jg .jg-send {font-size:clamp(1rem,4.4vw,1.25rem);padding:.6em 1em}
   .jg-controls .jg-motion {top:2px;right:6px}
+  .jg-controls .jg-daylight {top:2px;right:auto;left:6px}
   .jg-world .jg-balloon {left:0;top:7%}
-  .jg-cloud.east {right:-4%;top:16%}
+  .jg-cloud.east {right:-4%;top:13%}
 }
 @media(max-width:355px) {
   .jg-actions {width:92%}
+  .jg {gap:10px}
   .jg-heading {width:80%}
   .jg .jg-heading h1 {font-size:2.35rem}
+}
+@media(max-height:510px) and (min-aspect-ratio:3/2) and (min-width:560px){
+  .jg {
+    --diameter:min(45vw,max(192px,calc(100svh - 125px)));
+    display:grid;padding:0;gap:0;
+    min-height:max(252px,calc(100svh - var(--dt-header-height)));
+  }
+  .jg-heading {position:absolute;top:13%;left:3%;width:23vw;text-align:left}
+  .jg .jg-heading h1 {font-size:5.3vw;margin-bottom:.24em}
+  .jg-search {font-size:1rem}
+  .jg-search input {padding-left:12px;min-height:44px}
+  .jg-search input:placeholder-shown {padding-right:27px}
+  .jg-search>svg {width:16px;right:8px}
+  .jg-results {max-height:35svh;width:max(100%,185px)}
+  .jg-actions {position:absolute;width:auto;inset:auto 3% 5%;align-items:end}
+  .jg .jg-send {font-size:1rem;min-height:44px;padding:.4em .65em}
+  .jg-case {font-size:1rem;gap:2px}
+  .jg-case::before {width:clamp(46px,14svh,74px)}
+  .jg-controls {margin-inline:-14px}
+  .jg-controls .jg-motion {top:4px;right:3%}
+  .jg-controls .jg-daylight {left:auto;top:4px;right:calc(3% + 44px)}
 }

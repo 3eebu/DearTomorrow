@@ -1,4 +1,5 @@
-import {loadPicture,makeIllustrator,type Destination} from './globe-illustrations';
+import {loadPicture} from './globe-landscape';
+import {makeIllustrator,type Destination} from './globe-illustrations';
 import {createSurface,home,type Camera} from './globe-surface';
 
 const limit=(value:number,max:number)=>Math.min(max,Math.max(-max,value));
@@ -9,7 +10,11 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
   let globe:ReturnType<typeof createSurface>|undefined;
   let frame=0,last=0,elapsed=0,size=0,width=0,visible=false,disposed=false;
   let paused=media.matches,spin=true,city:Destination|null=null;
-  let view={...home};
+  const view={...home};
+  let rendered:Camera|undefined;
+  let renderedSize=0, night=0, live=false, velocity=0;
+  let lightingTime=Date.now();
+  const scene=surface.closest('.jg');
   let flight:{from:Camera;to:Camera;progress:number}|null=null;
 
   function schedule(){
@@ -20,20 +25,35 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
     if(!visible||document.hidden||!globe||!width)return;
     const delta=last?Math.min(.06,(now-last)/1000):0;
     last=now;
-    if(!paused)elapsed+=delta;
+    if(!paused){
+      elapsed+=delta;
+      if(live)lightingTime=Date.now();
+      if(velocity){
+        view.lon=(view.lon+velocity*delta)%360;
+        velocity*=Math.exp(-6*delta);
+        if(Math.abs(velocity)<.15)velocity=0;
+      }
+    }
+    const fade=paused||media.matches?1:delta*1.4;
+    night=live?Math.min(1,night+fade):Math.max(0,night-fade);
     if(flight){
       flight.progress=Math.min(1,flight.progress+delta/1.05);
       const t=flight.progress**2*(3-2*flight.progress);
       for(const k of ['lat','lon','zoom'] as const)view[k]=flight.from[k]+(flight.to[k]-flight.from[k])*t;
       if(t===1)flight=null;
     }else if(spin&&!paused)view.lon=(view.lon+delta*1.05)%360;
-    globe.draw(view,size);
-    illustrations.paint(view,city,elapsed,width,size);
+    if(!rendered||renderedSize!==size||rendered.lon!==view.lon||rendered.lat!==view.lat||rendered.zoom!==view.zoom){
+      globe.draw(view,size);
+      rendered={...view};
+      renderedSize=size;
+    }
+    illustrations.paint(view,city,elapsed,width,size,night,lightingTime);
     if(!paused||flight)schedule();
   }
   function fly(next:Camera){
+    velocity=0;
     next.lon=view.lon+((next.lon-view.lon)%360+540)%360-180;
-    if(paused||media.matches){view=next;flight=null;}
+    if(paused||media.matches){Object.assign(view,next);flight=null;}
     else flight={from:{...view},to:next,progress:0};
     schedule();
   }
@@ -43,7 +63,9 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
     schedule();
   });
   const observer=new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting;last=0;schedule();
+    visible=entry.isIntersecting;
+    scene?.toggleAttribute('data-outside',!visible);
+    last=0;schedule();
   });
   observer.observe(surface);
   resize.observe(surface);
@@ -51,6 +73,7 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
   function init(){
     if(disposed)return;
     try{
+      rendered=undefined;
       globe=createSurface(surface,image);
       schedule();
     }catch{onError();}
@@ -65,13 +88,15 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
   // Vertical swipes scroll the page. Two fingers zoom the map inside the disc.
   let drag:{id:number;x:number;y:number;lon:number;lat:number}|null=null;
   const pointers=new Map<number,PointerEvent>();
-  let pinch=0;
+  let pinch=0, lastX=0,lastMove=0,throwSpeed=0;
   function distance(){
     const [a,b]=pointers.values();
     return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   }
   function down(e:PointerEvent){
     if(e.button!==0)return;
+    velocity=0;throwSpeed=0;
+    lastX=e.clientX;lastMove=e.timeStamp;
     overlay.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,e);
     if(pointers.size===2){pinch=distance();drag=null;return;}
@@ -86,16 +111,27 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
       pinch=d;
     }else if(drag&&drag.id===e.pointerId){
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-      if(e.pointerType==='touch'&&Math.abs(dx)<5&&spin)return;
+      if(e.pointerType==='touch'&&Math.abs(dx)<5&&lastX===drag.x)return;
+      const dt=e.timeStamp-lastMove;
+      if(dt>0){
+        const speed=(lastX-e.clientX)*145000/(dt*width*view.zoom);
+        throwSpeed=throwSpeed*.35+limit(speed,150)*.65;
+        lastX=e.clientX;lastMove=e.timeStamp;
+      }
       spin=false;flight=null;
       view.lon=(drag.lon-dx*145/width/view.zoom)%360;
       view.lat=limit(drag.lat+dy*140/width/view.zoom,89);
       schedule();
     }
   }
-  function up(e:PointerEvent){pointers.delete(e.pointerId);drag=null;}
+  function up(e:PointerEvent){
+    if(drag?.id===e.pointerId&&e.type==='pointerup'&&!paused&&!media.matches&&e.timeStamp-lastMove<65){
+      velocity=throwSpeed;
+    }
+    pointers.delete(e.pointerId);drag=null;
+  }
   function zoom(factor:number){
-    spin=false;flight=null;
+    spin=false;flight=null;velocity=0;
     view.zoom=Math.max(1,Math.min(3,view.zoom*factor));
     schedule();
   }
@@ -105,7 +141,7 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
     else if(e.key==='+'||e.key==='=')zoom(1.25);
     else if(e.key==='-')zoom(.8);
     else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
-      spin=false;flight=null;
+      spin=false;flight=null;velocity=0;
       view.lon+=(e.key==='ArrowLeft'?-10:e.key==='ArrowRight'?10:0)/view.zoom;
       view.lat=limit(view.lat+(e.key==='ArrowUp'?10:e.key==='ArrowDown'?-10:0)/view.zoom,89);
       schedule();
@@ -121,9 +157,15 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
       spin=false;city=place;
       fly({lat:place.lat,lon:place.lon,zoom:1.65});
     },
+    daylight(value:boolean){
+      live=value;
+      lightingTime=Date.now();
+      schedule();
+    },
     pause(value:boolean){
       paused=value;
-      if(paused&&flight){view=flight.to;flight=null;}
+      velocity=0;
+      if(paused&&flight){Object.assign(view,flight.to);flight=null;}
       resume();
     },
     dispose(){
