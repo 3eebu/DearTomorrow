@@ -11,6 +11,7 @@ const beforeFlight = new Date('2026-11-22T15:00:00Z');
 const sentence = 'I left this here for the quiet part of your flight.';
 const button = (page,name) => page.getByRole('button',{name,exact:typeof name === 'string'});
 const envelope = (page,index) => button(page,new RegExp('^Envelope '+index+','));
+const marker = (page,index) => button(page,new RegExp('^Route marker '+index+','));
 const heading = (page,name) => page.getByRole('heading',{name,exact:true});
 const writing = page => page.getByRole('textbox',{name:'Write on the letter'});
 const choices = {
@@ -163,6 +164,7 @@ async function run() {
     // The globe defers drawing until it is on screen again.
     await page.getByRole('link',{name:/Back to globe/}).click();
     await page.waitForFunction(()=>document.querySelector('.jg-world canvas').width>300);
+    await button(page,'Resume motion').click();
     await page.getByRole('link',{name:'My journeys',exact:true}).click();
     await page.getByRole('link',{name:'View as list'}).click();
     await page.locator('#jl-library-title:focus').waitFor();
@@ -184,6 +186,14 @@ async function run() {
     assert.equal(await plane.getAttribute('transform'),resting);
     await shot(page,'journey-long-route','.jl-atlas');
     await shot(page,'journey-six-envelopes');
+    assert.equal(await page.locator('.jl-pin').count(),6);
+    await marker(page,2).focus();
+    assert.equal(await envelope(page,2).getAttribute('data-active'),'true');
+    await page.keyboard.press('Enter');
+    await writing(page).waitFor();
+    await button(page,'Save and return to journey').click();
+    await page.locator('[data-route-index="1"]:focus').waitFor();
+    assert.match(await marker(page,2).getAttribute('aria-label'),/Takeoff, Draft/);
 
     await button(page,'Edit checkpoints and opening times').click();
     const first=page.getByRole('group',{name:'Envelope 1',exact:true});
@@ -219,7 +229,15 @@ async function run() {
     assert.match(await page.locator('[data-countdown]').innerText(),/2h 15m/);
     assert.equal(await page.getByText(sentence,{exact:true}).count(),0);
     await shot(page,'journey-locked-envelope','.jl-letter-stage');
+    await button(page,'← Back to journey').click();
+    assert.match(await marker(page,1).getAttribute('aria-label'),/On the doorstep, Waiting for opening/);
+    await marker(page,1).click();
+    assert.equal(await button(page,'Waiting for its day').isDisabled(),true);
+    assert.equal(await page.getByText(sentence,{exact:true}).count(),0);
+    await button(page,'← Back to journey').click();
+    await page.locator('[data-route-index="0"]:focus').waitFor();
     await page.clock.setFixedTime(new Date('2026-11-22T17:16:00Z'));
+    await button(page,/^Route marker 1, On the doorstep, Ready to open/).click();
     await button(page,'Release the seal').click();
     await page.getByRole('status').filter({hasText:'Unfolding the letter'}).waitFor();
     await page.getByText(sentence,{exact:true}).waitFor();
@@ -228,6 +246,7 @@ async function run() {
     await page.getByText('A second page to fold away.',{exact:true}).waitFor();
     await button(page,'← Back to journey').click();
     assert.match(await envelope(page,1).getAttribute('aria-label'),/Opened/);
+    assert.match(await marker(page,1).getAttribute('aria-label'),/Opened/);
     await page.clock.setFixedTime(new Date('2026-11-22T22:30:00Z'));
     await page.waitForFunction(()=>document.querySelector('#jl-progress').value===50);
     await button(page,'Prepare letters').click();
@@ -379,7 +398,7 @@ async function run() {
       if(width===820)await shot(mobile,'journey-completed');
       if(width===390)await shot(mobile,'journey-mobile');
       await button(mobile,'Opening view').click();
-      if(width<600)await envelope(mobile,6).tap();else await envelope(mobile,6).click();
+      if(width<600)await marker(mobile,6).tap();else await envelope(mobile,6).click();
       await button(mobile,'Release the seal').click();
       await mobile.getByText('I thought of you at every turn.',{exact:true}).waitFor();
       assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width);

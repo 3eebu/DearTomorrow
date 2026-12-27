@@ -38,7 +38,46 @@ export function journeyRoute(from: JourneyPoint | null, to: JourneyPoint | null)
     const heading = Math.atan2((1-t)*(c.y-a.y)+t*(b.y-c.y), (1-t)*(c.x-a.x)+t*(b.x-c.x)) * 180 / Math.PI;
     return {x,y,heading};
   }
-  return { width,height, path, at, a,b, geographic, mapX,mapY,scale:zoom/2, span:distances[segments] };
+  const steep=Math.abs(a.x-b.x)<225;
+  return { width,height, path, at, a,b, steep, geographic, mapX,mapY,scale:zoom/2, span:distances[segments] };
+}
+
+// Work in CSS pixels so even six openings at the same location have distinct
+// touch targets. Keep each real position for its leader line on the map.
+export function placeRoutePins(route:ReturnType<typeof journeyRoute>, fractions:number[], width:number) {
+  const scale=width/route.width;
+  const height=Math.max(216,route.height*scale);
+  const inset=(height-route.height*scale)/2;
+  const pins: (XY & {anchor:XY;index:number})[]=[];
+  const direction=route.b.x>=route.a.x?1:-1;
+  const step=46;
+  // Reserve space for the painted plane beside compact north/south routes.
+  const right=width-(route.steep?Math.min(108,width*.35):23);
+  // Reserve arrival before placing the penultimate letter on a short leg.
+  const order=Array.from(fractions.keys());
+  if(order.length>1)order.unshift(order.pop()!);
+  for (const i of order) {
+    const fraction=fractions[i];
+    const point=route.at(fraction);
+    const anchor={x:point.x*scale,y:point.y*scale+inset};
+    // Keep the takeoff pin on the airport and put the preflight letter just outside it.
+    const before=i===0 && fractions[1]===fraction;
+    const desired=anchor.x-(before?step*direction:0);
+    const candidates:XY[]=[];
+    const xs=[Math.min(right,Math.max(23,desired)),23,right,...pins.flatMap(p=>[p.x-step,p.x+step])];
+    const ys=[anchor.y,height-23,23,...pins.flatMap(p=>[p.y+step,p.y-step])];
+    for(const y of ys) {
+      for(const x of xs) {
+        if(x<23||x>right||y<23||y>height-23)continue;
+        if(pins.every(p=>Math.abs(p.x-x)>=45||Math.abs(p.y-y)>=45))candidates.push({x,y});
+      }
+    }
+    const cost=({x,y}:XY)=>Math.hypot(x-desired,y-anchor.y)+(y<anchor.y?32:0);
+    const best=candidates.sort((a,b)=>cost(a)-cost(b))[0]??anchor;
+    pins.push({...best,anchor,index:i});
+  }
+  const planeLeft=route.steep?(Math.max(...pins.map(pin=>pin.x))+21)/scale:0;
+  return {height,planeLeft,pins:pins.sort((a,b)=>a.index-b.index)};
 }
 
 // Shortest surface distance on a sphere, independent of the illustrated curve.

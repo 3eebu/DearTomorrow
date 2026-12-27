@@ -12,7 +12,7 @@ type Point=ReturnType<typeof project>;
 
 // Longitude, latitude, width in globe radii, tilt and optional zoom threshold.
 // The foothills and trees share a ground line with their painted shadows.
-const features:[Land,number,number,number,number?,number?][]=[
+export const features:[Land,number,number,number,number?,number?][]=[
   ['pines',16,62,.145],['alps',10,46,.179],['cottage',23,50,.145,0,1.13],
   ['pines',42,60,.12,0,1.4],['pines',70,59,.18],['alps',95,49,.22,-.1],
   ['pines',119,62,.17],['pines',145,58,.11,.1,1.35],

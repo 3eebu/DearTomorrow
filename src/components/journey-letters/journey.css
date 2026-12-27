@@ -48,6 +48,7 @@
 .jl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.15rem; }
 .jl-map { min-width: 0; }
 .jl-map-paper {
+  position:relative;
   overflow: hidden;
   border: 1px solid #cbb797;
   background: #f0e7d4;
@@ -64,22 +65,22 @@
   font-size: .75rem;
 }
 .jl-map figcaption button { font-size: .76rem; flex: none; }
-.jl-map-thread { fill: none; stroke: #a2794c; stroke-width: 2.4; stroke-dasharray: .3 7; stroke-linecap: round; }
-.jl-map-line { fill: none; stroke-width: 1.6; stroke-dasharray: 1; stroke-linecap: round; opacity: .75; }
+.jl-map-thread { fill:none;stroke:#ffecbf;stroke-width:4;opacity:.9 }
+.jl-map-line { fill: none; stroke-width:2.2;stroke-dasharray:1;stroke-linecap:round; }
 .jl-plane { fill: #723e49; stroke: #fff1d7; stroke-width: 1.1; paint-order: stroke fill; }
-.jl-coast { opacity: .81; transition: opacity .7s ease; }
-.jl-compass { stroke: #957756; fill: #ba9a74; stroke-width: .75; }
+.jl-coast { opacity: 1; }
+.jl-compass { stroke:#6d3524;fill:#ffedae; stroke-width: .75; }
 .jl-compass circle { fill: none; }.jl-compass text { fill: #6d5344; stroke: none; text-anchor: middle; font: 11px var(--jl-serif); }
 .jl-map-stamp circle { stroke: #9b7651; stroke-width: 1; fill: #f7eddb; }
 .jl-map-stamp path { stroke: #7a3f48; stroke-width: .8; fill: none; }
 .jl-map-stamp,.jl-arrival-mark { transition: opacity .42s ease; }
 .jl-arrival-mark,.jl-departure-mark { stroke: #7e4450; stroke-width: 1.2; }
 .jl-map-city { stroke:none; fill:#633b44; font:italic 16px var(--jl-serif); }
-.jl-map-hand { fill: #6d4f40; font: italic 16px var(--jl-serif); }
-.jl-map-rule { stroke: #ac9070; stroke-width: .65; }
+.jl-map-hand { paint-order:stroke;stroke:#f6e6b9;stroke-width:3;fill:#412129; font: italic 16px var(--jl-serif); }
+
 .jl-map [data-intro="true"] .jl-coast { animation: jlAtlasIn 1.8s ease both; }
 .jl-map [data-intro-paused="true"] .jl-coast { animation-play-state: paused; }
-@keyframes jlAtlasIn { from { opacity:.28; } to { opacity:.81; } }
+@keyframes jlAtlasIn { from { opacity:.78; } to { opacity:1; } }
 .jl-map [data-stamps="0"] :is(.jl-map-stamp,.jl-arrival-mark),
 .jl-map [data-stamps="1"] :is(.jl-map-stamp:not([data-stamp="0"]),.jl-arrival-mark),
 .jl-map [data-stamps="2"] :is(.jl-map-stamp[data-stamp="2"],.jl-map-stamp[data-stamp="3"],.jl-map-stamp[data-stamp="4"],.jl-map-stamp[data-stamp="5"],.jl-arrival-mark),
@@ -88,7 +89,7 @@
 .jl-map [data-stamps="5"] .jl-map-stamp[data-stamp="5"] { opacity:0; }
 
 .jl-library { border-top: 1px solid var(--jl-line); padding-block: 34px 22px; }
-.jl-root :is(.jl-library,.jl-collection-head) h2 { margin: .24em 0 .4em; font-size: clamp(2rem,4.4vw,4.3rem); line-height: 1.12; }
+.jl-root .jl-library h2 { margin: .24em 0 .4em; font-size: clamp(2rem,4.4vw,4.3rem); line-height: 1.12; }
 .jl-library > p:last-child { color: var(--jl-muted); max-width: 52ch; }
 .jl-library-list { list-style: none; margin: 28px 0 0; padding: 0; }
 .jl-library-list li { border-top: 1px solid var(--jl-line); }
@@ -127,12 +128,11 @@
 .jl-foot-link { padding-block: 24px 18px; }
 .jl-foot-link a { display: inline-flex; min-height: 44px; align-items: center; color: var(--jl-wine); font-size: .83rem; text-decoration: underline; text-underline-offset: .25em; }
 
-.jl-overview-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 26px; }
-.jl-view-switch { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--jl-line); background: #f1e9dc; }
-.jl-view-switch button { min-height: 44px; padding: 4px 12px; background: transparent; color: var(--jl-wine); border: 1px solid transparent; font-size: .77rem; }
-.jl-view-switch button[aria-pressed="true"] { background: #fbf6eb; border-color: #c7b59e; color: #452d32; font-weight: 600; }
-.jl-overview-head { text-align: center; padding-block: clamp(24px,4vw,55px); }
-.jl-root :is(.jl-overview-head,.jl-heading) {
+.jl-overview-top { display:flex;align-items:center;justify-content:space-between;gap:2px 10px;flex-wrap:wrap;padding-block:5px 12px }
+.jl-view-switch { display:flex;gap:2px;padding:2px;border:1px solid #fbdca76b;border-radius:26px;background:#062933 }
+.jl-view-switch button { min-height:44px;padding:4px 15px;background:transparent;color:#f9e6c8;border:0;border-radius:22px;font-size:.84rem }
+.jl-view-switch button[aria-pressed=true] { background:#ffedcd;color:#652536;font-weight:600 }
+.jl-root .jl-heading {
   position: static;
   display: block;
   height: auto;
@@ -142,10 +142,8 @@
   border: 0;
   backdrop-filter: none;
 }
-.jl-overview-head .jl-small { margin-bottom: 12px; }
-.jl-overview-head .jl-title { font-size: clamp(2.95rem,6.7vw,6.25rem); }
 .jl-dedication { max-width: 52ch; margin: 13px auto 0; color: var(--jl-muted); font: italic 1.09rem/1.55 var(--jl-serif); white-space: pre-wrap; overflow-wrap: anywhere; }
-.jl-atlas { max-width: 910px; margin: auto; }
+
 .jl-endpoints { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 18px; padding-block: 8px 13px; }
 .jl-endpoints > div + div { text-align: right; }
 .jl-endpoints dt { color: var(--jl-muted); font-size: .64rem; font-weight: 600; text-transform: uppercase; letter-spacing: .16em; }
@@ -160,31 +158,60 @@
 .jl-progress progress::-moz-progress-bar { background: var(--jl-wine); }
 .jl-progress span { min-width: 8em; text-align: right; }
 
-.jl-collection { margin-top: clamp(45px,6vw,83px); padding-top: 25px; border-top: 1px solid var(--jl-line); }
-.jl-collection-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.jl-collection-head h2 { margin-bottom: 0; }
-.jl-next { margin-top: 10px; font-size: .9rem; color: var(--jl-muted); }
-.jl-next strong { color: var(--jl-wine); font-variant-numeric: tabular-nums; }
-.jl-envelope-list { list-style: none; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: clamp(8px,2.3vw,28px); padding: 0; margin: 22px 0 0; }
+
+/* The saved itinerary keeps the same paper, sky and perforation as the review. */
+.jl-saved .jp-pass { --stub:36%; grid-template-rows:auto }
+.jl-saved .jp-main { padding-bottom:30px }
+.jl-saved-title .js-postage { float:right;width:clamp(50px,14%,82px);margin:0 4px 10px 14px;transform:rotate(8deg) }
+.jl-saved-title .js-postage:before { mask-size:12.5% 10%;mask-position:-7.14% -5.55% }
+.jl-saved .jl-progress { min-height:27px;gap:4px 12px }
+.jl-saved .jl-progress span { color:var(--jp-sea);font-weight:600 }
+.jl-saved .jl-map figcaption span { overflow-wrap:anywhere }
+.jl-saved .jl-map figcaption { font-size:.82rem }
+.jl-saved .jp-desk>.jl-manage { margin-top:14px }
+.jl-saved .jp-desk>.jl-manage .jl-link { color:#ffedcb;font-weight:400 }
+.jl-saved .jl-local-note { margin-top:18px;padding:12px 0 0;background:none;color:#efdcbf;border:0;border-top:1px solid #efdcbf52 }
+.jl-saved .jl-local-note strong { color:#fff0cc }
+.jl-saved .jl-collection h2 { font:italic clamp(1.55rem,2.1vw,1.9rem)/1.14 Georgia,serif;letter-spacing:-.035em;color:var(--jp-ink);margin:0 }
+.jl-next { margin:6px 0 14px;font-size:.84rem;color:var(--jp-sea) }
+.jl-next strong { color:var(--jl-wine);font-variant-numeric:tabular-nums }
+.jl-envelope-list { list-style:none;padding:0;margin:0;border-top:1px solid var(--jl-line) }
 .jl-envelope-list button {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 11px 3px 14px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--jl-line);
-  color: var(--jl-wine);
+  width:100%;display:grid;grid-template-columns:20px minmax(54px,22%) minmax(0,1fr);
+  gap:3px 12px;align-content:center;min-height:86px;padding:11px 4px;
+  text-align:left;background:transparent;border:0;border-bottom:1px solid var(--jl-line);color:var(--jl-wine);
 }
-.jl-index { color: #795944; font: italic .9rem/1 var(--jl-serif); }
-.jl-envelope-list strong { color: var(--jl-ink); font: 1.15rem/1.22 var(--jl-serif); overflow-wrap: anywhere; }
-.jl-envelope-status { font-size: .77rem; font-weight: 600; }
-.jl-envelope-list time { color: var(--jl-muted); font-size: .74rem; }
+.jl-index { grid-area:1 / 1 / 4;align-self:center;color:#795944;font:italic 1rem/1 Georgia,serif }
+.jl-envelope-list .jl-envelope { grid-area:1 / 2 / 4;align-self:center }
+.jl-envelope-list strong { color:var(--jl-ink);font:1.1rem/1.18 Georgia,serif;overflow-wrap:anywhere }
+.jl-envelope-status { font-size:.78rem;font-weight:600 }
+.jl-envelope-list time { color:#705441;font-size:.74rem }
+.jl-envelope-list [data-status="Ready to open"] .jl-envelope-status { color:#115d52 }
+.jl-envelope-list [data-status="Ready to open"] .jl-envelope-status:before { content:"✦ ";color:#976016 }
+.jl-envelope-list [data-status="Opened"] .jl-envelope-status:before { content:"✓ " }
+.jl-envelope-list [data-status="Waiting for opening"] .jl-envelope-status { color:#735328;font-style:italic }
+.jl-envelope-list :is([data-status="Not written"],[data-status=Draft],[data-status=Opened]) .jl-envelope-wax { display:none }
+.jl-envelope-list [data-status="Not written"] .jl-envelope { opacity:.74 }
+.jl-envelope-list [data-status=Draft] .jl-envelope-paper { transform:translateY(-18%) rotate(4deg) }
+.jl-envelope-list [data-active],.jl-root .dt-account-list li[data-active] {
+  background:#b6813c20;box-shadow:inset 3px 0 var(--jl-wine);
+}
+.jl-root .dt-account-list li:focus { outline:2px solid var(--jl-wine);outline-offset:2px }
+.jl-map-paper::after { content:"";position:absolute;inset:0;pointer-events:none;background:url(/desk/grain.webp) center/cover;mix-blend-mode:multiply;opacity:.48;box-shadow:inset 0 0 16px #53260755 }
+.jl-pin {
+  position:absolute;z-index:1;display:grid;place-items:center;transform:translate(-50%,-50%);
+  width:44px;height:44px;padding:0;background:none;border:none;border-radius:50%;color:#632b24;
+}
+.jl-pin span {
+  display:grid;place-items:center;width:31px;height:31px;border-radius:50%;font:bold 1rem Georgia,serif;
+  background:#fff2cb;box-shadow:0 0 0 1px #813f29,0 3px 5px #411c1980,inset 0 0 0 1px #fff1c8;
+  border:2px solid #fff5d5;outline:1px solid #be864c;outline-offset:-4px;
+}
+.jl-pin:is([data-status="Waiting for opening"],[data-status=Sealed]) span { background:#824033;color:#fff4d4 }
+.jl-pin:is([data-status="Ready to open"],[data-status="Ready to read"]) span { background:#145352;color:#fff2ce }
+.jl-pin[data-status=Opened] span { background:#d7e5c7;color:#213f31 }
+.jl-pin:is([data-active],:focus-visible,:hover) span { transform:scale(1.17);background:#642336;color:#fff6d5 }
+.jl-pin:focus-visible { outline:2px solid #411c19;outline-offset:-2px }
 .jl-envelope {
   position: relative;
   isolation: isolate;
@@ -222,9 +249,9 @@
 }
 .jl-envelope-wax svg { width: 58%; height: auto; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 .jl-envelope[data-ready="true"] .jl-envelope-wax { box-shadow: 0 0 0 2px #f0d094, 0 3px 5px #54313590,inset 0 0 0 2px #fff4d052; }
-.jl-envelope[data-opened="true"] .jl-envelope-flap { opacity: .24; }
-.jl-envelope[data-opened="true"] .jl-envelope-paper { transform: translateY(-11%) rotate(-3deg); }
-.jl-envelope-list button:hover .jl-envelope,.jl-envelope-list button:focus-visible .jl-envelope {
+.jl-envelope[data-opened="true"] .jl-envelope-flap { transform:scaleY(-.5);transform-origin:center top;z-index:-1 }
+.jl-envelope[data-opened="true"] .jl-envelope-paper { transform: translateY(-35%) rotate(-3deg); }
+.jl-saved[data-paused=false] .jl-envelope-list [data-active] .jl-envelope {
   transform: translateY(-3px) rotate(-1.3deg);
   box-shadow: 0 9px 13px #50312536;
 }
@@ -270,45 +297,31 @@
 .jl-letter-stage { margin: 20px calc(clamp(20px,5vw,82px) * -.5) 0; }
 .jl-letter-stage > .jl-small { margin: 0 22px 10px; }
 
-@media (max-width: 950px) {
-  .jl-envelope-list { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px 24px; }
-  .jl-envelope-list .jl-envelope { max-width: 175px; }
-}
-@media (max-width: 760px) {
-  .jl-overview-head { text-align: left; }
-  .jl-overview-head .jl-dedication { margin-inline: 0; }
+@media (max-width: 900px) {
+  .jl-saved .jl-collection { padding:20px 0 0;border:0;border-top:2px dashed #aa8559aa;background:none }
+  .jl-saved .jl-envelope-list button { grid-template-columns:22px minmax(56px,18%) minmax(0,1fr) }
 }
 @media (max-width: 540px) {
   .jl-root { padding-inline: 17px; }
   .jl-pair { grid-template-columns: 1fr; }
-  .jl-root .jl-title { font-size: clamp(2.85rem,12.6vw,4.15rem); }
   .jl-map-hand { font-size: 20px; }
   .jl-local-note { grid-template-columns: 1fr; gap: 4px; padding: 12px; }
   .jl-library-list button { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
   .jl-library-list button > span:nth-child(2) { grid-column: 1; grid-row: 2; }
   .jl-library-list button > span:last-child { grid-column: 2; grid-row: 1; }
-  .jl-overview-top { padding-top: 12px; }
-  .jl-root .jl-overview-head .jl-title { font-size: clamp(2.65rem,11vw,3.65rem); }
-  .jl-root .jl-overview-head .jl-title em { display:block; }
-  .jl-collection-head { align-items: flex-start; flex-direction: column; }
-  .jl-envelope-list { grid-template-columns: 1fr; gap: 0; }
-  .jl-envelope-list button {
-    display: grid;
-    grid-template-columns: 21px minmax(64px,31%) minmax(0,1fr);
-    grid-template-rows: auto auto auto;
-    gap: 2px 10px;
-    min-height: 92px;
-    align-content:center;
-  }
-  .jl-envelope-list button > :first-child { grid-column: 1; grid-row: 1 / 4; align-self:center; }
-  .jl-envelope-list .jl-envelope { grid-column: 2; grid-row: 1 / 4; align-self:center; }
-  .jl-envelope-list button > :nth-child(n+3) { grid-column: 3; }
-  .jl-envelope-list strong { font-size: 1.1rem; }
-  .jl-progress span { text-align: left; }
+  .jl-saved .jl-progress label { position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden }
+  .jl-saved .jl-overview-top { row-gap:0 }
+  .jl-saved .jl-view-switch { width:100% }
+  .jl-saved .jl-view-switch button { flex:1;padding:4px 6px }
+  .jl-saved .jl-atlas { padding-bottom:12px }
+  .jl-saved .jl-manage { gap:0 12px }
+  .jl-saved .jl-manage button { font-size:.78rem }
+  .jl-saved .jl-atlas .jl-manage { display:grid;justify-items:start }
+  .jl-saved .jl-envelope-list button { column-gap:8px }
   .jl-letter-stage { margin-inline: -7px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .jl-root .jl-envelope-list button:is(:hover,:focus-visible) .jl-envelope { transform: none; }
+  .jl-saved[data-paused=false] .jl-envelope-list [data-active] .jl-envelope { transform:none }
 }
 
 .jl-dialog .dt-sheet-scroll > p { margin: 0 0 16px; }

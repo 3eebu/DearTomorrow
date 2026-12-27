@@ -48,6 +48,12 @@ Choose **Review journey** to see each opening. Select any row with a tap, click,
 
 **Edit details** takes you back with your entries intact. **Save journey** creates the journey. When editing, the preview includes any custom labels and times already saved in the opening schedule. Previewing an opening never unseals a letter or saves a change.
 
+## Saved journey overview (22G)
+
+Save the itinerary or choose a journey from the suitcase. In **Prepare letters**, select a numbered marker or its matching row to write, edit or preview the envelope. In **Opening view**, the same controls take you to the reader. A waiting letter shows its countdown. Choosing a marker never releases a seal by itself. Returning from the reader or editor restores keyboard focus to the control you used.
+
+The map uses the globe’s Natural Earth terrain and the saved schedule, including custom openings. Nearby markers move apart for touch access, with fine lines pointing to the scheduled positions. The plane returns to scheduled progress after a replay. It does not track the physical flight. Selecting a locked marker in a shared journey focuses its status in the list. Check for newly available envelopes to request updated access from the server.
+
 ## Scheduling and locations
 
 The default envelope times are one hour before departure, departure, 20%, 50%, and 85% of scheduled flight time, and arrival. The editor lets the author rename each checkpoint and set a custom local time. Edits to a flight move its default times and keep explicit custom instants. Opening times must stay in sequence. A daylight-saving gap fails validation, and a repeated hour lets the author pick its first or second occurrence.

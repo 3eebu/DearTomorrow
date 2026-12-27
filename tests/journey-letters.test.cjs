@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const load = require('./load-book-model.cjs');
 const journeys = load('./journey-letters');
-const { journeyRoute } = load('./journey-route');
+const { journeyRoute, placeRoutePins } = load('./journey-route');
 const { sealLetter, createLetter, makeBackup, validateBackup } = load('./letters');
 const { resolveRelease } = load('./letter-time');
 
@@ -116,6 +116,26 @@ test('short and long routes follow a curved path, wrap the antimeridian, and hav
     assert.notEqual(route.at(.2).heading,route.at(.8).heading);
     assert.ok(route.at(.5).y>0 && route.at(.5).y<route.height);
     assert.equal(route.geographic,!!a);
+  }
+});
+
+test('route pins keep separate tap targets and true anchors even when all openings coincide', () => {
+  for(const width of [212,262,332,420,624,940]) {
+    for(const [a,b] of [[from.point,to.point],[to.point,from.point],[null,null],
+      [{lon:30,lat:1},{lon:30,lat:70}],[{lon:175,lat:13},{lon:-175,lat:14}],
+      [to.point,{lon:2.3488,lat:48.85341}]]) {
+      const route=journeyRoute(a,b);
+      for(const fractions of [[0,0,.2,.5,.85,1],[0,0,0,0,0,0],[.98,.99,1,1,1,1],[.3,.31,.32,.33,.34,.35]]) {
+        const {height,pins,planeLeft}=placeRoutePins(route,fractions,width);
+        assert.equal(pins.length,6);
+        for(const [i,pin] of pins.entries()){
+          assert.ok(pin.x>=22&&pin.x<=width-22&&pin.y>=22&&pin.y<=height-22);
+          if(route.steep)assert.ok(planeLeft*width/route.width>pin.x+20);
+          assert.ok(pins.slice(0,i).every(p=>Math.abs(p.x-pin.x)>=44||Math.abs(p.y-pin.y)>=44));
+          assert.equal(pin.anchor.x,route.at(fractions[i]).x*(width/route.width));
+        }
+      }
+    }
   }
 });
 

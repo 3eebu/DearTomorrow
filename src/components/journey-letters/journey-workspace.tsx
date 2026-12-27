@@ -13,12 +13,14 @@ import { checkpointStatus, checkpointTimes, checkpointZone, copyJourney, createC
   formatJourneyTime, journeyPhase, journeyProgress, openCheckpoint, putCheckpointLetter, summarizeJourney,
   type Journey, type JourneyPlan, type JourneySummary } from '@/lib/journey-letters';
 import { deleteJourney, downloadJourney, listJourneys, loadJourney, readJourneyBackup, saveJourney, type SavedJourney } from '@/lib/journey-letter-storage';
+import { useJourneyClock } from './use-journey-clock';
 import { JourneyMap } from './journey-map';
 import { JourneyGlobe } from './journey-globe';
 import { JourneySuitcase, type SuitcaseSection } from './journey-suitcase';
 import type {Destination} from './globe-illustrations';
 import { JourneySchedule, JourneySetup } from './journey-forms';
-import { RouteTimes } from './journey-ticket';
+import { AirmailHeading, RouteTimes } from './journey-ticket';
+import { StampArt } from './suitcase-collection';
 import '../letters/letters.css';
 import './journey.css';
 
@@ -32,23 +34,6 @@ const samples = ['#dfc3aa','#d9b4ab','#c5c9b2','#d0b6af','#dec69c','#d3aaa8'];
 const wax = ['#773e49','#97554c','#556747','#733b52','#946333','#783743'];
 const message = (error:unknown) => error instanceof Error ? error.message : 'This action could not be completed.';
 const time = (instant:number) => new Date(instant).toISOString();
-
-function useJourneyClock() {
-  const [now,setNow] = useState<number|null>(null);
-  useEffect(() => {
-    let timer = 0;
-    function sync() {
-      window.clearInterval(timer);
-      if (document.hidden) return;
-      setNow(Date.now());
-      timer = window.setInterval(() => setNow(Date.now()),1000);
-    }
-    sync();
-    document.addEventListener('visibilitychange',sync);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange',sync); };
-  },[]);
-  return now;
-}
 
 function TinyEnvelope({index,letter,ready=false,opened=false}: {index:number;letter?:Letter|null;ready?:boolean;opened?:boolean}) {
   const ink = letter?.envelope ?? defaultEnvelope;
@@ -106,74 +91,88 @@ function JourneyLibrary({items,loading,busy,create,pick,importFile,scope,returnS
   </>;
 }
 
-function JourneyOverview({ journey,intro,recipient,busy,showRecipient,back,edit,schedule,pick,duplicate,download,remove,cloud }: {
+function JourneyOverview({ journey,intro,recipient,busy,showRecipient,back,edit,schedule,pick,duplicate,download,remove,cloud,paused }: {
+  paused:boolean;
   journey:Journey;intro:boolean;recipient:boolean;busy:boolean;showRecipient:(value:boolean)=>void;
-  back:()=>void;edit:()=>void;schedule:()=>void;pick:(index:number)=>void;
+  back:()=>void;edit:()=>void;schedule:()=>void;pick:(index:number,marker?:boolean)=>void;
   duplicate:()=>void;download:()=>void;remove:()=>void;cloud:boolean;
 }) {
   const wallClock = useJourneyClock();
   const now = wallClock ?? journey.departure.instant-1;
   const progress = journeyProgress(journey,now);
-  const times = checkpointTimes(journey);
+  const [active,highlight]=useState<number>();
+  const times = useMemo(()=>checkpointTimes(journey),[journey]);
+  const stops=journey.checkpoints.map((stop,i)=>({
+    label:stop.label,status:checkpointStatus(stop,times[i],now,!recipient),fraction:journeyProgress(journey,times[i]),
+  }));
   const seen = journey.checkpoints.filter(stop=>stop.letter?.state==='opened').length;
   let next = Infinity;
   for (const [index,stop] of journey.checkpoints.entries()) {
     if (stop.letter?.state==='sealed' && times[index]>now) next = Math.min(next,times[index]);
   }
-  return <>
-    <div className="jl-overview-top">
-      <button className="jl-link" onClick={back} disabled={busy}>← Your journeys</button>
-      <div className="jl-view-switch" role="group" aria-label="Journey view">
-        <button type="button" aria-pressed={!recipient} onClick={()=>showRecipient(false)}>Prepare letters</button>
-        <button type="button" aria-pressed={recipient} onClick={()=>showRecipient(true)}>Opening view</button>
+  return <section className="jp-stage jl-saved" data-paused={paused}>
+    <div className="jp-desk">
+      <div className="jl-overview-top">
+        <button className="jl-link jp-back" onClick={back} disabled={busy}>← Your journeys</button>
+        <div className="jl-view-switch" role="group" aria-label="Journey view">
+          <button type="button" aria-pressed={!recipient} onClick={()=>showRecipient(false)}>Prepare letters</button>
+          <button type="button" aria-pressed={recipient} onClick={()=>showRecipient(true)}>Opening view</button>
+        </div>
       </div>
+      <div className="jp-pass jp-review">
+        <div className="jl-atlas jp-main">
+          <div className="jl-saved-title">
+            <StampArt item={journey}/>
+            <AirmailHeading/>
+            <h1 data-jl-focus tabIndex={-1}>{journey.name}</h1>
+            {journey.dedication&&<p className="jl-dedication">{journey.dedication}</p>}
+          </div>
+          <div className="jl-progress">
+            <label htmlFor="jl-progress">Scheduled journey progress</label>
+            <progress id="jl-progress" max={100} value={Math.floor(progress*100)}/>
+            <span>{journeyPhase(journey,now)} · {Math.floor(progress*100)}%</span>
+          </div>
+          <JourneyMap from={journey.from} to={journey.to} progress={progress} start={intro} paused={paused}
+            controls={{stops,active,highlight,busy,pick:i=>pick(i,true)}}/>
+          <RouteTimes plan={journey}/>
+          {!recipient&&<div className="jl-manage">
+            <button className="jl-link" disabled={busy} onClick={edit}>Edit journey details</button>
+            <button className="jl-link" disabled={busy} onClick={schedule}>Edit checkpoints and opening times</button>
+          </div>}
+        </div>
+        <section className="jp-stub jl-collection" aria-labelledby="jl-collection-title">
+          <h2 id="jl-collection-title">{recipient?'The letters waiting for you.':'Six envelopes, one journey.'}</h2>
+          <p className="jl-next">{recipient?`${seen} of 6 opened`:`${stops.filter(s=>s.status==='Sealed'||s.status==='Opened').length} of 6 sealed`}
+            {recipient&&next<Infinity&&<> · Next opens in <strong>{countdown(next,now)}</strong></>}</p>
+          <ol className="jl-envelope-list">
+            {journey.checkpoints.map((stop,index)=>{
+              const status = stops[index].status;
+              return <li key={stop.id}>
+                <button type="button" data-stop-id={stop.id} disabled={busy} onClick={()=>pick(index)}
+                  data-status={status} data-active={active===index||undefined}
+                  onMouseEnter={()=>highlight(index)} onMouseLeave={()=>highlight(undefined)}
+                  onFocus={()=>highlight(index)} onBlur={()=>highlight(undefined)}
+                  aria-label={`Envelope ${index+1}, ${stop.label}, ${status}`}>
+                  <span className="jl-index">0{index+1}</span>
+                  <TinyEnvelope letter={stop.letter} index={index} ready={status==='Ready to open'} opened={status==='Opened'}/>
+                  <strong>{stop.label}</strong>
+                  <span className="jl-envelope-status">{status}</span>
+                  <time dateTime={time(times[index])}>{formatJourneyTime(times[index],checkpointZone(journey,index))}</time>
+                </button>
+              </li>;
+            })}
+          </ol>
+          {seen===6&&<p className="jl-farewell">All six letters have found their way to you.</p>}
+        </section>
+      </div>
+      {!recipient&&<div className="jl-manage" aria-label="Manage this journey">
+        <button className="jl-link" disabled={busy} onClick={duplicate}>Duplicate as drafts</button>
+        <button className="jl-link" disabled={busy} onClick={download}>Export journey</button>
+        <button className="jl-link" disabled={busy} onClick={remove}>Delete journey</button>
+      </div>}
+      <LocalNote cloud={cloud}/>
     </div>
-    <header className="jl-overview-head">
-      <p className="jl-small">{journey.name}</p>
-      <h1 className="jl-title" data-jl-focus tabIndex={-1}>Until We <em>Meet Again.</em></h1>
-      {journey.dedication&&<p className="jl-dedication">{journey.dedication}</p>}
-    </header>
-    <div className="jl-atlas">
-      <RouteTimes plan={journey}/>
-      <JourneyMap from={journey.from} to={journey.to} progress={progress} start={intro}/>
-      <div className="jl-progress">
-        <label htmlFor="jl-progress">Scheduled journey progress</label>
-        <progress id="jl-progress" max={100} value={Math.floor(progress*100)}/>
-        <span>{journeyPhase(journey,now)} · {Math.floor(progress*100)}%</span>
-      </div>
-    </div>
-    <section className="jl-collection" aria-labelledby="jl-collection-title">
-      <div className="jl-collection-head">
-        <div><p className="jl-small">{recipient?`${seen} of 6 opened`:'Six moments to write for'}</p>
-          <h2 id="jl-collection-title">{recipient?'The letters waiting for you.':'Six envelopes, one journey.'}</h2></div>
-        {!recipient&&<button className="jl-secondary" onClick={schedule}>Edit checkpoints and opening times</button>}
-      </div>
-      {recipient&&next<Infinity&&<p className="jl-next"><span>Next sealed envelope opens in</span> <strong>{countdown(next,now)}</strong></p>}
-      <ol className="jl-envelope-list">
-        {journey.checkpoints.map((stop,index)=>{
-          const status = checkpointStatus(stop,times[index],now,!recipient);
-          return <li key={stop.id}>
-            <button type="button" data-stop-id={stop.id} disabled={busy} onClick={()=>pick(index)}
-              aria-label={`Envelope ${index+1}, ${stop.label}, ${status}`}>
-              <span className="jl-index">0{index+1}</span>
-              <TinyEnvelope letter={stop.letter} index={index} ready={status==='Ready to open'} opened={status==='Opened'}/>
-              <strong>{stop.label}</strong>
-              <span className="jl-envelope-status">{status}</span>
-              <time dateTime={time(times[index])}>{formatJourneyTime(times[index],checkpointZone(journey,index))}</time>
-            </button>
-          </li>;
-        })}
-      </ol>
-    </section>
-    <LocalNote cloud={cloud}/>
-    {!recipient&&<div className="jl-manage" aria-label="Manage this journey">
-      <button className="jl-link" disabled={busy} onClick={edit}>Edit journey details</button>
-      <button className="jl-link" disabled={busy} onClick={duplicate}>Duplicate as drafts</button>
-      <button className="jl-link" disabled={busy} onClick={download}>Export journey</button>
-      <button className="jl-link" disabled={busy} onClick={remove}>Delete journey</button>
-    </div>}
-    {seen===6&&<p className="jl-farewell">All six letters have found their way to you.</p>}
-  </>;
+  </section>;
 }
 
 export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
@@ -190,6 +189,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   const [error,setError] = useState(''),[loadError,setLoadError] = useState(false);
   const latest = useRef<SavedJourney|null>(null), pending = useRef(false), upload = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLElement>(null), focused = useRef(false);
+  const returnMarker = useRef<number|null>(null);
   const journey = entry?.journey;
   const restoreId = view.kind==='journey' ? view.returnTo : undefined;
 
@@ -210,7 +210,8 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
       suitcase?.scrollIntoView({block:'start',behavior:'instant'});
       return;
     }
-    const target = restoreId ? root.current?.querySelector<HTMLElement>(`[data-stop-id="${restoreId}"]`) :
+    const target = restoreId ? root.current?.querySelector<HTMLElement>(returnMarker.current===null?
+      `[data-stop-id="${restoreId}"]`:`[data-route-index="${returnMarker.current}"]`) :
       root.current?.querySelector<HTMLElement>('[data-jl-focus],[data-letters-heading]');
     target?.focus({preventScroll:true});
     if(restoreId)target?.scrollIntoView({block:'nearest'});
@@ -252,8 +253,9 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
       go({kind:'journey',intro:true});
     });
   }
-  function choose(index:number) {
+  function choose(index:number,marker=false) {
     if(!journey)return;
+    returnMarker.current=marker?index:null;
     const stop=journey.checkpoints[index], letter=stop.letter;
     if(recipient) {
       if(!letter||letter.state==='draft')setConfirm({action:'empty',index});
@@ -327,7 +329,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     {(view.kind==='new'||view.kind==='edit')&&<JourneySetup paused={paused} key={view.kind} original={view.kind==='edit'?journey:undefined}
       destination={view.kind==='new'?view.destination:null}
       busy={busy} cancel={()=>go({kind:view.kind==='edit'?'journey':'library'})} save={savePlan}/>}
-    {view.kind==='journey'&&journey&&<JourneyOverview journey={journey} intro={!!view.intro} recipient={recipient} busy={busy} cloud={!!scope}
+    {view.kind==='journey'&&journey&&<JourneyOverview journey={journey} intro={!!view.intro} recipient={recipient} busy={busy} cloud={!!scope} paused={paused}
       showRecipient={setRecipient} back={loadLibrary} edit={()=>go({kind:'edit'})} schedule={()=>go({kind:'schedule'})} pick={choose}
       duplicate={()=>void act(async()=>{await commit(copyJourney(journey,true),0);go({kind:'journey',intro:true});})}
       download={()=>{try{downloadJourney(journey);}catch(error){setError(message(error));}}}

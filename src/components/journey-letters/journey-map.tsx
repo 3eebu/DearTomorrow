@@ -1,18 +1,24 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { journeyRoute } from '@/lib/journey-route';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { journeyRoute, placeRoutePins } from '@/lib/journey-route';
 import type { JourneyPlace } from '@/lib/journey-letters';
+import { features } from './globe-landscape';
 
-function Plane() {
-  return <path d="M-16-1.1-11-1.6-14-7-11-7-6-2 1-2-3-13 1-13 8-2 15-1.7Q19-1 19 0t-4 1.7L8 2 1 13H-3L1 2-6 2-11 7h-3l3-5.4-5-1.5Z"/>;
-}
+export type RouteStop={label:string;status:string;fraction:number};
+type Controls={
+  stops:RouteStop[]; pick:(index:number)=>void; busy?:boolean;
+  active?:number; highlight?:(index?:number)=>void;
+};
 
-function transformAt(route:ReturnType<typeof journeyRoute>, progress:number, illustrated:boolean) {
+function transformAt(route:ReturnType<typeof journeyRoute>, progress:number, size:number, planeLeft:number) {
   const {x,y,heading}=route.at(progress);
+  // On steep routes the preceding envelope can be directly above the plane.
+  // Fly beside these routes, with the plane level with its scheduled position.
+  const planeX=route.steep?Math.min(route.width-42*size,Math.max(x+92*size,planeLeft+40*size)):x;
+  const dy=route.steep?0:-45*size;
   // The painted plane is seen from the side. Keep it upright on westbound flights.
-  return illustrated ? `translate(${x} ${y-39}) rotate(${Math.sin(heading*Math.PI/90)*12})`
-    : `translate(${x} ${y}) rotate(${heading})`;
+  return `translate(${planeX} ${y+dy}) rotate(${Math.sin(heading*Math.PI/90)*12}) scale(${size})`;
 }
 
 function cityCaption(city:string) {
@@ -20,7 +26,8 @@ function cityCaption(city:string) {
   return name.length>13 ? name.slice(0,12).join('')+'…' : name.join('');
 }
 
-export function JourneyMap({ from, to, progress, start = false, preview, paused=false }: {
+export function JourneyMap({ from, to, progress, start = false, preview, paused=false, controls }: {
+  controls?:Controls;
   preview?: {selected:number;positions:number[]}; paused?:boolean;
   from: JourneyPlace; to: JourneyPlace; progress: number; start?: boolean;
 }) {
@@ -31,9 +38,27 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
   const planned = useRef(progress);
   const [replay,setReplay] = useState(0);
   planned.current = progress;
-  const illustrated = !!preview;
+  const [width,setWidth]=useState(640);
+  const size=controls?Math.min(1.85,Math.max(1,540/width)):1;
+  const positions=controls?.stops.map(stop=>stop.fraction);
+  const layout=positions && placeRoutePins(route,positions,width);
+  const planeLeft=layout?.planeLeft??0;
+  const height=layout?layout.height*route.width/width:route.height;
+  const top=(route.height-height)/2;
+  const interactive=!!controls;
+  useLayoutEffect(()=>{
+    const svg=stage.current;
+    if(!svg||!interactive)return;
+    const initial=svg.getBoundingClientRect().width;
+    if(initial>0)setWidth(initial);
+    const observer=new ResizeObserver(([entry])=>{
+      if(entry.contentRect.width>0)setWidth(entry.contentRect.width);
+    });
+    observer.observe(svg);
+    return ()=>observer.disconnect();
+  },[interactive]);
   const displayed = useRef(progress);
-  const initialPose = useRef(transformAt(route,progress,illustrated));
+  const initialPose = useRef(transformAt(route,progress,size,planeLeft));
 
   useEffect(() => {
     const surface = stage.current, plane = airplane.current, draw = line.current;
@@ -51,7 +76,7 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
       draw.removeAttribute('stroke-dashoffset');
       plane.removeAttribute('opacity');
       displayed.current=planned.current;
-      plane.setAttribute('transform',transformAt(route,planned.current,illustrated));
+      plane.setAttribute('transform',transformAt(route,planned.current,size,planeLeft));
     }
     function tick(now: number) {
       if (!surface || !plane || !draw) return;
@@ -65,7 +90,7 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
       surface.setAttribute('data-stamps', String(Math.floor(Math.max(0,(elapsed-500))/360)));
       const fraction = elapsed >= 3060 ? planned.current : eased;
       const opacity = elapsed < 2840 ? 1 : elapsed < 3060 ? (3060-elapsed)/220 : (elapsed-3060)/390;
-      plane.setAttribute('transform',transformAt(route,fraction,illustrated));
+      plane.setAttribute('transform',transformAt(route,fraction,size,planeLeft));
       plane.setAttribute('opacity',String(opacity));
       frame = requestAnimationFrame(tick);
     }
@@ -90,7 +115,7 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
       media.removeEventListener('change',sync);
       settle();
     };
-  },[route,start,replay,illustrated,paused]);
+  },[route,start,replay,size,planeLeft,paused]);
 
   useEffect(() => {
     const plane=airplane.current;
@@ -99,9 +124,9 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
     const media=matchMedia('(prefers-reduced-motion: reduce)');
     const move=(fraction:number)=>{
       displayed.current=fraction;
-      plane.setAttribute('transform',transformAt(route,fraction,illustrated));
+      plane.setAttribute('transform',transformAt(route,fraction,size,planeLeft));
     };
-    if (!illustrated || origin===progress || paused || media.matches) {
+    if (Math.abs(origin-progress)*route.span<.5 || paused || media.matches || document.hidden) {
       move(progress);
       return;
     }
@@ -115,32 +140,53 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
     }
     frame=requestAnimationFrame(glide);
     return ()=>cancelAnimationFrame(frame);
-  },[route,progress,illustrated,paused]);
+  },[route,progress,size,planeLeft,paused]);
 
-  const closeLabels=illustrated && Math.abs(route.a.x-route.b.x)<220 && Math.abs(route.a.y-route.b.y)<36;
-  const stamps = (preview?.positions ?? [.10,.25,.40,.56,.72,.88]).map(route.at);
+  const closeLabels=Math.abs(route.a.x-route.b.x)<220 && Math.abs(route.a.y-route.b.y)<36;
+  const stamps = (preview?.positions ?? []).map(route.at);
+  const highlighted=controls?.active===undefined?null:controls.stops[controls.active];
+  function labelFits(x:number,y:number) {
+    if(!layout)return true;
+    const scale=width/route.width;
+    return width>=470 && !layout.pins.some(pin=>
+      Math.abs(pin.x-x*scale)<80 && Math.abs(pin.y-(y+34-top)*scale)<22);
+  }
   return <figure className="jl-map">
     <div className="jl-map-paper">
-      <svg ref={stage} width={route.width} height={route.height} viewBox={`0 0 ${route.width} ${route.height}`}
+      <svg ref={stage} width={route.width} height={height} viewBox={`0 ${top} ${route.width} ${height}`}
         role="img" aria-label={`Illustrated route from ${from.name} to ${to.name}` + (preview
           ? `, letter ${preview.selected+1} at ${Math.round(progress*100)}% of the route` : ' with six envelope markers')}>
         <defs>
           <pattern id={id+'-grid'} width="35" height="35" patternUnits="userSpaceOnUse">
             <path d="M35 0H0v35" fill="none" stroke="#917f64" strokeOpacity=".29" strokeWidth=".7"/>
           </pattern>
-          <radialGradient id={id+'-wash'} cx=".55" cy=".36" r=".66">
-            <stop stopColor="#fbf4e3" stopOpacity=".18"/><stop offset="1" stopColor="#f3e8d3" stopOpacity=".78"/>
+          <radialGradient id={id+'-wash'} cx=".55" cy=".36" r=".76">
+            <stop stopColor="#fff1ba" stopOpacity=".05"/><stop offset="1" stopColor="#663500" stopOpacity=".2"/>
           </radialGradient>
           <image id={id+'-land'} href="/journey-land.svg" width="720" height="360"/>
+          <image id={id+'-earth'} href="/journeys/earth.webp" width="720" height="360"/>
           <linearGradient id={id+'-route'}><stop stopColor="#a36e54"/><stop offset=".56" stopColor="#966d40"/><stop offset="1" stopColor="#703b46"/></linearGradient>
         </defs>
-        <rect width="720" height="332" fill={illustrated?"#a7d7d1":"#f3ead7"}/>
-        <g className="jl-coast" transform={`translate(${route.mapX} ${route.mapY}) scale(${route.scale})`}>
-          {[-1440,-720,0,720,1440].map(x => <use key={x} x={x} href={`#${id}-land`}/>)}
-        </g>
-        <rect width="720" height="332" fill={`url(#${id}-wash)`}/>
-        <rect width="720" height="332" fill={`url(#${id}-grid)`}/>
-        <g className="jl-compass" transform="translate(54 56)" aria-hidden="true">
+        <rect width="720" y={top} height={height} fill="#65bcb9"/>
+        {route.geographic && <g className="jl-coast" transform={`translate(${route.mapX} ${route.mapY}) scale(${route.scale})`}>
+          {[-720,0,720].map(x => <g key={x}>
+            <use x={x} href={`#${id}-land`}/>
+            <use x={x} href={`#${id}-earth`} opacity={route.scale>10 ? .48 : .85}/>
+          </g>)}
+        </g>}
+        <rect width="720" y={top} height={height} fill={`url(#${id}-wash)`}/>
+        <rect width="720" y={top} height={height} fill={`url(#${id}-grid)`}/>
+        {route.geographic && features.map(([name,lon,lat,span],i)=>{
+          const world=720*route.scale;
+          const base=route.mapX+(lon+180)*2*route.scale;
+          const x=base+world*Math.round((360-base)/world);
+          const y=route.mapY+(90-lat)*2*route.scale;
+          const w=Math.min(100,span*310);
+          if(x<w/2||x>720-w/2||y<top+w*.6||y>route.height-top-12||
+            (x<96&&y<top+100)||[route.a,route.b,...stamps].some(p=>Math.hypot(x-p.x,y-p.y)<65))return null;
+          return <image key={i} href={'/journeys/'+name+'.webp'} x={x-w/2} y={y-w*.64} width={w} height={w*.64} preserveAspectRatio="xMidYMax meet"/>;
+        })}
+        <g className="jl-compass" transform={`translate(54 ${top+56})`} aria-hidden="true">
           <circle r="20"/><circle r="16" strokeDasharray="1 3"/>
           <path d="M0-16 3-3 16 0 3 3 0 16-3 3-16 0-3-3Z"/><text y="-27">N</text>
         </g>
@@ -149,10 +195,11 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
         {[route.a,route.b].map(({x,y},index) => <g className={index?'jl-arrival-mark':'jl-departure-mark'} key={index} transform={`translate(${x} ${y})`}>
           <circle r="12" fill="none"/><circle r="6" fill="#7e4450"/>
           {index===1&&<path d="M0-21v8m-4-4h8" fill="none"/>}
-          <text className="jl-map-city" y="26" textAnchor={closeLabels
+          {labelFits(x,y) &&
+            <text className="jl-map-city" y={interactive?40:26} textAnchor={closeLabels
             ? ((index===0)===(route.a.x<=route.b.x)?'end':'start') : 'middle'}>
-            {illustrated ? cityCaption(index===0?from.name:to.name) : (index===0?from.name:to.name).split(',')[0].slice(0,25)}
-          </text>
+            {cityCaption(index===0?from.name:to.name)}
+          </text>}
         </g>)}
         {stamps.map(({x,y},index) => {
           // Two letters can open at the same place (before departure and
@@ -163,15 +210,28 @@ export function JourneyMap({ from, to, progress, start = false, preview, paused=
             <circle r={route.span<235?9:12}/><path d="M-5-3.5h10v7H-5zM-5-3.5 0 .2l5-3.7"/>
           </g>;
         })}
+        {layout && <g transform={`translate(0 ${top}) scale(${route.width/width})`}>
+          {layout.pins.map(({x,y,anchor},i)=><line key={i} x1={x} y1={y} x2={anchor.x} y2={anchor.y} stroke="#633324" strokeWidth="1.5"/>)}
+        </g>}
         <g ref={airplane} className="jl-plane" transform={initialPose.current}>
-          {illustrated ? <image href="/journeys/plane.webp" x="-40" y="-20" width="80" height="40"
-            transform={route.b.x>=route.a.x?'scale(-1 1)':undefined}/> : <Plane/>}
+          <image href="/journeys/plane.webp" x="-40" y="-20" width="80" height="40"
+            transform={route.b.x>=route.a.x?'scale(-1 1)':undefined}/>
         </g>
-        <path className="jl-map-rule" d={illustrated?"M26 287h668":"M26 282h668"}/>
-        <text x="360" y={illustrated?316:309} textAnchor="middle" className="jl-map-hand">A little closer with every mile.</text>
+        {!interactive && <text x="360" y="316" textAnchor="middle" className="jl-map-hand">A little closer with every mile.</text>}
       </svg>
+      {controls && layout && <div role="group" aria-label="Envelopes on the route">
+        {controls.stops.map(({label,status},i)=><button key={i} className="jl-pin" type="button" data-route-index={i}
+          style={{left:layout.pins[i].x,top:layout.pins[i].y}} data-status={status}
+          aria-label={`Route marker ${i+1}, ${label}, ${status}`} disabled={controls.busy}
+          data-active={controls.active===i || undefined} onClick={()=>controls.pick(i)}
+          onMouseEnter={()=>controls.highlight?.(i)} onMouseLeave={()=>controls.highlight?.()}
+          onFocus={()=>controls.highlight?.(i)} onBlur={()=>controls.highlight?.()}>
+          <span>{i+1}</span>
+        </button>)}
+      </div>}
     </div>
-    <figcaption><span>{route.geographic ? 'Illustrated route' : 'Schematic route · locations shown as text'}</span>
+    <figcaption><span>{highlighted ? highlighted.label+' · '+highlighted.status :
+      !route.geographic ? 'Schematic route · locations shown as text' : controls ? 'Choose a number to visit its envelope.' : 'Illustrated route'}</span>
       {!paused&&<button className="jl-link" type="button" onClick={() => setReplay(n => n+1)}>Replay route <span aria-hidden="true">↻</span></button>}
     </figcaption>
   </figure>;

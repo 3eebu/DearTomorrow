@@ -7,16 +7,20 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Journey Letters** at `/journey-letters` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
-| Previous milestone | [22E.2 · Interactive suitcase](https://github.com/3eebu/DearTomorrow/commit/22e60bebeb51e4b272a178ae5ca2ed24077c242e) with lifted keepsakes and illustrated stamps |
-| Latest implementation | **22F · Boarding pass and six-letter review** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md) |
-| Next proposed task | **22G · Saved journey overview.** Connect the route to the six envelopes, keeping the existing opening rules and keyboard access. |
+| Previous milestone | [22F · Boarding pass and six-letter review](https://github.com/3eebu/DearTomorrow/commit/250224d4ab03a514e8427ff00b19abdc87e45b82) |
+| Latest implementation | **22G · Saved journey overview** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md#saved-journey-overview-22g) |
+| Next proposed task | Review the journey from the recipient’s perspective, especially waiting, opening and returning to the map. Verify shared access with two test accounts before release. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since 22F. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Confirm the latest direction before starting the proposed 22G overview. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since 22G. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Leave main and production untouched.
+
+## 22G · Saved journey overview
+
+The saved boarding pass pairs a painted route with six envelopes. Each numbered marker uses the same action as its row. The plane follows elapsed scheduled time after replay. On compact routes, markers can move aside with a line to their true position. Guest time comes from the device. The shared reader only opens letters present in the server response.
 
 ## 22F · Boarding pass and six-letter review
 
@@ -136,7 +140,7 @@ Guest data lives in browser IndexedDB for that origin. A different laptop, brows
 
 | Stage | Intended work |
 | --- | --- |
-| 22G · proposed | Let a reader select a route marker and reach its corresponding envelope, including waiting and opened states. Keep the six-item list available and respect server and guest opening checks. |
+| Journeys · review | Check the saved route, the six envelopes and the shared reader on physical devices. |
 | 21K.1C–D | Review cassette and radio before choosing further players. Future possibilities include a page or book soundtrack, trim, saved volume, loops and fades. |
 | 21K.2A–C | Cinematic video concepts, then thumbnails, captions, trim and expansion back into the same page. Coordinate playback so music softens during voice or film. Check mobile battery use. |
 | 21L–O | Refine layouts and templates, paper physics, gift wrapping and the recipient experience, then mobile performance and polish. Several of these systems already have working foundations. |
