@@ -28,8 +28,8 @@ async function shot(page,name,selector) {
 }
 async function openWorkspace(page) {
   assert.equal((await page.goto(base+'/journey-letters')).status(),200);
-  await heading(page,'Until We Meet Again.').waitFor();
-  await page.waitForFunction(()=>!document.querySelector('.jl-hero-copy button').disabled);
+  await heading(page,'Journeys').waitFor();
+  await page.waitForFunction(()=>!document.querySelector('.jg-send').disabled);
 }
 async function summary(page,input) {
   await button(page,'Create a journey').click();
@@ -85,7 +85,22 @@ async function run() {
     page.on('pageerror',error=>errors.push(error.message));
     await page.clock.setFixedTime(beforeFlight);
     await openWorkspace(page);
-    await page.waitForFunction(()=>!document.querySelector('.jl-map svg').hasAttribute('data-intro'));
+    await button(page,'Pause motion').click();
+    const globe = page.locator('.jg-world canvas').last();
+    await globe.press('ArrowLeft');
+    await button(page,'Zoom in').click();
+    await globe.press('Home');
+    const search = page.getByRole('combobox',{name:'Find a place'});
+    await search.fill('Sialkot');
+    await page.getByRole('option',{name:'Sialkot, Pakistan'}).waitFor();
+    await search.press('Enter');
+    await button(page,'Send a letter').click();
+    assert.equal(await page.locator('.jl-city-fields select[aria-label="Arrival city"] option:checked').innerText(),'Sialkot, Pakistan');
+    assert.equal(await page.getByLabel('Arrival time zone').inputValue(),'Asia/Karachi');
+    await button(page,/Back to journeys/).click();
+    await page.getByRole('link',{name:'My journeys',exact:true}).click();
+    await page.locator('#jl-library-title').waitFor();
+    await page.waitForFunction(()=>document.querySelector('.jg-world canvas').width>300);
     await shot(page,'journey-empty');
     await summary(page,choices.long);
     await saveJourney(page);

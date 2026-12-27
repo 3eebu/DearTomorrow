@@ -14,17 +14,18 @@ import { checkpointStatus, checkpointTimes, checkpointZone, copyJourney, createC
   type Journey, type JourneyPlan, type JourneySummary } from '@/lib/journey-letters';
 import { deleteJourney, downloadJourney, listJourneys, loadJourney, readJourneyBackup, saveJourney, type SavedJourney } from '@/lib/journey-letter-storage';
 import { JourneyMap } from './journey-map';
+import { JourneyGlobe } from './journey-globe';
+import type {Destination} from './globe-illustrations';
 import { JourneySchedule, JourneySetup, RouteTimes } from './journey-forms';
 import '../letters/letters.css';
 import './journey.css';
 
 type View =
-  | { kind:'library' | 'new' | 'edit' | 'schedule' }
+  | { kind:'library' | 'edit' | 'schedule' }
+  | { kind:'new'; destination:Destination|null }
   | { kind:'journey'; intro?: boolean; returnTo?: string }
   | { kind:'studio' | 'reader'; index:number; arriving?:boolean };
 type Confirm = { action:'delete' } | { action:'unseal'; index:number } | { action:'empty'; index:number };
-const heroFrom = {name:'Lahore',point:{lat:31.558,lon:74.35071}};
-const heroTo = {name:'London',point:{lat:51.50853,lon:-.12574}};
 const samples = ['#dfc3aa','#d9b4ab','#c5c9b2','#d0b6af','#dec69c','#d3aaa8'];
 const wax = ['#773e49','#97554c','#556747','#733b52','#946333','#783743'];
 const message = (error:unknown) => error instanceof Error ? error.message : 'This action could not be completed.';
@@ -68,29 +69,18 @@ function LocalNote({cloud=false}:{cloud?:boolean}) {
 }
 
 function JourneyLibrary({items,loading,busy,create,pick,importFile,cloud}: {
-  items:JourneySummary[];loading:boolean;busy:boolean;create:()=>void;pick:(id:string)=>void;importFile:()=>void;cloud:boolean;
+  items:JourneySummary[];loading:boolean;busy:boolean;create:(city:Destination|null)=>void;pick:(id:string)=>void;importFile:()=>void;cloud:boolean;
 }) {
   const now = useJourneyClock();
   return <>
-    <section className="jl-hero">
-      <div className="jl-hero-copy">
-        <p className="jl-small">A letter for every mile</p>
-        <h1 className="jl-title" data-jl-focus tabIndex={-1}>Until We <em>Meet Again.</em></h1>
-        <p>Six little letters for the distance between goodbye and hello.</p>
-        <div className="jl-actions">
-          <button className="jl-primary" onClick={create} disabled={loading||busy}>Create a journey <span aria-hidden="true">↗</span></button>
-          <button className="jl-link" onClick={importFile} disabled={loading||busy}>Import backup</button>
-        </div>
-      </div>
-      <div className="jl-hero-art">
-        <div className="jl-hero-cities"><span>Lahore</span><span>London</span></div>
-        <JourneyMap from={heroFrom} to={heroTo} progress={.43} start/>
-        <div className="jl-pocket" aria-hidden="true"><TinyEnvelope index={0}/><TinyEnvelope index={3}/></div>
-      </div>
-    </section>
+    <JourneyGlobe create={create} disabled={loading||busy}/>
     <section className="jl-library" aria-labelledby="jl-library-title">
       <p className="jl-small">{items.length?(cloud?'Saved in My Space':'Saved on this device'):'Journeys'}</p>
-      <h2 id="jl-library-title">{items.length?'Your journeys':'Even the distance can hold a little love.'}</h2>
+      <h2 tabIndex={-1} id="jl-library-title">{items.length?'Your journeys':'Even the distance can hold a little love.'}</h2>
+      <div className="jl-actions">
+        <button className="jl-primary" onClick={()=>create(null)} disabled={loading||busy}>Create a journey</button>
+        <button className="jl-link" onClick={importFile} disabled={loading||busy}>Import backup</button>
+      </div>
       {loading?<p role="status">Opening your journey library…</p>:items.length?
         <ul className="jl-library-list">{items.map(item=><li key={item.id}>
           <button type="button" disabled={busy} onClick={()=>pick(item.id)} aria-label={`Open journey ${item.name}`}>
@@ -102,6 +92,7 @@ function JourneyLibrary({items,loading,busy,create,pick,importFile,cloud}: {
         </li>)}</ul>:<p>Prepare a letter for takeoff, another for the quiet miles, and one to welcome them when they arrive.</p>}
     </section>
     <LocalNote cloud={cloud}/>
+    <small>Terrain from <a href="https://www.naturalearthdata.com/">Natural Earth</a> · City data adapted from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</small>
   </>;
 }
 
@@ -306,8 +297,9 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     {!confirm&&alert}
     {busy&&scope&&<p className="jl-small" role="status">Syncing journey…</p>}
     {view.kind==='library'&&<JourneyLibrary items={items} loading={loading} busy={busy||loadError} cloud={!!scope}
-      pick={pickJourney} create={()=>{setRecipient(false);go({kind:'new'});}} importFile={()=>upload.current?.click()}/>}
+      pick={pickJourney} create={destination=>{setRecipient(false);go({kind:'new',destination});}} importFile={()=>upload.current?.click()}/>}
     {(view.kind==='new'||view.kind==='edit')&&<JourneySetup key={view.kind} original={view.kind==='edit'?journey:undefined}
+      destination={view.kind==='new'?view.destination:null}
       busy={busy} cancel={()=>go({kind:view.kind==='edit'?'journey':'library'})} save={savePlan}/>}
     {view.kind==='journey'&&journey&&<JourneyOverview journey={journey} intro={!!view.intro} recipient={recipient} busy={busy} cloud={!!scope}
       showRecipient={setRecipient} back={loadLibrary} edit={()=>go({kind:'edit'})} schedule={()=>go({kind:'schedule'})} pick={choose}

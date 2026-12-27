@@ -27,7 +27,6 @@
   letter-spacing: -.063em;
   line-height: .99;
 }
-.jl-hero .jl-title em { display: block; }
 .jl-title em { color: var(--jl-wine); }
 .jl-primary,.jl-secondary,.jl-link {
   min-height: 44px;
@@ -47,39 +46,6 @@
 .jl-link { padding: .4em .05em; color: var(--jl-wine); background: transparent; text-decoration: underline; text-underline-offset: .24em; }
 .jl-root :is(.jl-primary,.jl-secondary,.jl-link):disabled { opacity: 1; color: #6f5b50; background: #eee4da; cursor: not-allowed; }
 .jl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.15rem; }
-.jl-hero {
-  display: grid;
-  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
-  align-items: center;
-  gap: clamp(32px,5vw,76px);
-  padding: clamp(56px,8vw,115px) 0 clamp(52px,7vw,102px);
-}
-.jl-hero-copy .jl-small { margin-bottom: 20px; }
-.jl-hero-copy > p:not(.jl-small) { margin-top: 22px; font: 1.1rem/1.68 var(--jl-serif); max-width: 31ch; color: var(--jl-muted); }
-.jl-hero-copy .jl-actions { margin-top: 21px; }
-.jl-hero-art { position: relative; min-width: 0; }
-.jl-hero-cities {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  border-bottom: 1px solid var(--jl-line);
-  padding: 0 0 .6em;
-  margin-bottom: 10px;
-  color: var(--jl-wine);
-  font: italic clamp(1.1rem,2.6vw,1.7rem)/1.1 var(--jl-serif);
-}
-.jl-pocket {
-  position: absolute;
-  z-index: 1;
-  bottom: 54px;
-  left: clamp(2px,4vw,40px);
-  display: flex;
-  width: min(26%,160px);
-  pointer-events: none;
-}
-.jl-pocket .jl-envelope { width: 75%; transform: rotate(-11deg); }
-.jl-pocket .jl-envelope + .jl-envelope { margin-left: -58%; transform: translate(30%,18%) rotate(8deg); }
-
 .jl-map { min-width: 0; }
 .jl-map-paper {
   overflow: hidden;
@@ -310,10 +276,6 @@
   .jl-envelope-list .jl-envelope { max-width: 175px; }
 }
 @media (max-width: 760px) {
-  .jl-hero { grid-template-columns: 1fr; padding-block: 44px 37px; gap: 20px; }
-  .jl-hero-copy .jl-small { margin-bottom: 10px; }.jl-hero-copy > p:not(.jl-small) { margin-top: 14px; }
-  .jl-hero-copy .jl-actions { margin-top: 12px; }
-  .jl-hero-art { width: min(100%,640px); }
   .jl-overview-head { text-align: left; }
   .jl-overview-head .jl-dedication { margin-inline: 0; }
 }
@@ -321,8 +283,6 @@
   .jl-root { padding-inline: 17px; }
   .jl-pair { grid-template-columns: 1fr; }
   .jl-root .jl-title { font-size: clamp(2.85rem,12.6vw,4.15rem); }
-  .jl-hero-art .jl-map figcaption { padding-left: 0; }
-  .jl-pocket { width: min(33%,128px); bottom: 53px; }
   .jl-map-hand { font-size: 20px; }
   .jl-local-note { grid-template-columns: 1fr; gap: 4px; padding: 12px; }
   .jl-library-list button { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }

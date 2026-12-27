@@ -6,6 +6,7 @@ import { checkpointTimes, checkpointZone, formatJourneyTime, resolveJourneyPlan,
   type Journey, type JourneyPlace, type JourneyPlan } from '@/lib/journey-letters';
 import { localZone, resolveRelease, validZone, wallOptions, type Timing } from '@/lib/letter-time';
 import { JourneyMap } from './journey-map';
+import type {Destination} from './globe-illustrations';
 
 const reason = (error: unknown) => error instanceof Error ? error.message : 'This journey could not be saved.';
 type StopFields = { city: string; lat: string; lon: string; timing: Timing };
@@ -36,17 +37,19 @@ function TimingFields({ prefix, value, change }: {prefix: string; value: Timing;
   </div>;
 }
 
-function CityFields({ prefix, value, change }: {prefix:string; value:StopFields; change:(value:StopFields)=>void}) {
-  const selected = journeyCities.find(city=>city.name===value.city && String(city.lat)===value.lat && String(city.lon)===value.lon);
+function CityFields({ prefix, value, change, destination }: {prefix:string; value:StopFields; change:(value:StopFields)=>void;destination?:Destination|null}) {
+  const options=destination&&!journeyCities.some(city=>city.name===destination.name&&city.lat===destination.lat&&city.lon===destination.lon)
+    ? [{...destination,id:'globe'},...journeyCities] : journeyCities;
+  const selected = options.find(city=>city.name===value.city && String(city.lat)===value.lat && String(city.lon)===value.lon);
   return <fieldset className="jl-city-fields">
     <legend>{prefix}</legend>
     <label>{prefix} city<select aria-label={`${prefix} city`} value={selected?.id ?? ''} onChange={event=>{
-      const city = journeyCities.find(item=>String(item.id)===event.target.value);
+      const city = options.find(item=>String(item.id)===event.target.value);
       change(city ? {city:city.name,lat:String(city.lat),lon:String(city.lon),
         timing:{...value.timing,zone:city.zone,occurrence:'earlier'}} : {...value,city:'',lat:'',lon:''});
     }}>
       <option value="">Enter a city manually</option>
-      {journeyCities.map(city=><option key={city.id} value={city.id}>{city.name}</option>)}
+      {options.map(city=><option key={city.id} value={city.id}>{city.name}</option>)}
     </select></label>
     {!selected&&<><label>{prefix} city name<input required maxLength={90} value={value.city} onChange={e=>change({...value,city:e.target.value})}/></label>
       <details><summary>Map coordinates (optional)</summary>
@@ -68,13 +71,17 @@ export function RouteTimes({ plan }: {plan: JourneyPlan}) {
   </dl>;
 }
 
-export function JourneySetup({original,busy,cancel,save}:{
+export function JourneySetup({original,busy,cancel,save,destination}:{
+  destination?:Destination|null;
   original?:Journey;busy:boolean;cancel:()=>void;save:(plan:JourneyPlan)=>void;
 }) {
   const [name,setName]=useState(original?.name??'');
   const [dedication,setDedication]=useState(original?.dedication??'');
   const [from,setFrom]=useState(()=>startingStop(original?.from,original?.departure));
-  const [to,setTo]=useState(()=>startingStop(original?.to,original?.arrival));
+  const [to,setTo]=useState(()=>destination?{
+    city:destination.name, lat:String(destination.lat), lon:String(destination.lon),
+    timing:{...startingStop().timing,zone:destination.zone}
+  }:startingStop(original?.to,original?.arrival));
   const [review,setReview]=useState<JourneyPlan|null>(null);
   const [error,setError]=useState('');
   function submit(event:FormEvent) {
@@ -110,7 +117,7 @@ export function JourneySetup({original,busy,cancel,save}:{
           <label>Dedication (optional)<textarea rows={2} maxLength={500} value={dedication} onChange={e=>setDedication(e.target.value)} placeholder="Something to carry with you."/></label>
         </div>
         <div className="jl-pair"><CityFields prefix="Departure" value={from} change={setFrom}/>
-          <CityFields prefix="Arrival" value={to} change={setTo}/></div>
+          <CityFields prefix="Arrival" value={to} change={setTo} destination={destination}/></div>
         <button className="jl-primary dt-tactile-primary">Review journey</button>
       </form>
     </>}

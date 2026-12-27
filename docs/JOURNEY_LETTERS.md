@@ -2,11 +2,20 @@
 
 Open `/journey-letters` from the Letters page or the homepage creation menu. Enter two cities, their local departure and arrival times, and an optional dedication. Review the itinerary, then prepare six envelopes in the shared Letter Studio. The Opening view shows the sealed letters that are waiting, ready, or already opened.
 
+## Illustrated globe (22B)
+
+The library opens on a rotating globe. The Lahore–London flight and boats are illustrative. Choose a city with Find a place, then Send a letter to prefill the arrival city and zone in the existing six-letter flow. My journeys jumps to the library. There is no automatic dispatch from the globe.
+
+Drag horizontally on touch screens, scroll vertically to reach the library, or use the arrow keys on the focused globe. Plus and minus zoom between 1× and 3×, Home recenters the view, and the motion button controls the scene. Reduced motion starts paused. Rendering stops when hidden. The globe uses WebGL with a Canvas 2D fallback.
+
+- The surface is an original color treatment of [Natural Earth II, 1:50m, shaded relief and water](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/) (public domain). The map uses terrain colors, with illustrative trees and mountains anchored separately. It has no street-level or political boundary layer.
+- The on-demand local search index adapts [GeoNames cities15000](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The bundled snapshot contains 34,313 entries sorted by population. Each row stores name, country code, latitude, longitude and IANA zone. Country labels come from English Intl.DisplayNames. No search queries are sent to a third party.
+
 ## Scheduling and locations
 
 The default envelope times are one hour before departure, departure, 20%, 50%, and 85% of scheduled flight time, and arrival. The editor lets the author rename each checkpoint and set a custom local time. Edits to a flight move its default times and keep explicit custom instants. Opening times must stay in sequence. A daylight-saving gap fails validation, and a repeated hour lets the author pick its first or second occurrence.
 
-The map uses city coordinates and time zones from 24 GeoNames records. Coastlines come from public-domain Natural Earth land data. Both datasets are bundled with the application. For other cities, enter a name and time zone, plus coordinates if known. Journeys with missing or coincident coordinates use a labeled schematic. The airplane follows elapsed scheduled time along an illustrated curve, and the six map stamps represent the envelopes. [GeoNames city export and attribution terms](https://www.geonames.org/export/) · [Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)
+The itinerary form includes 24 quick picks and the arrival selected on the globe. Its route map uses public-domain Natural Earth land data. For other cities, enter a name and time zone, plus coordinates if known. Journeys with missing or coincident coordinates use a labeled schematic. The airplane follows elapsed scheduled time along an illustrated curve, and the six map stamps represent the envelopes. [GeoNames city export and attribution terms](https://www.geonames.org/export/) · [Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)
 
 ## Saving and recovery
 
