@@ -1,0 +1,312 @@
+/* Only the shell is paper. The transparent dialog lets the original piece
+   travel through the top layer from its measured position in the tray. */
+.dt-sheet.js-dialog {
+  --sheet-gap:clamp(12px,3vw,36px);
+  --sheet-width:34rem;
+  --pad:clamp(1.1rem,3vw,2.3rem);
+  --ink:#632739;
+  --paper:linear-gradient(120deg,#fff6e2ed,#ffe9c5de),url(/study/pulp.webp) center/215px;
+  --cover:#6f2631;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+  color:#432d20;
+  font:1rem/1.45 Georgia,serif;
+  animation:none;
+}
+.dt-sheet.js-dialog::backdrop {background:#0b2627ac;backdrop-filter:none;animation:none}
+.js-dialog .dt-sheet-shell {
+  position:relative;
+  isolation:isolate;
+  text-align:center;
+  background:var(--paper);
+  border-radius:5px;
+  box-shadow:inset 0 0 0 1px #fcecc5,0 1px 2px #371b0c,0 14px 30px -6px #24100168;
+}
+.js-dialog .dt-sheet-header {display:block;padding:var(--pad) 3.4rem 1rem}
+.js-dialog .dt-sheet-header h2 {
+  font:italic 500 clamp(2.1rem,5vw,3.4rem)/1.12 var(--jl-serif);
+  color:var(--ink);
+}
+.js-dialog .dt-sheet-header .js-imprint,.js-dialog .js-page-title {
+  font:600 .68rem/1.4 Georgia,serif;
+  text-transform:uppercase;letter-spacing:.2em;color:var(--ink);
+}
+.js-dialog .dt-sheet-close {
+  position:absolute;right:.6rem;top:.6rem;z-index:2;
+  color:var(--ink);background:transparent;box-shadow:none;border:0;
+}
+.js-dialog .dt-sheet-close:hover {background:#a0613b1a}
+.js-dialog .dt-sheet-scroll {padding:.55rem var(--pad) var(--pad);scrollbar-width:thin}
+.js-dialog .dt-sheet-scroll .jl-primary {border-radius:2rem;font:1rem/1.2 Georgia,serif; padding-inline:1.25rem}
+.js-entry::after {content:"↗" / "";font-family:Georgia,serif}
+.js-dialog :focus-visible {outline:3px solid var(--ink);outline-offset:3px}
+.js-blank {margin:0 auto 1.4rem;max-width:28ch;font-size:1.09rem;text-wrap:pretty}
+.js-dialog .js-blank p {font:inherit;color:inherit;margin:0}
+.js-blank-art {
+  display:block;width:100%;height:clamp(5rem,18vh,10rem);margin:0 auto 1rem;
+  background:center / contain no-repeat;filter:drop-shadow(0 4px 2px #46271238);
+}
+.js-entries {display:grid;gap:1rem;list-style:none;padding:.4rem;margin:0 0 1.25rem}
+.js-entries li {min-width:0}
+.js-entry {
+  position:relative;display:grid;align-content:center;gap:.3rem;
+  background:transparent;color:inherit;border:0;border-radius:2px;
+  text-align:left;font:inherit;width:100%;padding:1rem 1.85rem 1rem .6rem;
+}
+.js-entry::after {position:absolute;right:.4rem;top:50%;transform:translateY(-50%);color:var(--ink)}
+.js-entry strong {font:italic 1.35rem/1.16 Georgia,serif;color:var(--ink)}
+.js-entry small {color:#67452f;font: .8rem/1.45 system-ui,sans-serif}
+.js-entry:is(:focus-visible,:hover) strong {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+
+/* The bundle fans out into folded envelopes. */
+[data-taken=Letters] .dt-sheet-shell {
+  box-shadow:inset 0 0 1.2rem #b8752440,0 2px #b98f57,0 4px #f7e2b7,0 5px #a77f52,
+    0 8px #efd7a5,0 10px #ac8156,0 15px 24px #26190678;
+}
+[data-taken=Letters] .dt-sheet-header {
+  padding-bottom:clamp(1.5rem,4vw,2.2rem);
+  background:linear-gradient(to top right,transparent 49%,#b8885155 50%,#fffaeb88 51%) left/50.1% 100% no-repeat,
+    linear-gradient(to top left,transparent 49%,#b8885155 50%,#fffaeb88 51%) right/50.1% 100% no-repeat;
+}
+[data-taken=Letters] .js-blank-art {background-image:url(/study/stationery/letter.webp);transform:rotate(-6deg)}
+[data-taken=Letters] .js-entry {
+  padding:1rem 1.7rem 1rem clamp(4rem,9vw,5rem);
+  background:linear-gradient(145deg,#fffdf2a1,#e6bf8340),var(--paper);
+  border:1px solid #bf995e;box-shadow:0 2px #f8e9c4,0 3px #b1854f,0 4px 6px #52382130;
+}
+[data-taken=Letters] .js-entry::before {
+  content:"";position:absolute;inset:0 auto 0 .8rem;width:clamp(2.55rem,6vw,3.5rem);
+  background:url(/study/stationery/wax-seal.webp) center/contain no-repeat,
+    linear-gradient(to right,transparent 46%,#ae702d 47%,#f4dd8d 50%,#895821 53%,transparent 55%);
+}
+[data-taken=Letters] li:nth-child(even) .js-entry::before {filter:hue-rotate(120deg) saturate(.65)}
+
+/* Tear-off boarding passes with a perforated stub. */
+[data-taken=Tickets] .js-dialog {--sheet-width:40rem;--ink:#164f50}
+[data-taken=Tickets] .dt-sheet-shell {
+  border-top:8px solid #255f60;border-bottom:8px solid #255f60;border-radius:3px;
+  outline:2px solid #c69f5d;outline-offset:-6px;
+}
+[data-taken=Tickets] .dt-sheet-header {padding-bottom:.4rem}
+[data-taken=Tickets] .js-blank-art {
+  background:url(/journeys/plane.webp) 50% 40%/52% auto no-repeat,url(/journeys/alps.webp) center bottom/100% auto no-repeat;
+}
+[data-taken=Tickets] .js-entry {
+  padding:1.05rem 30% 1.05rem 1.4rem;min-height:8rem;
+  background:#fff7dd;border-block:2px solid var(--ink);color:#3d3525;
+  mask:radial-gradient(circle at left,#0000 5px,#000 5.7px) 0 0/100% 14px,
+    radial-gradient(circle at right,#0000 5px,#000 5.7px) 0 0/100% 14px;
+  mask-composite:intersect;
+}
+[data-taken=Tickets] .js-entry:focus-visible {outline-offset:-7px}
+[data-taken=Tickets] .js-entry::after {display:none}
+.js-stub {
+  position:absolute;inset:0 0 0 auto;width:28%;
+  display:flex;align-items:center;justify-content:center;padding:2.6rem .65rem 0;
+  text-transform:uppercase;letter-spacing:.08em;text-align:center;font-size:.71rem;font-weight:bold;
+  border-left:2px dashed #47766caa;color:var(--ink);
+  background:#d9e6d9 url(/journeys/plane.webp) center calc(50% - .8rem) / min(62%,4rem) auto no-repeat;
+}
+
+/* Two-page leather bindings collapse into a single page on a narrow screen. */
+[data-taken=Stamps] .js-dialog {--cover:#224437;--ink:#174d40;--sheet-width:59rem}
+[data-taken=Passport] .js-dialog {--sheet-width:53rem}
+:is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-shell {
+  border:solid var(--cover);border-width:9px 11px 12px;border-radius:16px;
+  outline:1px dashed #edc679aa;outline-offset:-5px;
+  box-shadow:0 2px 0 #26150f,0 7px 14px #2d1c1066,0 28px 45px -15px #1a1311ba,
+    inset 0 -2px #a7804e,inset 0 -4px #f4dbac,inset 0 -5px #aa7649,inset 0 0 1.2rem #91562966;
+}
+.js-dialog .js-page-title {padding:.45rem 0 .75rem;border-bottom:3px double #94643988;margin-bottom:1rem}
+[data-taken=Passport] .js-blank-art {background-image:url(/journeys/balloon.webp);transform:rotate(-6deg)}
+[data-taken=Passport] .js-entry {
+  padding-left:5.35rem;min-height:7rem;border-bottom:1px dotted #a97758;gap:.15em;
+}
+[data-taken=Passport] .js-entry time {font-size:.87rem;color:var(--ink);letter-spacing:.05em}
+.js-cancel {
+  position:absolute;top:50%;left:0;transform:translateY(-50%) rotate(-15deg);width:4.75rem;
+  border:3px double currentColor;border-radius:50%;aspect-ratio:1;
+  color:#863d32;display:grid;align-content:center;text-align:center;gap:.08rem;
+  font:bold .63rem/1.1 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;
+}
+.js-cancel::before {content:"✈︎";font-size:1.48rem}
+.js-cancel::after {content:"· ✦ ·";font-size:.8rem}
+.js-entries li:nth-child(even) .js-cancel {transform:translateY(-50%) rotate(9deg);color:#1e6557}
+.js-dialog .js-stamp-note {font:italic 1rem/1.35 Georgia,serif;margin:0 auto 1.3rem;color:var(--ink)}
+[data-taken=Stamps] .js-entries {grid-template-columns:repeat(auto-fit,minmax(min(137px,100%),1fr));gap:1.35rem .9rem}
+[data-taken=Stamps] li {display:flex;flex-direction:column;align-items:center}
+[data-taken=Stamps] .js-entry {padding:0 0 .3rem;text-align:center;justify-items:center;gap:.15em}
+[data-taken=Stamps] .js-entry::after {display:none}
+[data-taken=Stamps] .js-entry strong {font-size:1.18rem}
+[data-taken=Stamps] .js-entry time {font-size:.9rem}
+.js-pin {
+  min-height:44px;margin-top:auto;color:var(--ink);background:transparent;border:0;
+  font:italic 1rem/1.2 Georgia,serif;text-decoration:underline;text-underline-offset:.25em;
+}
+.js-pin[aria-pressed=true] {font-weight:bold}
+
+/* Miniature prints use the globe's existing painted scenery. */
+.js-postage {
+  position:relative;display:block;width:min(8rem,78%);aspect-ratio:5/6;margin:0 auto .9rem;
+  transform:rotate(-5deg);filter:drop-shadow(1px 4px 2px #3f24104d);
+}
+.js-postage::before {
+  content:"";position:absolute;inset:0;background:#fff9e8 url(/desk/grain.webp);
+  mask:radial-gradient(circle closest-side at center,#0000 45%,#000 52%) -5.555% -4.545% / 10% 8.333%;
+}
+.js-vignette {
+  position:absolute;inset:6%;overflow:hidden;border:1px solid #6e4c28;
+  background:radial-gradient(circle at 74% 25%,#fff3c0 0 9%,transparent 9.5%),
+    linear-gradient(var(--sky),var(--sunset) 72%,#bb793d);
+}
+.js-vignette::before,.js-vignette::after,.js-vignette i {content:"";position:absolute;inset:0}
+.js-vignette::before {background:var(--terrain) center bottom/auto 44% no-repeat}
+.js-vignette i {background:var(--subject) center 22%/auto 63% no-repeat}
+[data-subject=plane] .js-vignette i {background-size:82% auto;transform:rotate(-12deg)}
+[data-subject=sail] .js-vignette::before {background:linear-gradient(169deg,#9de1d7,#0b697c) center bottom/100% 32% no-repeat,var(--terrain) right 72%/auto 31% no-repeat}
+[data-subject=sail] .js-vignette i {background-position:50% 64%;background-size:auto 58%}
+.js-vignette::after {background:url(/desk/grain.webp) center/cover;mix-blend-mode:multiply;box-shadow:inset 0 0 10px #63351040}
+.js-entry .js-postage::after {
+  content:"";position:absolute;bottom:12%;right:-6%;width:38%;height:15%;
+  background:repeating-linear-gradient(0deg,#3e1b10ad 0 1px,transparent 1px 27%);
+  transform:rotate(-12deg);
+}
+.js-pin[aria-pressed=true]::before {content:"✓ "}
+@media(min-width:760px) and (min-height:521px){
+  .js-map:is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-shell {
+    flex-direction:row;min-height:min(27rem,75svh);
+    background:none;box-shadow:none;border:0;outline:none;
+  }
+  :is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-header {display:contents}
+  :is([data-taken=Stamps],[data-taken=Passport]) :is(.dt-sheet-header>div,.dt-sheet-scroll) {
+    width:50%;border:solid var(--cover);border-width:10px 12px 12px;
+    outline:1px dashed #edc679aa;outline-offset:-5px;
+    box-shadow:0 2px #26150f,0 18px 28px -12px #1a131198,inset 0 -2px #a7804e,inset 0 -4px #f4dbac,
+      inset 0 -5px #aa7649,inset 0 0 1.2rem #91562966;
+  }
+  .js-map:is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-header>div {
+    position:relative;display:flex;flex-direction:column;justify-content:center;padding:2.4rem 1.5rem;
+    transform-origin:right center;transform-style:preserve-3d;z-index:1;
+    border-right:0;border-radius:16px 3px 3px 16px;
+    background:linear-gradient(to left,#4f2303a8,#8248113d 3%,transparent 14%),var(--paper);
+  }
+  :is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-header>div::before {
+    content:"";position:absolute;inset:-10px 0 -12px -12px;visibility:hidden;
+    background:var(--cover) url(/desk/grain.webp);color:#fed898;font:italic 2rem Georgia,serif;
+    outline:2px double #f6cb8188;outline-offset:-10px;border-radius:2px 16px 16px 2px;
+    transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden;
+  }
+  :is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-header>div::after {
+    content:"";display:block;width:85%;aspect-ratio:2;margin:1.85rem auto 0;
+    background:url(/journey-land.svg) center/contain no-repeat;mix-blend-mode:multiply;
+  }
+  [data-taken=Stamps] .dt-sheet-header>div::after {
+    aspect-ratio:1.5;
+    background:url(/journeys/plane.webp) center 0/48% auto no-repeat,url(/journeys/terraces.webp) center bottom/92% auto no-repeat;
+  }
+  .js-map:is([data-taken=Stamps],[data-taken=Passport]) .dt-sheet-scroll {
+    padding-top:1.6rem;border-left:0;border-radius:3px 16px 16px 3px;
+    background:linear-gradient(to right,#51240373,#fff3d750 1.2%,#90542826 5%,transparent 17%),var(--paper);
+  }
+  .js-dialog .js-page-title {padding-inline:2rem}
+  .js-dialog .dt-sheet-shell {max-height:min(85svh,49rem)}
+}
+@media(max-width:450px){
+  .js-dialog.dt-sheet {--pad:.95rem}
+  .js-dialog .dt-sheet-header {padding-inline:2.9rem}
+  .js-dialog .dt-sheet-header h2 {font-size:1.9rem}
+  .js-dialog .dt-sheet-header .js-imprint {font-size:.59rem}
+  .js-dialog .dt-sheet-close {right:.15rem;top:.24rem}
+  .js-entry strong {font-size:1.14rem}
+  [data-taken=Tickets] .js-entry {padding-left:.75rem;padding-right:34%}
+  .js-stub {width:32%;letter-spacing:.02em}
+  [data-taken=Passport] .js-entry {padding-left:4.1rem;padding-right:1rem}
+  .js-cancel {width:3.75rem;font-size:.51rem}
+  [data-taken=Stamps] .js-entry .js-postage {width:min(6.1rem,86%)}
+  [data-taken=Stamps] .js-entry strong {font-size:1.06rem}
+}
+@media(max-height:520px){
+  .js-dialog .dt-sheet-header {padding-block:.5rem}
+  .js-dialog .dt-sheet-header .js-imprint {display:none}
+  .js-dialog .dt-sheet-header h2 {font-size:1.7rem}
+  .js-dialog .dt-sheet-close {top:.1rem}
+  .js-dialog .dt-sheet-scroll {padding-block:.45rem 1rem}
+  .js-blank-art,.js-blank .js-postage {height:4.2rem;width:auto;max-width:10rem}
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .jg[data-paused=false] + .js-map .js-dialog[open]::backdrop {animation:dt-sheet-shade-in .33s both}
+  .jg[data-paused=false] + .js-map .js-dialog[data-closing]::backdrop {animation:dt-sheet-shade-out .2s both}
+  .jg[data-paused=false] + .js-map .js-dialog[open]::before {
+    content:"";position:fixed;z-index:3;pointer-events:none;clip-path:var(--crop);
+    top:var(--take-y);left:var(--take-x);width:var(--take-w);height:var(--take-h);
+    --tx:calc(50vw - var(--take-x));--ty:calc(50dvh - var(--take-y));
+    animation:js-lift .59s cubic-bezier(.25,.65,.32,1) both;
+  }
+  [data-taken=Passport],[data-taken=Stamps] {--turn:rotateY(-100deg) translateX(-45%);--tilt:9deg}
+  [data-taken=Tickets] {--turn:translateX(-34%) rotate(-4deg);--tilt:6deg}
+  [data-taken=Letters] {--turn:translateY(-18%) rotateX(32deg);--tilt:-7deg}
+  @keyframes js-lift {
+    from {transform:translate(-50%,-50%)}
+    55% {transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) scale(var(--lift)) rotate(var(--tilt));opacity:1}
+    to {transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) scale(var(--lift)) perspective(850px) var(--turn);opacity:0}
+  }
+  .jg[data-paused=false] + .js-map .js-dialog[open] .dt-sheet-shell {
+    animation:js-reveal .36s .24s cubic-bezier(.17,.74,.22,1) both;
+  }
+  @keyframes js-reveal {
+    from {opacity:0;transform:translateY(6%) scale(.75) rotate(-3deg)}
+    to {opacity:1;transform:none}
+  }
+  .jg[data-paused=false] + .js-map:is([data-taken=Passport],[data-taken=Stamps]) .js-dialog[open] .dt-sheet-shell {
+    animation-name:js-unfold;
+  }
+  @keyframes js-unfold {
+    from {opacity:0;transform:perspective(1100px) rotateY(54deg) scale(.64)}
+    to {opacity:1;transform:none}
+  }
+  @media(min-width:760px) and (min-height:521px){
+    .jg[data-paused=false] + .js-map:is([data-taken=Passport],[data-taken=Stamps]) .js-dialog[open]:not([data-closing])::before {
+      animation-duration:.43s;
+    }
+    .jg[data-paused=false] + .js-map:is([data-taken=Passport],[data-taken=Stamps]) .js-dialog[open] .dt-sheet-shell {
+      animation:js-bind .43s .24s ease-out both;
+    }
+    .jg[data-paused=false] + .js-map:is([data-taken=Passport],[data-taken=Stamps]) .js-dialog[open] .dt-sheet-header>div {
+      animation:js-open-book .46s .26s cubic-bezier(.37,.05,.18,1) both;
+    }
+    .jg[data-paused=false] + .js-map:is([data-taken=Passport],[data-taken=Stamps]) .js-dialog[open] .dt-sheet-header>div::before {
+      animation:js-outside .41s step-end;
+    }
+    @keyframes js-outside {from {visibility:visible} to {visibility:hidden}}
+    @keyframes js-bind {
+      from {opacity:0;transform:translateX(-15%) scale(.65)}
+      45% {opacity:1}
+      to {opacity:1;transform:none}
+    }
+    @keyframes js-open-book {
+      from {transform:perspective(1600px) rotateY(179deg)}
+      to {transform:perspective(1600px) rotateY(0)}
+    }
+  }
+  .jg[data-paused=false] + .js-map[data-taken=Tickets] .js-dialog[open] .dt-sheet-shell {animation-name:js-slide}
+  @keyframes js-slide {
+    from {opacity:0;transform:translateX(24%) scale(.8) rotate(-6deg)}
+    to {opacity:1;transform:none}
+  }
+  .jg[data-paused=false] + .js-map[data-taken] .js-dialog[open][data-closing] .dt-sheet-shell {
+    animation:js-return-sheet .2s both;
+  }
+  @keyframes js-return-sheet {to {transform:scale(.74);opacity:0}}
+  .jg[data-paused=false] + .js-map .js-dialog[data-closing]::before {
+    animation:js-return .2s cubic-bezier(.3,0,.56,1) both;
+  }
+  @keyframes js-return {
+    from {transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) scale(var(--lift));opacity:0}
+    45% {opacity:1}
+    to {transform:translate(-50%,-50%)}
+  }
+}

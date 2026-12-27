@@ -145,9 +145,14 @@ async function run() {
     assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Letters');
     await page.keyboard.press('Enter');
     await page.getByRole('dialog').getByText(/first of six letters/).waitFor();
+    assert.equal(await suitcase.getAttribute('data-taken'),'Letters');
+    assert.equal(await suitcase.locator('.js-item[data-lifted=true]').count(),1);
+    await page.waitForFunction(()=>document.querySelector('.js-dialog .dt-sheet-shell')
+      .getAnimations().every(animation=>animation.playState==='finished'));
     await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({state:'hidden'});
     assert.equal(await suitcase.getAttribute('data-open'),'true');
+    assert.equal(await suitcase.getAttribute('data-taken'),null);
     assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Letters');
     await page.keyboard.press('Enter');
     await button(page,'Start a new journey').click();
@@ -322,6 +327,33 @@ async function run() {
       await button(mobile,'Open the suitcase').tap();
       const caseView=mobile.locator('#jg-suitcase');
       assert.equal(await caseView.locator('.js-panel').evaluate(e=>e.getAnimations().length),0);
+      if(width===390) {
+        // Move across the scheduled arrival while the stamp album stays open.
+        await mobile.clock.setFixedTime(new Date('2026-11-19T21:59:59Z'));
+        await caseView.getByRole('button',{name:'Stamps',exact:true}).tap();
+        await mobile.getByText(/A stamp appears here/).waitFor();
+        await mobile.clock.setFixedTime(new Date('2026-11-19T22:00:00Z'));
+        const pin=button(mobile,/Put on suitcase/);
+        await pin.waitFor();
+        await mobile.getByRole('dialog').getByText('19 Nov 2026',{exact:true}).waitFor();
+        await pin.tap();
+        assert.equal(await button(mobile,/Remove stamp/).getAttribute('aria-pressed'),'true');
+        await button(mobile,'Close dialog').tap();
+        await button(mobile,'Close suitcase').tap();
+        const sticker=caseView.locator('.js-cover .js-postage');
+        await sticker.waitFor();
+        const design=await sticker.getAttribute('style');
+        await mobile.reload();
+        await sticker.waitFor();
+        assert.equal(await sticker.getAttribute('style'),design);
+        await mobile.getByRole('link',{name:'My journeys',exact:true}).tap();
+        await button(mobile,'Open the suitcase').tap();
+        await caseView.getByRole('button',{name:'Stamps',exact:true}).tap();
+        await button(mobile,/Remove stamp/).tap();
+        await button(mobile,'Close dialog').tap();
+        assert.equal(await sticker.count(),0);
+        await mobile.clock.setFixedTime(beforeFlight);
+      }
       for(const section of ['Passport','Tickets','Letters','Stamps']){
         const part=caseView.getByRole('button',{name:section,exact:true});
         const bounds=await part.boundingBox();
@@ -329,6 +361,9 @@ async function run() {
         await part.tap();
         const dialog=mobile.getByRole('dialog');
         await dialog.getByText('Across the Pacific',{exact:true}).waitFor();
+        assert.equal(await caseView.getAttribute('data-taken'),section);
+        assert.equal(await dialog.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+        assert.ok(await dialog.locator('.dt-sheet-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
         if(width===390)await shot(mobile,'suitcase-'+section,'.js-dialog');
         if(section==='Stamps')await dialog.getByRole('button',{name:/Across the Pacific/}).tap();
         else await dialog.getByRole('button',{name:'Close dialog'}).tap();

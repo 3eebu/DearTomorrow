@@ -69,16 +69,18 @@ function LocalNote({cloud=false}:{cloud?:boolean}) {
   </aside>;
 }
 
-function JourneyLibrary({items,loading,busy,create,pick,importFile,cloud,returnSection}: {
-  items:JourneySummary[];loading:boolean;busy:boolean;importFile:()=>void;cloud:boolean;
+function JourneyLibrary({items,loading,busy,create,pick,importFile,scope,returnSection}: {
+  items:JourneySummary[];loading:boolean;busy:boolean;importFile:()=>void;scope?:CloudScope;
   returnSection?:SuitcaseSection;
   create:(city:Destination|null,section?:SuitcaseSection)=>void;
   pick:(id:string,section?:SuitcaseSection)=>void;
 }) {
   const now = useJourneyClock();
+  const cloud=!!scope;
   return <>
     <JourneyGlobe create={create} disabled={loading||busy}/>
     <JourneySuitcase items={items} now={now} busy={busy||loading} initialOpen={!!returnSection}
+      preferenceKey={'dt-journey-stamp:'+(scope?scope.kind+':'+scope.owner:'guest')}
       pick={pick} create={section=>create(null,section)}/>
     <section className="jl-library" aria-labelledby="jl-library-title">
       <p className="jl-small">{items.length?(cloud?'Saved in My Space':'Saved on this device'):'Journeys'}</p>
@@ -315,7 +317,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
       onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)importFile(file);}}/>
     {!confirm&&alert}
     {busy&&scope&&<p className="jl-small" role="status">Syncing journey…</p>}
-    {view.kind==='library'&&<JourneyLibrary items={items} loading={loading} busy={busy||loadError} cloud={!!scope}
+    {view.kind==='library'&&<JourneyLibrary items={items} loading={loading} busy={busy||loadError} scope={scope}
       returnSection={returnSection} pick={pickJourney}
       create={(destination,section)=>{setReturnSection(section);setRecipient(false);go({kind:'new',destination});}}
       importFile={()=>upload.current?.click()}/>}

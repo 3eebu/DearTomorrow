@@ -24,13 +24,17 @@ The browser loads one of 96 compressed files per search prefix and keeps up to f
 
 To refresh the index, extract cities500.txt and place admin1CodesASCII.txt alongside it. Run `node scripts/journey-places.cjs <directory>` using Node 22.18+ and run `node --test tests/journey-places.test.cjs` against the regenerated files.
 
-## My journeys suitcase (22E.1)
+## My journeys suitcase (22E.1–22E.2)
 
 Scroll down from the globe or choose **My journeys**. Open the suitcase on the illustrated paper map, or choose **View as list** for the original library and backup importer. The map is decorative. Place search and geographical selections stay on the globe.
 
 Letters shows progress across the six envelopes. Tickets lists saved itineraries by departure. Passport and Stamps use scheduled arrival times, with stamp dates shown in the destination time zone. These are views of the same saved journeys. Editing a schedule can change which entries appear. A stamp does not confirm physical travel or delivery.
 
 Use Tab to reach the objects and Enter or Space to open one. Escape dismisses the dialog, then Escape closes the suitcase. Returning from a journey opened through the suitcase restores focus to the same object. The globe's pause control and the device's reduced-motion preference disable the entry and lid animations.
+
+Each object lifts from its own position in the tray. The letters use a wax-sealed bundle, tickets slide out with a perforated stub, and Passport and Stamps open as two-page books where space permits. Compact screens show one page. Pausing motion or enabling reduced motion also skips these transitions.
+
+Each arrival earns an illustrated stamp. The designs combine existing globe illustrations and sky colours based on the destination name. They are decorative, and different destinations can share a design. **Put on suitcase** selects one stamp for the closed lid. **Remove stamp** clears it. The selection stores only a journey ID in local storage for the current guest or space on this browser. It is separate from synced journeys and backups. If that journey is missing or no longer due, the sticker stays hidden. If storage is blocked, the selection lasts only while the suitcase stays mounted.
 
 ## Scheduling and locations
 
