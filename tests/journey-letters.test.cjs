@@ -118,3 +118,36 @@ test('short and long routes follow a curved path, wrap the antimeridian, and hav
     assert.equal(route.geographic,!!a);
   }
 });
+
+test('boarding pass distance follows the shorter arc and omits unknown locations', () => {
+  const {journeyDistance} = load('./journey-route');
+  assert.equal(journeyDistance(from.point,to.point),6285);
+  assert.equal(journeyDistance(to.point,from.point),6285);
+  assert.equal(journeyDistance(null,to.point),null);
+  assert.equal(journeyDistance(from.point,from.point),0);
+  assert.equal(journeyDistance({lat:0,lon:179},{lat:0,lon:-179}),222);
+  assert.equal(journeyDistance({lat:0,lon:0},{lat:0,lon:180}),20015);
+});
+
+test('opening preview matches the saved schedule across the date line and keeps custom instants', () => {
+  const plan=journeys.resolveJourneyPlan({...input,
+    departure:timing('2027-04-10T20:00','Asia/Tokyo'),
+    arrival:timing('2027-04-10T14:00','America/Los_Angeles')});
+  const fresh=journeys.previewOpenings(plan);
+  const saved=journeys.createJourney(plan);
+  assert.deepEqual(fresh.map(m=>m.instant),journeys.checkpointTimes(saved));
+  assert.deepEqual(Array.from(fresh,m=>m.progress),[0,0,.2,.5,.85,1]);
+  assert.equal(fresh[3].zone,'America/Los_Angeles');
+  saved.checkpoints[2].label='Our song';
+  saved.checkpoints[2].custom=resolveRelease(timing('2027-04-10T14:00','UTC'));
+  const previous=JSON.stringify(saved);
+  const revised={...plan,arrival:resolveRelease(timing('2027-04-10T16:00','America/Los_Angeles'))};
+  const edited=journeys.previewOpenings(revised,saved);
+  assert.equal(edited[2].zone,'UTC');
+  assert.equal(edited[2].label,'Our song');
+  assert.equal(edited[2].custom,true);
+  assert.equal(edited[2].progress,.25);
+  assert.equal(edited[2].instant,saved.checkpoints[2].custom.instant);
+  assert.deepEqual(edited.map(m=>m.instant),journeys.checkpointTimes({...saved,...revised}));
+  assert.equal(JSON.stringify(saved),previous);
+});

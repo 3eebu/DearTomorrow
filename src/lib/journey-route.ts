@@ -40,3 +40,12 @@ export function journeyRoute(from: JourneyPoint | null, to: JourneyPoint | null)
   }
   return { width,height, path, at, a,b, geographic, mapX,mapY,scale:zoom/2, span:distances[segments] };
 }
+
+// Shortest surface distance on a sphere, independent of the illustrated curve.
+export function journeyDistance(from: JourneyPoint | null, to: JourneyPoint | null) {
+  if (!from || !to) return null;
+  const rad = Math.PI / 180;
+  const a = Math.sin((to.lat - from.lat) * rad / 2) ** 2 +
+    Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.sin((to.lon - from.lon) * rad / 2) ** 2;
+  return Math.round(12742 * Math.asin(Math.sqrt(Math.min(1, a))));
+}

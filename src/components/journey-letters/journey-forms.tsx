@@ -2,11 +2,12 @@
 
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { journeyCities } from '@/lib/journey-cities';
-import { checkpointTimes, checkpointZone, formatJourneyTime, resolveJourneyPlan, validateJourney,
+import { checkpointTimes, checkpointZone, formatJourneyTime, resolveFlight, resolveJourneyPlan, validateJourney,
   type Journey, type JourneyPlace, type JourneyPlan } from '@/lib/journey-letters';
 import { localZone, resolveRelease, validZone, wallOptions, type Timing } from '@/lib/letter-time';
 import { PlaceSearch } from './place-search';
-import { JourneyMap } from './journey-map';
+import { journeyDistance } from '@/lib/journey-route';
+import { AirmailHeading, BoardingReview, Postcard } from './journey-ticket';
 import type {Destination} from './globe-illustrations';
 
 const reason = (error: unknown) => error instanceof Error ? error.message : 'This journey could not be saved.';
@@ -48,6 +49,7 @@ function CityFields({ prefix, value, change }: {prefix:string; value:StopFields;
         ...value.timing,zone:value.lat||value.lon?localZone():value.timing.zone,occurrence:'earlier'
       }})}/>
     {value.city.trim()&&!value.lat&&!value.lon&&<small>Using a custom place. Check its time zone below.</small>}
+    <TimingFields prefix={prefix} value={value.timing} change={timing=>change({...value,timing})}/>
     <details>
       <summary>{value.lat&&value.lon?'Map coordinates':'Map coordinates (optional)'}</summary>
       <p>Choose a suggestion to fill these in, or enter a place by hand and check its time zone.</p>
@@ -56,18 +58,16 @@ function CityFields({ prefix, value, change }: {prefix:string; value:StopFields;
         <label>Longitude<input type="number" min="-180" max="180" step="any" value={value.lon} onChange={e=>change({...value,lon:e.target.value})}/></label>
       </div>
     </details>
-    <TimingFields prefix={prefix} value={value.timing} change={timing=>change({...value,timing})}/>
   </fieldset>;
 }
 
-export function RouteTimes({ plan }: {plan: JourneyPlan}) {
-  return <dl className="jl-endpoints">
-    <div><dt>Departure</dt><dd><strong>{plan.from.name}</strong><span>{formatJourneyTime(plan.departure.instant,plan.departure.zone)}</span></dd></div>
-    <div><dt>Arrival</dt><dd><strong>{plan.to.name}</strong><span>{formatJourneyTime(plan.arrival.instant,plan.arrival.zone)}</span></dd></div>
-  </dl>;
+function pointForPreview(stop:StopFields) {
+  if (!stop.lat || !stop.lon || Math.abs(Number(stop.lat))>90 || Math.abs(Number(stop.lon))>180) return null;
+  return {lat:Number(stop.lat),lon:Number(stop.lon)};
 }
 
-export function JourneySetup({original,busy,cancel,save,destination}:{
+export function JourneySetup({original,busy,cancel,save,destination,paused}:{
+  paused:boolean;
   destination?:Destination|null;
   original?:Journey;busy:boolean;cancel:()=>void;save:(plan:JourneyPlan)=>void;
 }) {
@@ -80,43 +80,73 @@ export function JourneySetup({original,busy,cancel,save,destination}:{
   }:startingStop(original?.to,original?.arrival));
   const [review,setReview]=useState<JourneyPlan|null>(null);
   const [error,setError]=useState('');
+  const flight = useMemo(()=>{
+    if (!from.timing.wall || !to.timing.wall) return;
+    try { return resolveFlight({departure:from.timing,arrival:to.timing},original); }
+    catch { return; } // Report invalid or incomplete dates on submit.
+  },[from.timing,to.timing,original]);
+  const distance = journeyDistance(pointForPreview(from),pointForPreview(to));
+  function swapCities() {
+    // Local departure and arrival slots stay in order. Zones travel with the places.
+    setFrom({...to,timing:{...from.timing,zone:to.timing.zone,occurrence:'earlier'}});
+    setTo({...from,timing:{...to.timing,zone:from.timing.zone,occurrence:'earlier'}});
+    setError('');
+  }
+  function show(next:JourneyPlan|null) {
+    setReview(next);
+    requestAnimationFrame(()=>{
+      const heading=document.getElementById(next?'jl-review':'jp-setup');
+      heading?.focus({preventScroll:true});
+      heading?.closest('.jp-stage')?.scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
   function submit(event:FormEvent) {
     event.preventDefault();
     try {
       setError('');
       const plan = resolveJourneyPlan({ name,dedication,from:place(from),to:place(to),departure:from.timing,arrival:to.timing },original);
       if (original) validateJourney({...original,...plan});
-      setReview(plan);
-      requestAnimationFrame(()=>document.getElementById('jl-review')?.focus());
-    } catch (error) {setError(reason(error));}
+      show(plan);
+    } catch (error) {
+      setError(reason(error));
+      requestAnimationFrame(()=>document.getElementById('jp-error')?.focus());
+    }
   }
-  return <section className="jl-inset">
-    <button className="jl-link" onClick={cancel} disabled={busy}>← {original?'Back to journey':'Back to journeys'}</button>
-    {review?<div className="jl-setup-review dt-stationery dt-stationery-card">
-      <header className="jl-heading">
-        <p className="jl-small">Six letters · One journey</p>
-        <h1 id="jl-review" tabIndex={-1}>{review.name}</h1>
-        {review.dedication&&<p className="jl-dedication">{review.dedication}</p>}
-      </header>
-      <JourneyMap from={review.from} to={review.to} progress={0}/>
-      <RouteTimes plan={review}/>
-      <div className="jl-actions"><button className="jl-secondary dt-tactile-secondary" onClick={()=>setReview(null)} disabled={busy}>Edit details</button>
-        <button className="jl-primary dt-tactile-primary" onClick={()=>save(review)} disabled={busy}>{original?'Save journey details':'Save journey'}</button></div>
-    </div>:<>
-      <header className="jl-heading"><p className="jl-small">Journeys</p>
-        <h1 data-jl-focus tabIndex={-1}>{original?'Edit your journey.':'Where are they headed?'}</h1>
-        <p>Use each city’s local date and time.</p></header>
-      <form className="jl-setup-form dt-stationery dt-stationery-card" onSubmit={submit}>
-        {error&&<p className="jl-notice" role="alert">{error}</p>}
-        <div className="jl-fields">
-          <label>Journey name<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="The long way back"/></label>
-          <label>Dedication (optional)<textarea rows={2} maxLength={500} value={dedication} onChange={e=>setDedication(e.target.value)} placeholder="Something to carry with you."/></label>
+  return <section className="jp-stage" data-paused={paused}>
+    <div className="jp-desk">
+      <button className="jl-link jp-back" onClick={cancel} disabled={busy}>← {original?'Back to journey':'Back to journeys'}</button>
+      {review?<BoardingReview plan={review} original={original} paused={paused}>
+          <div className="jl-actions">
+            <button type="button" className="jl-link" onClick={()=>show(null)} disabled={busy}>Edit details</button>
+            <button type="button" className="jl-primary" onClick={()=>save(review)} disabled={busy}>{original?'Save journey details':'Save journey'}</button>
+          </div>
+      </BoardingReview>:
+      <form className="jp-pass jp-setup" onSubmit={submit} onInput={()=>{if(error)setError('');}}>
+        <div className="jp-main">
+          <AirmailHeading/>
+          <h1 id="jp-setup" data-jl-focus tabIndex={-1}>{original?'Edit your journey.':<>Where are they <em>headed?</em></>}</h1>
+          <p className="jp-guide">Use each city’s local date and time.</p>
+          <div className="jp-stops">
+            <CityFields prefix="Departure" value={from} change={setFrom}/>
+            <button type="button" className="jp-swap" aria-label="Swap cities" title="Swap cities and their time zones" onClick={swapCities}>
+              <svg viewBox="0 0 24 24" width="21" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 7h17l-4-4M21 17H4l4 4"/>
+              </svg>
+            </button>
+            <CityFields prefix="Arrival" value={to} change={setTo}/>
+          </div>
+          <div className="jl-fields jp-writing">
+            <label>Journey name<input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} placeholder="The long way home"/></label>
+            <label>Dedication (optional)<textarea rows={1} maxLength={500} value={dedication} onChange={e=>setDedication(e.target.value)} placeholder="Something to carry with you."/></label>
+          </div>
+          {error&&<p className="jl-notice" id="jp-error" tabIndex={-1} role="alert">{error}</p>}
+          <div className="jl-actions">
+            <button className="jl-primary">Review journey <span aria-hidden="true">→</span></button>
+          </div>
         </div>
-        <div className="jl-pair"><CityFields prefix="Departure" value={from} change={setFrom}/>
-          <CityFields prefix="Arrival" value={to} change={setTo}/></div>
-        <button className="jl-primary dt-tactile-primary">Review journey</button>
-      </form>
-    </>}
+        <Postcard from={from.city} to={to.city} flight={flight} distance={distance}/>
+      </form>}
+    </div>
   </section>;
 }
 

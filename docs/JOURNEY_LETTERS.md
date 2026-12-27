@@ -36,22 +36,44 @@ Each object lifts from its own position in the tray. The letters use a wax-seale
 
 Each arrival earns an illustrated stamp. The designs combine existing globe illustrations and sky colours based on the destination name. They are decorative, and different destinations can share a design. **Put on suitcase** selects one stamp for the closed lid. **Remove stamp** clears it. The selection stores only a journey ID in local storage for the current guest or space on this browser. It is separate from synced journeys and backups. If that journey is missing or no longer due, the sticker stays hidden. If storage is blocked, the selection lasts only while the suitcase stays mounted.
 
+## Boarding pass and opening preview (22F)
+
+[Desktop pass](review/22f-pass-desktop.webp) · [Desktop review](review/22f-review-desktop.webp) · [Phone pass](review/22f-pass-phone.webp) · [Phone review](review/22f-review-phone.webp)
+
+Choose **Send a letter** on the globe or start a journey from the suitcase or list. The boarding pass also opens when you edit a saved itinerary. Enter the departure and arrival in each city’s local time. **Swap cities** exchanges the cities, coordinates and time zones while keeping the departure and arrival fields’ dates and times in place. Check the selected hour again if a clock repeats.
+
+The postcard shows elapsed time once the two times form a valid flight. The distance is the approximate shortest distance across the globe between known points, rounded to kilometres. The painted landscape is illustrative. A route without coordinates can still be reviewed and saved.
+
+Choose **Review journey** to see each opening. Select any row with a tap, click, Enter or Space to compare the same instant in the two cities. The red plane follows the elapsed portion of the flight. Times outside the flight clamp to its endpoints on the map, so Before You Leave and Takeoff usually share the departure marker. All six entries stay available in the list. The globe’s pause setting and reduced motion skip the flight animation.
+
+**Edit details** takes you back with your entries intact. **Save journey** creates the journey. When editing, the preview includes any custom labels and times already saved in the opening schedule. Previewing an opening never unseals a letter or saves a change.
+
 ## Scheduling and locations
 
 The default envelope times are one hour before departure, departure, 20%, 50%, and 85% of scheduled flight time, and arrival. The editor lets the author rename each checkpoint and set a custom local time. Edits to a flight move its default times and keep explicit custom instants. Opening times must stay in sequence. A daylight-saving gap fails validation, and a repeated hour lets the author pick its first or second occurrence.
 
-The itinerary form includes 24 quick picks and the arrival selected on the globe. Its route map uses public-domain Natural Earth land data. For other cities, enter a name and time zone, plus coordinates if known. Journeys with missing or coincident coordinates use a labeled schematic. The airplane follows elapsed scheduled time along an illustrated curve, and the six map stamps represent the envelopes. [GeoNames city export and attribution terms](https://www.geonames.org/export/) · [Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)
+The itinerary form uses the same worldwide search and quick picks as the globe. Its route map uses public-domain Natural Earth land data. For other cities, enter a name and time zone, plus coordinates if known. Journeys with missing or coincident coordinates use a labeled schematic. The airplane follows elapsed scheduled time along an illustrated curve, and the six map stamps represent the envelopes. [GeoNames city export and attribution terms](https://www.geonames.org/export/) · [Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/)
 
 ## Saving and recovery
 
 - Journey Letters has a dedicated IndexedDB database with a lightweight itinerary catalog and one document per journey. A document contains the stable IDs and data for all six checkpoints. Each write updates the catalog and document in the same transaction, with a per-journey revision check for stale tabs. A failed save keeps the saved version and lets the author retry or export an unsaved letter from Studio.
 - Export packages the six checkpoints, writing, stationery, and any supported attachments as a version 1 Journey Letters JSON backup. Import validates the entire journey and creates independently keyed records. Duplication copies the itinerary and writing into fresh drafts. Deletion requires confirmation and removes only the selected journey and its enclosed letters.
-- The library holds 30 journeys per browser profile, with a 48 MB limit per journey. Each letter follows the shared Letter Studio limits. Personal data stays in the current browser. A backup contains readable private data, and opening times follow the device clock. Automatic delivery and secure time locks are unavailable. An already-loaded page can work offline, with its map and fonts subject to the browser cache.
+- The guest library holds 30 journeys per browser profile, with a 48 MB limit per journey. Each letter follows the shared Letter Studio limits. Guest journeys stay in the current browser. See [Accounts](ACCOUNTS.md) for My Space and shared journeys. A backup contains readable private data, and opening times follow the device clock. Automatic delivery and secure time locks are unavailable. An already-loaded page can work offline, with its map and fonts subject to the browser cache.
 
 ## Verification
 
 Run `node --test tests/*.test.cjs` for model coverage, including date boundaries, daylight-saving transitions, invalid inputs, schedules, routes, letter states, and backups.
 
-Run `node tests/journey-letters.browser.cjs` against the local preview. Optional variables are `JOURNEY_URL`, `JOURNEY_PLAYWRIGHT`, `JOURNEY_CHROMIUM`, and `JOURNEY_SHOTS`. The script uses fictional data and isolated browser profiles.
+Run both browser checks with Playwright and Chromium against a local build. Set `JOURNEY_URL` to your loopback origin. Optional variables are `JOURNEY_PLAYWRIGHT`, `JOURNEY_CHROMIUM` and `JOURNEY_SHOTS`. Both scripts use fictional data and isolated profiles.
 
-The production checks passed in Edge at 1440, 820, 390, and 320 pixels. They covered keyboard and touch opening, reduced motion, route replay, drafts after refresh, opened letters restored from backups, multiple journeys, a simulated quota error, stale tabs, and Letter Box isolation. A manually entered journey saved with the network disabled after the page loaded. Review captures cover Lahore–London, London–Paris, and a Tokyo–San Francisco crossing. All seven site routes responded, the existing Letters and Memory Tree browser suites passed, and lint, type checking, the build, and all 72 model and regression tests passed.
+```sh
+export JOURNEY_URL=http://127.0.0.1:3000
+node tests/journey-letters.browser.cjs
+node tests/journey-ticket.browser.cjs
+```
+
+The itinerary suite checks the globe handoff, swapping cities, elapsed times, the six openings, clock comparisons, editing, validation, repeated hours, keyboard navigation, long names and the schematic map at 1440, 820, 390 and 320 pixels. The model tests also compare the preview with the saved schedule across the international date line and after an edit to a custom schedule.
+
+### Earlier verification
+
+An earlier optimized build passed checks in Edge at 1440, 820, 390, and 320 pixels. They covered keyboard and touch opening, reduced motion, route replay, drafts after refresh, opened letters restored from backups, multiple journeys, a simulated quota error, stale tabs, and Letter Box isolation. A manually entered journey saved with the network disabled after the page loaded. Review captures cover Lahore–London, London–Paris, and a Tokyo–San Francisco crossing. All seven site routes responded, the existing Letters and Memory Tree browser suites passed, and lint, type checking, the build, and all 72 model and regression tests passed.

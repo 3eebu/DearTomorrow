@@ -27,7 +27,7 @@ const scenes = [
 
 // Illustrative postal designs. The destination selects the picture even
 // after reordering, exporting or importing a journey with a different ID.
-export function StampArt({item}:{item?:JourneySummary}){
+export function StampArt({item}:{item?:Pick<JourneySummary,'to'>}){
   let variant=0;
   for(const char of item?.to.name??'')variant=(variant*31+char.charCodeAt(0))>>>0;
   const [subject,ground]=scenes[(variant>>>10)%scenes.length];

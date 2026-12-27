@@ -6,17 +6,35 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 
 | | Handoff |
 | --- | --- |
-| Active work | **Adventure Book** at `/memory-books` on [`3eebu/DearTomorrow` · `staging`](https://github.com/3eebu/DearTomorrow/tree/staging) |
-| Approved on staging | **21K.1C.1** · [Vinyl and folded voice letter](https://github.com/3eebu/DearTomorrow/commit/f066a0224ade014dddc3bf9f1025af7c8f66d8c5). Creative Direction approved the visuals. GitHub staging advanced from 21K.1B at `1e174bd` to `f066a02` by fast-forward. |
-| Latest implementation | **21K.1C.3** · [Music box and gramophone](https://github.com/3eebu/DearTomorrow/compare/codex/21k1c2-cassette-radio...codex/21k1c3-music-box-gramophone) on `codex/21k1c3-music-box-gramophone`. Includes the cassette and radio from `4c36f3d`. |
-| Next proposed task | **Creative review** of all five music players and the phone Sound drawer together. The modern music card and minimal waveform remain concepts. |
+| Active work | **Journey Letters** at `/journey-letters` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
+| Previous milestone | [22E.2 · Interactive suitcase](https://github.com/3eebu/DearTomorrow/commit/22e60bebeb51e4b272a178ae5ca2ed24077c242e) with lifted keepsakes and illustrated stamps |
+| Latest implementation | **22F · Boarding pass and six-letter review** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md) |
+| Next proposed task | **22G · Saved journey overview.** Connect the route to the six envelopes, keeping the existing opening rules and keyboard access. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Fetch the latest staging and codex/21k1c3-music-box-gramophone and check their history before editing. This branch already includes 21K.1C.2 at 4c36f3d. Check for later changes from the other laptop. Preserve existing audio, personalisation, older books and page proportions. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since 22F. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Confirm the latest direction before starting the proposed 22G overview. Leave main and production untouched.
+
+## 22F · Boarding pass and six-letter review
+
+[Desktop pass](docs/review/22f-pass-desktop.webp) · [Desktop review](docs/review/22f-review-desktop.webp) · [Phone pass](docs/review/22f-pass-phone.webp) · [Phone review](docs/review/22f-review-phone.webp)
+
+The previous Journey Letters handoff ended at 22E.2. The 22F name follows the next step in the working flow, from **Send a letter** to a saved itinerary. The artwork and numbering await creative review.
+
+- Start on the globe, choose London and select **Send a letter**. The illustrated boarding pass keeps the chosen arrival and time zone. Both city names, elapsed time and approximate direct distance update on the stub.
+- The new [alpine postcard](public/journeys/airmail.webp) is separate from the existing painted plane. Keep its path and the six opening controls usable with motion paused. The stamp on the review uses the suitcase’s destination design.
+- **Review journey** shows the actual six scheduled instants before saving. Select a letter to compare the two local clocks. The first two normally share a map position. Editing a journey preserves named and custom openings. The saved journey, sharing and backup formats are unchanged.
+
+### Adventure Book handoff
+
+| | Previous work |
+| --- | --- |
+| Approved on staging | **21K.1C.1** · [Vinyl and folded voice letter](https://github.com/3eebu/DearTomorrow/commit/f066a0224ade014dddc3bf9f1025af7c8f66d8c5). Creative Direction approved the visuals. GitHub staging advanced from 21K.1B at `1e174bd` to `f066a02` by fast-forward. |
+| Adventure Book branch | **21K.1C.3** · [Music box and gramophone](https://github.com/3eebu/DearTomorrow/compare/codex/21k1c2-cassette-radio...codex/21k1c3-music-box-gramophone) on `codex/21k1c3-music-box-gramophone`. Includes the cassette and radio from `4c36f3d`. |
+| Pending review | **Creative review** of all five music players and the phone Sound drawer together. The modern music card and minimal waveform remain concepts. |
 
 ## 21K.1C.3 · Music box and gramophone for review
 
@@ -118,6 +136,7 @@ Guest data lives in browser IndexedDB for that origin. A different laptop, brows
 
 | Stage | Intended work |
 | --- | --- |
+| 22G · proposed | Let a reader select a route marker and reach its corresponding envelope, including waiting and opened states. Keep the six-item list available and respect server and guest opening checks. |
 | 21K.1C–D | Review cassette and radio before choosing further players. Future possibilities include a page or book soundtrack, trim, saved volume, loops and fades. |
 | 21K.2A–C | Cinematic video concepts, then thumbnails, captions, trim and expansion back into the same page. Coordinate playback so music softens during voice or film. Check mobile battery use. |
 | 21L–O | Refine layouts and templates, paper physics, gift wrapping and the recipient experience, then mobile performance and polish. Several of these systems already have working foundations. |
@@ -126,8 +145,8 @@ These are plans. Release readiness also depends on the [open verification list](
 
 ## Working across devices
 
-1. Open the existing repository from the latest `staging` base. Check the branch, remote, status and recent commits per [AGENTS.md](AGENTS.md). Coordinate one owner per area when sessions overlap. Use separate task branches for parallel edits and review against `staging`. A task branch becomes available on `staging` only after integration.
-2. Use Node 22 and `npm ci` in a fresh checkout. For a local guest session run `npm run dev -- --hostname 127.0.0.1 --port 3172` and visit `/memory-books` on that server. A loopback address belongs to the machine running it.
+1. Continue on the branch named for the task. Use the latest `staging` base for new work unless directed otherwise. Check the branch, remote, status and recent commits per [AGENTS.md](AGENTS.md). Coordinate one owner per area when sessions overlap. Use separate task branches for parallel edits and review against `staging`. A task branch becomes available on `staging` only after integration.
+2. Use Node 22 and `npm ci` in a fresh checkout. For a local guest session run `npm run dev -- --hostname 127.0.0.1 --port 3172` and visit `/journey-letters` or `/memory-books` on that server. A loopback address belongs to the machine running it.
 3. After edits, run `npm run typecheck`, `npm run lint` and `npm run build`. For Adventure Book changes run `node --test tests/studio.test.cjs tests/memory-books.test.cjs tests/book-physics.test.cjs tests/accounts-media.test.cjs`.
-4. For browser checks, set `STUDY_URL` to the local origin. Run [cassette and radio](tests/portable-players.browser.cjs), [illustrated sound](tests/illustrated-sound.browser.cjs), [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
+4. For Journeys, set `JOURNEY_URL` to the local origin and run both [browser checks](docs/JOURNEY_LETTERS.md#verification). For Adventure Book, set `STUDY_URL` to the local origin. Run [cassette and radio](tests/portable-players.browser.cjs), [illustrated sound](tests/illustrated-sound.browser.cjs), [sound](tests/study-sound.browser.cjs), [media](tests/study-media.browser.cjs), [workbench](tests/study-workbench.browser.cjs), [stationery](tests/stationery-motion.browser.cjs) and [binding](tests/binding.browser.cjs) scripts with Node as relevant. They use Playwright and Chromium. The sound and media fixtures use FFmpeg and FFprobe. Use `STUDY_PLAYWRIGHT` and `STUDY_CHROME` for non-default tool locations.
 5. At a milestone, refresh **Pick up here** and the starter prompt with the last completed work, any unresolved issues and the next agreed step. Record implementation evidence in [progress](docs/PROGRESS.md). Share the branch, commit or review link, checks and any verified preview. Distinguish a GitHub push from a tested deployment.

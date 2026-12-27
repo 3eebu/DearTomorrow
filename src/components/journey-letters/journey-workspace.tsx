@@ -17,7 +17,8 @@ import { JourneyMap } from './journey-map';
 import { JourneyGlobe } from './journey-globe';
 import { JourneySuitcase, type SuitcaseSection } from './journey-suitcase';
 import type {Destination} from './globe-illustrations';
-import { JourneySchedule, JourneySetup, RouteTimes } from './journey-forms';
+import { JourneySchedule, JourneySetup } from './journey-forms';
+import { RouteTimes } from './journey-ticket';
 import '../letters/letters.css';
 import './journey.css';
 
@@ -69,7 +70,8 @@ function LocalNote({cloud=false}:{cloud?:boolean}) {
   </aside>;
 }
 
-function JourneyLibrary({items,loading,busy,create,pick,importFile,scope,returnSection}: {
+function JourneyLibrary({items,loading,busy,create,pick,importFile,scope,returnSection,paused,setPaused}: {
+  paused:boolean;setPaused:(value:boolean)=>void;
   items:JourneySummary[];loading:boolean;busy:boolean;importFile:()=>void;scope?:CloudScope;
   returnSection?:SuitcaseSection;
   create:(city:Destination|null,section?:SuitcaseSection)=>void;
@@ -78,7 +80,7 @@ function JourneyLibrary({items,loading,busy,create,pick,importFile,scope,returnS
   const now = useJourneyClock();
   const cloud=!!scope;
   return <>
-    <JourneyGlobe create={create} disabled={loading||busy}/>
+    <JourneyGlobe paused={paused} setPaused={setPaused} create={create} disabled={loading||busy}/>
     <JourneySuitcase items={items} now={now} busy={busy||loading} initialOpen={!!returnSection}
       preferenceKey={'dt-journey-stamp:'+(scope?scope.kind+':'+scope.owner:'guest')}
       pick={pick} create={section=>create(null,section)}/>
@@ -180,6 +182,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   const [entry,setEntry] = useState<SavedJourney|null>(null);
   const [view,setView] = useState<View>({kind:'library'});
   const [returnSection,setReturnSection] = useState<SuitcaseSection>();
+  const [paused,setPaused] = useState(false);
   const [recipient,setRecipient] = useState(false);
   const [preferences,setPreferences] = useState(defaultPreferences);
   const [confirm,setConfirm] = useState<Confirm|null>(null);
@@ -317,11 +320,11 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
       onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)importFile(file);}}/>
     {!confirm&&alert}
     {busy&&scope&&<p className="jl-small" role="status">Syncing journey…</p>}
-    {view.kind==='library'&&<JourneyLibrary items={items} loading={loading} busy={busy||loadError} scope={scope}
+    {view.kind==='library'&&<JourneyLibrary paused={paused} setPaused={setPaused} items={items} loading={loading} busy={busy||loadError} scope={scope}
       returnSection={returnSection} pick={pickJourney}
       create={(destination,section)=>{setReturnSection(section);setRecipient(false);go({kind:'new',destination});}}
       importFile={()=>upload.current?.click()}/>}
-    {(view.kind==='new'||view.kind==='edit')&&<JourneySetup key={view.kind} original={view.kind==='edit'?journey:undefined}
+    {(view.kind==='new'||view.kind==='edit')&&<JourneySetup paused={paused} key={view.kind} original={view.kind==='edit'?journey:undefined}
       destination={view.kind==='new'?view.destination:null}
       busy={busy} cancel={()=>go({kind:view.kind==='edit'?'journey':'library'})} save={savePlan}/>}
     {view.kind==='journey'&&journey&&<JourneyOverview journey={journey} intro={!!view.intro} recipient={recipient} busy={busy} cloud={!!scope}

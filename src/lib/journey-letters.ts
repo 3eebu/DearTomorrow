@@ -36,13 +36,20 @@ export function resolveJourneyPlan(input: JourneyInput, original?: Journey): Jou
   if (!name || name.length > 100 || !placeValid(from) || !placeValid(to) || input.dedication.length > 500) {
     throw new Error('Enter a journey name and both cities. Use valid latitude and longitude or leave both coordinates blank.');
   }
+  const { departure, arrival } = resolveFlight(input, original);
+  return { name, from, to, departure, arrival, dedication: input.dedication.trim() };
+}
+
+// The live boarding pass and the saved plan must agree across calendar days,
+// repeated hours and changes to the browser's time-zone data.
+export function resolveFlight(input: Pick<JourneyInput,'departure'|'arrival'>, original?: JourneyPlan) {
   let departure: Release, arrival: Release;
   try { departure = plannedRelease(input.departure, original?.departure); }
   catch { throw new Error('Choose a valid departure time in the departure city’s time zone. A daylight-saving change can skip an hour.'); }
   try { arrival = plannedRelease(input.arrival, original?.arrival); }
   catch { throw new Error('Choose a valid arrival time in the arrival city’s time zone. A daylight-saving change can skip an hour.'); }
   if (arrival.instant <= departure.instant) throw new Error('Arrival must occur after departure. Check the dates and each city’s time zone.');
-  return { name, from, to, departure, arrival, dedication: input.dedication.trim() };
+  return { departure, arrival };
 }
 
 export function createJourney(plan: JourneyPlan, now = Date.now()): Journey {
@@ -52,7 +59,9 @@ export function createJourney(plan: JourneyPlan, now = Date.now()): Journey {
   };
 }
 
-export function checkpointTimes(journey: Pick<Journey, 'departure' | 'arrival' | 'checkpoints'>) {
+type Schedule = Pick<JourneyPlan, 'departure' | 'arrival'> & { checkpoints: Pick<JourneyCheckpoint,'custom'>[] };
+
+export function checkpointTimes(journey: Schedule) {
   const departure = journey.departure.instant;
   const arrival = journey.arrival.instant;
   const duration = arrival - departure;
@@ -60,8 +69,17 @@ export function checkpointTimes(journey: Pick<Journey, 'departure' | 'arrival' |
   return journey.checkpoints.map((stop, index) => stop.custom?.instant ?? Math.round(defaults[index]));
 }
 
-export function checkpointZone(journey: Journey, index: number) {
+export function checkpointZone(journey: Schedule, index: number) {
   return journey.checkpoints[index].custom?.zone ?? (index < 3 ? journey.departure.zone : journey.arrival.zone);
+}
+
+export function previewOpenings(plan: JourneyPlan, original?: Journey) {
+  const checkpoints = original?.checkpoints ?? checkpointNames.map(label => ({ label, custom: null }));
+  const schedule = { ...plan, checkpoints };
+  return checkpointTimes(schedule).map((instant, index) => ({
+    instant, zone: checkpointZone(schedule, index), label: checkpoints[index].label,
+    custom: !!checkpoints[index].custom, progress: journeyProgress(plan, instant),
+  }));
 }
 
 export function formatJourneyTime(instant: number, zone: string) {

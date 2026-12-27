@@ -1,0 +1,232 @@
+/* The boarding pass sits under the same sky as the globe. */
+.jl-root:has(.jp-stage) {
+  width:100%;padding:0;scroll-margin-top:0;
+  background:#062a36 url(/journeys/sky.webp) center top / 100% 100%;
+}
+.jl-root:has(.jp-stage) .jl-foot-link,.jl-root:has(.jp-stage)>.jl-notice {width:min(92%,1120px);margin:auto}
+.jl-root:has(.jp-stage) .jl-foot-link a,.jl-root:has(.jp-stage)>.jl-small {color:#ffebc5}
+.jp-stage {
+  --jp-ink:#622332;--jp-sea:#1a5758;--jp-rule:#be996c;
+  position:relative;isolation:isolate;display:grid;align-items:center;
+  min-height:calc(100svh - var(--dt-header-height));padding:0 4vw 42px;
+  background:radial-gradient(ellipse,#329c9333,transparent 76%);
+}
+html:has(.jp-stage) {scroll-behavior:auto}
+.jp-stage:before,.jp-stage:after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 10px 40px,#ffd685 0 1px,transparent 1.6px) 10px 20px / 173px 191px,
+    radial-gradient(circle at 46px 77px,#fff4cf 0 .8px,transparent 1.5px) 0 0 / 257px 148px;opacity:.75;
+}
+.jp-stage:after {transform:rotate(180deg);opacity:.38}
+.jp-desk {width:min(100%,1120px);min-width:0;margin:auto}
+.jp-desk .jp-back {font:italic 1.1rem Georgia,serif;color:#ffebc5;text-decoration:none;margin-block:8px}
+.jp-back:hover {text-decoration:underline}
+.jp-pass {
+  --stub:34%;--pad:clamp(22px,3.3vw,48px);
+  display:grid;grid-template-columns:minmax(0,1fr) var(--stub);position:relative;
+  color:#442b20;background:linear-gradient(108deg,#ffefd1e0,#fff7e5ed 48%,#ffedcbd9),url(/study/pulp.webp) center/190px;
+  box-shadow:inset 0 0 0 1px #fff0c8, inset 0 0 26px #c18c442b,0 2px #c5a579,0 6px 6px #100d0861,0 28px 55px #03141ca6;
+  border-radius:7px;
+}
+.jp-pass:before,.jp-pass:after {
+  content:"";position:absolute;left:8px;right:8px;top:7px;height:7px;opacity:.86;
+  background:repeating-linear-gradient(119deg,#93392e 0 15px,transparent 15px 28px,#296667 28px 43px,transparent 43px 56px);
+  mix-blend-mode:multiply;pointer-events:none;
+}
+.jp-pass:after {top:auto;bottom:7px}
+.jp-main,.jp-stub {min-width:0;padding:clamp(32px,3vw,44px) var(--pad)}
+.jp-main {display:flex;flex-direction:column}
+.jp-stub {
+  position:relative;padding-inline:clamp(22px,2vw,32px);
+  border-left:2px dashed #a7794d73;
+  background:linear-gradient(90deg,#8d602417,transparent 9%),#efc17d17;
+}
+.jp-stub:before,.jp-stub:after {
+  content:"";position:absolute;left:-14px;top:-1px;width:26px;height:14px;z-index:1;
+  border-radius:0 0 14px 14px;background:#082b37;box-shadow:inset 0 -2px 3px #040e18aa;
+}
+.jp-stub:after {bottom:-3px;top:auto;transform:rotate(180deg)}
+.jp-imprint,.jp-small {
+  display:flex;align-items:center;gap:.8em;color:var(--jp-sea);
+  font:700 .71rem/1.3 Georgia,serif;letter-spacing:.22em;text-transform:uppercase;
+}
+.jp-imprint svg {width:62px}
+.jp-main h1,.info-root .jp-main h1 {
+  color:var(--jp-ink);font:500 clamp(2rem,3.75vw,3.45rem)/1.14 var(--jl-serif);letter-spacing:-.044em;
+  margin:.18em 0 .13em;overflow-wrap:anywhere;text-wrap:balance;
+}
+.jp-stage .jp-guide,.jp-preview>p {font:1rem/1.45 Georgia,serif;color:#755642}
+.jp-stops {
+  display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);align-items:start;
+  margin-top:20px;border-block:1px solid var(--jp-rule);padding:16px 0 4px;
+}
+.jp-main .jl-city-fields {padding:0;background:none;border:0;grid-template-columns:minmax(0,1fr);gap:10px}
+.jp-main .jl-city-fields legend {padding:0;margin-bottom:10px;font:italic 1.55rem/1.15 Georgia,serif;color:var(--jp-sea)}
+.jp-main .jl-fields {gap:10px;grid-template-columns:minmax(0,1fr)}
+.jp-main .jl-city-fields summary {font:.88rem/1.4 Georgia,serif;color:#714936;padding-top:6px}
+.jp-main .jl-city-fields details p {font:.86rem/1.35 Georgia;margin-bottom:10px}
+.jp-main .jl-city-fields small {color:#793627}
+.jl-root .jp-main label {font:500 .78rem/1.2 'DM Sans',sans-serif;color:#724d38}
+.jl-root .jp-main :is(.jl-city-fields,.jp-writing) :is(input:not([type=checkbox]),select,textarea) {
+  background:#fffaf178;border:1px solid #c9aa80;border-radius:4px;box-shadow:inset 0 2px 3px #8759360c;
+  color:#322821;font:1rem/1.35 Georgia,serif;min-width:0;max-width:100%;
+}
+.jl-root .jp-main .jl-city-fields .jg-entry input:not([type=checkbox]) {padding-right:42px;font-size:1.08rem}
+.jp-main .jg-results {background:#fff5de;border:1px solid #cfb391}
+.jp-main .jg-results [role=option] {min-height:46px}
+.jp-main .jl-city-fields input[type=datetime-local] {appearance:none;width:100%}
+.jp-swap {
+  display:grid;place-items:center;justify-self:center;width:44px;height:44px;padding:0;
+  border-radius:50%;border:0;background:transparent;color:var(--jp-sea);margin-top:58px;
+}
+.jp-swap:hover {background:#17686614}
+.jp-swap:active svg {transform:rotate(180deg)}
+.jp-pass :focus-visible {outline:2px solid var(--jp-sea);outline-offset:2px}
+.jp-main .jp-writing {grid-template-columns:1fr 1.15fr;gap:18px;margin-block:18px}
+.jl-root .jp-main .jp-writing :is(input:not([type=checkbox]),textarea) {
+  font:500 1.4rem/1.26 Caveat,cursive;color:var(--jp-ink);border:0;border-bottom:1px solid #b99469;
+  box-shadow:none;border-radius:0;background:none;resize:vertical;padding:6px 1px;min-height:44px;
+}
+.jp-pass .jl-actions {justify-content:flex-end;margin-top:auto;padding-top:5px;gap:18px}
+.jp-pass button.jl-primary {
+  font:italic 1.12rem/1.2 Georgia,serif;padding:.7rem 1.6rem;background:var(--jp-ink);color:#fff1ce;
+  border:1px solid #561927;border-radius:30px;box-shadow:inset 0 0 0 3px #6b2936, inset 0 0 0 4px #ffdb9d52,0 3px 5px #61152322;
+}
+.jp-pass button.jl-primary:hover {background:#823244}
+.jp-postcard {display:flex;flex-direction:column;justify-content:center;gap:24px}
+.jp-window {
+  position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:4/5;
+  background:#b5c4a2 url(/journeys/airmail.webp) center / cover;
+  box-shadow:0 0 0 6px #fff5d9,0 0 0 7px #cbaa77,0 4px 9px 5px #56290d32;
+  transform:rotate(1.6deg);
+}
+.jp-window>svg {position:absolute;left:0;top:0;width:100%;height:33%}
+.jp-airmail {
+  position:absolute;width:33%;aspect-ratio:2;left:54%;top:4.6%;
+  background:url(/journeys/plane.webp) center / contain no-repeat;
+  transform:rotate(-9deg) scaleX(-1);filter:drop-shadow(0 4px 2px #76270d4a);
+}
+.jp-caption {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;text-align:center;justify-items:center;min-width:0;padding-top:6px}
+.jp-caption .jp-small:before,.jp-caption .jp-small:after {content:"";width:1.8rem;height:1px;background:var(--jp-rule)}
+.jp-cities {
+  display:flex;gap:12px;align-items:center;font:italic clamp(1.4rem,2.1vw,2rem)/1.12 Georgia,serif;
+  color:var(--jp-ink);min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.jp-promise {font:1.5rem/1 Caveat,cursive;color:#70402d}
+.jp-facts {display:flex;flex-wrap:wrap;gap:.4rem 1rem;color:#124e51;font:500 .86rem/1.4 'DM Sans',sans-serif}
+.jp-facts span+span:before {content:"·";margin-right:1rem}
+@media(min-width:901px) {
+  .jp-review {grid-template-rows:1fr auto}
+  .jp-review .jp-main {padding-bottom:0}
+  .jp-review .jp-preview {grid-column:2;grid-row:1/3}
+  .jp-review .jl-actions {padding:5px var(--pad) clamp(32px,3vw,44px)}
+}
+.jp-review .jp-main h1 {font-size:clamp(2rem,3.3vw,3.1rem)}
+.jp-review .jl-dedication {font:1.5rem/1.1 Caveat,cursive;margin:4px 0 10px;color:#743d2d;overflow-wrap:anywhere}
+.jp-review .jl-map {margin-top:16px}
+.jp-review .jl-map-paper {border:1px solid #ba8e58;box-shadow:0 0 0 3px #fff5da,0 0 0 4px #bd9869,0 3px 6px 3px #60310b26}
+.jp-review .jl-map figcaption {margin-top:2px;min-height:42px}
+.jp-review .jl-map-hand {font:24px Caveat,cursive;color:var(--jp-sea)}
+.jp-review .jl-map-city {font-size:19px;paint-order:stroke;stroke:#fff0d3;stroke-width:3px}
+.jp-review .jl-map-stamp[data-selected] circle {fill:var(--jp-ink);stroke:#ffe991;stroke-width:3px}
+.jp-review .jl-map-stamp[data-selected] path {stroke:#fffbcf;stroke-width:1.4px}
+.jp-review .jl-endpoints {border-top:1px solid var(--jp-rule)}
+.jp-review .jl-endpoints strong {font:italic clamp(1.15rem,1.6vw,1.6rem)/1.15 Georgia,serif;color:var(--jp-sea)}
+.jp-preview .js-postage {float:right;width:20%;margin:0 0 8px 8px;transform:rotate(9deg)}
+.jp-preview .js-postage:before {mask-size:12.5% 10%;mask-position:-7.14% -5.55%}
+.jp-review .jp-preview>p {line-height:1.35}
+.jp-review .jp-preview>p,.jp-preview button small {text-wrap:pretty}
+.jp-preview h2,.info-root .jp-preview h2 {font:italic 2rem/1.16 Georgia,serif;letter-spacing:-.02em;color:var(--jp-ink);margin-bottom:6px}
+.jp-preview ol {display:grid;grid-template-columns:minmax(0,1fr);clear:both;padding:10px 0 0;margin:0;list-style:none}
+.jp-preview li {min-width:0;border-top:1px solid #ad895884}
+.jp-preview li:last-child {border-bottom:1px solid #ad895884}
+.jp-preview button {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;width:100%;align-items:center;
+  text-align:left;color:var(--jp-ink);gap:12px;min-height:72px;
+  padding:10px 7px;border:0;background:transparent;line-height:1.25;
+}
+.jp-preview button:hover {background:#bb793315}
+.jp-preview button[aria-pressed=true] {background:#ae64291e;box-shadow:inset 3px 0 var(--jp-ink)}
+.jp-preview button strong {display:block;font:1.1rem/1.2 Georgia,serif}
+.jp-preview time,.jp-preview small {display:block;font-size:.8rem;color:#68432f;margin-top:4px}
+.jp-preview small {font-style:italic;color:var(--jp-sea)}
+.jp-preview .jp-number {font:italic 1.13rem Georgia;color:#815927}
+.jp-preview svg {color:var(--jp-sea)}
+@media (prefers-reduced-motion:no-preference) {
+  .jp-stage[data-paused=false] .jp-pass {animation:jp-settle .46s cubic-bezier(.18,.73,.22,1) both}
+  .jp-stage[data-paused=false] .jp-airmail {animation:jp-fly 1.5s cubic-bezier(.15,.66,.23,1) both}
+  .jp-stage[data-paused=false] .jp-window path {animation:jp-thread 1.4s ease-out}
+  .jp-stage[data-paused=false] .jp-preview button[aria-pressed=true] svg {animation:jp-lift .38s ease-out}
+  .jp-stage[data-paused=false] .jp-swap svg {transition:transform .2s}
+}
+@keyframes jp-settle {from {transform:translateY(18px) rotate(-1deg);opacity:.2} to {transform:none;opacity:1}}
+@keyframes jp-fly {
+  from {transform:translate(-280%,140%) rotate(-22deg) scaleX(-1)}
+  62% {transform:translate(-35%,36%) rotate(-16deg) scaleX(-1)}
+}
+@keyframes jp-thread {from {stroke-dashoffset:110}}
+@keyframes jp-lift {50% {transform:translateY(-4px) rotate(-8deg)}}
+@media(max-width:1000px) {
+  .jp-stage {padding-inline:2.5vw}
+  .jp-pass {--pad:24px}
+  .jp-stops {grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
+  .jp-preview button {gap:8px}
+  .jp-preview button svg {width:20px}
+  .jp-preview .js-postage {width:25%}
+}
+@media(max-width:900px) {
+  .jp-pass {display:flex;flex-direction:column;--pad:clamp(16px,4vw,32px)}
+  .jp-stage {padding-inline:4vw;align-items:start}
+  .jp-desk {max-width:690px}
+  .jp-main {padding:22px var(--pad) 34px}
+  .jp-postcard {order:-1;display:grid;grid-template-columns:42% 1fr;align-items:center;gap:6%;padding:32px var(--pad) 20px}
+  .jp-window {aspect-ratio:1.27;background-position:50% 60%;transform:rotate(-2deg)}
+  .jp-airmail {top:6%;left:50%;width:38%}
+  .jp-stub {border:0;border-bottom:2px dashed #a7794d73;background:linear-gradient(0deg,#ab732612,transparent 12%)}
+  .jp-stub:before,.jp-stub:after {display:none}
+  .jp-cities {font-size:clamp(1.1rem,4vw,1.7rem);gap:5px}
+  .jp-facts {justify-content:center;column-gap:.6rem}
+  .jp-facts span+span:before {margin-right:.6rem}
+  .jp-review .jp-main {padding:0}
+  .jp-review {padding:34px var(--pad)}
+  .jp-review .jp-facts {justify-content:flex-start}
+  .jp-preview {padding:12px 0 0;border:0;background:none}
+  .jp-review .jl-actions {margin-top:16px}
+  .jp-preview .js-postage {width:60px}
+  .jp-caption .jp-small:before,.jp-caption .jp-small:after {width:1rem}
+  .jp-preview button {min-height:64px;padding:9px 12px}
+}
+@media(max-width:620px) {
+  .jp-stage {padding:0 12px 26px}
+  .jp-desk .jp-back {margin:2px 4px;font-size:1rem}
+  .jp-setup .jp-imprint {display:none}
+  .jp-setup .jp-main h1 {font-size:clamp(1.7rem,7.7vw,2.4rem);margin-top:0}
+  .jp-stops,.jp-main .jp-writing {grid-template-columns:minmax(0,1fr);gap:15px}
+  .jp-main .jp-writing {margin-top:12px}
+  .jp-stops {position:relative;margin-top:14px;gap:10px;padding-top:13px}
+  .jp-stops fieldset:last-child {padding-top:3px}
+  .jp-main .jl-city-fields legend {font-size:1.4rem}
+  .jp-main .jl-city-fields .jg-search {margin:0}
+  .jp-main .jl-city-fields,.jp-main .jl-fields {gap:8px}
+  .jp-swap {position:absolute;top:2px;right:-5px;transform:rotate(90deg);margin:0}
+  .jp-caption {gap:6px;padding:0}
+  .jp-postcard {grid-template-columns:42% minmax(0,1fr)}
+  .jp-small {font-size:.59rem;letter-spacing:.12em}
+  .jp-caption .jp-small:before,.jp-caption .jp-small:after {display:none}
+  .jp-cities {flex-direction:column;gap:1px;line-height:1.04;font-size:1.23rem}
+  .jp-cities span[aria-hidden] {line-height:.8;transform:rotate(90deg);font-size:1rem}
+  .jp-promise {font-size:1.08rem}
+  .jp-facts {font-size:.79rem}
+  .jp-caption .jp-facts {display:grid;gap:0}
+  .jp-caption .jp-facts span+span:before {display:none}
+  .jp-window {aspect-ratio:1;background-position:50% 50%}
+  .jp-stage .jp-guide,.jp-preview>p {font-size:.91rem}
+  .jp-pass .jl-actions {justify-content:center}
+  .jp-pass button.jl-primary {width:100%}
+  .jp-review .jl-actions {gap:8px}
+  .jp-review .jl-endpoints {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
+  .jp-review .jl-map figcaption {font-size:.75rem;gap:6px}
+  .jp-review .jl-map-hand {font-size:28px}
+  .jp-review .jl-map-city {font-size:21px}
+  .jp-review .jl-endpoints strong {font-size:1.07rem}
+}

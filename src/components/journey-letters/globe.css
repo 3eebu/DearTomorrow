@@ -1,29 +1,29 @@
-/* The painted sky continues behind the existing navigation only in the library. */
-body:has(.jg) .dt-global-header, .jg {
+/* The painted sky continues behind the existing navigation in the library and itinerary. */
+body:has(.jg,.jp-stage) .dt-global-header, .jg {
   color:#ffeac2;
   background:#062a36 url('/journeys/sky.webp') center top / cover;
 }
-body:has(.jg) .dt-global-header {
+body:has(.jg,.jp-stage) .dt-global-header {
   border:0;
   background-position:center 0;
   background-size:100% max(100svh,700px);
 }
-body:has(.jg) .dt-global-header :is(.dt-global-brand,.dt-site-menu,.dt-account-menu,.dt-sign-in,.dt-global-create) {
+body:has(.jg,.jp-stage) .dt-global-header :is(.dt-global-brand,.dt-site-menu,.dt-account-menu,.dt-sign-in,.dt-global-create) {
   color:#ffeac2;
   font-family:Georgia,serif;
   font-style:italic;
 }
-body:has(.jg) .dt-global-header .dt-site-menu { border:0; }
-body:has(.jg) .dt-create-text,
-body:has(.jg) .dt-account-menu summary {background:none;box-shadow:none}
-body:has(.jg) .dt-global-header .dt-sign-in:hover,
-body:has(.jg) .dt-account-menu summary:hover {background:#ffeac218}
-body:has(.jg) .dt-global-brand {font-size:clamp(1.25rem,2.35vw,2.35rem)}
+body:has(.jg,.jp-stage) .dt-global-header .dt-site-menu { border:0; }
+body:has(.jg,.jp-stage) .dt-create-text,
+body:has(.jg,.jp-stage) .dt-account-menu summary {background:none;box-shadow:none}
+body:has(.jg,.jp-stage) .dt-global-header .dt-sign-in:hover,
+body:has(.jg,.jp-stage) .dt-account-menu summary:hover {background:#ffeac218}
+body:has(.jg,.jp-stage) .dt-global-brand {font-size:clamp(1.25rem,2.35vw,2.35rem)}
 @media(min-width:1061px){
-  body:has(.jg) .dt-global-header :is(.dt-site-links,.dt-global-create,.dt-account-menu) {font:italic 1.18rem Georgia,serif}
-  body:has(.jg) .dt-global-header .dt-keepsakes-toggle[data-active] {background:transparent;color:inherit}
+  body:has(.jg,.jp-stage) .dt-global-header :is(.dt-site-links,.dt-global-create,.dt-account-menu) {font:italic 1.18rem Georgia,serif}
+  body:has(.jg,.jp-stage) .dt-global-header .dt-keepsakes-toggle[data-active] {background:transparent;color:inherit}
 }
-.info-root:has(.jg) .info-topline {display:none}
+.info-root:has(.jg,.jp-stage) .info-topline {display:none}
 .jl-root:has(.jg) {width:100%;padding:0;scroll-margin-top:0}
 .jl-root:has(.jg)>:not(.jg,.js-map,input) {width:min(89%,1200px);margin-inline:auto;display:block}
 .jl-root:has(.jg) .jl-library {border:0;padding-top:4rem}

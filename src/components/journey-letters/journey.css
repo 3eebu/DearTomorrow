@@ -235,9 +235,8 @@
 .jl-heading { margin-block: 16px 25px; }
 .jl-root .jl-heading h1 { margin: .13em 0 .22em; font-size: clamp(2.4rem,6.4vw,5.5rem); line-height: 1.07; overflow-wrap: anywhere; }
 .jl-heading > p:not(.jl-small,.jl-dedication) { color: var(--jl-muted); max-width: 58ch; }
-.jl-setup-review .jl-heading { text-align: center; }
-.jl-setup-form,.jl-schedule { display: grid; justify-items: start; gap: 18px; }
-.jl-setup-form > :not(button),.jl-schedule > :not(button) { width: 100%; }
+.jl-schedule { display: grid; justify-items: start; gap: 18px; }
+.jl-schedule > :not(button) { width: 100%; }
 .jl-fields,.jl-city-fields { display: grid; gap: 13px; }
 .jl-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
 .jl-city-fields { margin: 0; min-width:0; padding: 15px; border: 1px solid var(--jl-line); background: #fbf6ed; }
@@ -313,6 +312,4 @@
 }
 
 .jl-dialog .dt-sheet-scroll > p { margin: 0 0 16px; }
-.jl-inset .jl-setup-form { gap: 20px; }
-.jl-setup-form .jl-city-fields { border-radius: var(--sheet-panel-radius); }
 .jl-inset .jl-schedule .jl-city-fields { border-radius: var(--sheet-panel-radius); }

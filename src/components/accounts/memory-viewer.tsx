@@ -5,7 +5,7 @@ import {LetterReader} from '@/components/letters/letter-reader';
 import {BookReader} from '@/components/memory-books/book-reader';
 import {SharedTree} from '@/components/memory-tree/memory-tree-workspace';
 import {JourneyMap} from '@/components/journey-letters/journey-map';
-import {RouteTimes} from '@/components/journey-letters/journey-forms';
+import {RouteTimes} from '@/components/journey-letters/journey-ticket';
 import {defaultPreferences,type Letter} from '@/lib/letters';
 import {journeyProgress,type Journey} from '@/lib/journey-letters';
 import {validateDocument,type CloudDocument} from '@/lib/accounts/documents';

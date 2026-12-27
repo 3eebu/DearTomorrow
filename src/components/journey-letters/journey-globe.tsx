@@ -6,12 +6,13 @@ import {mountGlobe} from './globe-motion';
 import type {Destination} from './globe-illustrations';
 import './globe.css';
 
-export const JourneyGlobe=memo(function JourneyGlobe({create,disabled}:{
+export const JourneyGlobe=memo(function JourneyGlobe({create,disabled,paused,setPaused}:{
+  paused:boolean;setPaused:(value:boolean)=>void;
   create:(city:Destination|null)=>void;disabled:boolean;
 }){
   const earth=useRef<HTMLCanvasElement>(null), layer=useRef<HTMLCanvasElement>(null);
   const control=useRef<ReturnType<typeof mountGlobe>|null>(null);
-  const [paused,setPaused]=useState(false);
+  const initiallyPaused=useRef(paused);
   const [live,setLive]=useState(false);
   const [query,setQuery]=useState('');
   const [city,setCity]=useState<Destination|null>(null);
@@ -24,9 +25,10 @@ export const JourneyGlobe=memo(function JourneyGlobe({create,disabled}:{
     });
     control.current=globe;
     function sync(){setPaused(media.matches);globe.pause(media.matches);}
-    sync();media.addEventListener('change',sync);
+    if(initiallyPaused.current)globe.pause(true);else sync();
+    media.addEventListener('change',sync);
     return ()=>{control.current=null;globe.dispose();media.removeEventListener('change',sync);};
-  },[]);
+  },[setPaused]);
   function select(place:Destination|null){
     setQuery(place?.name??'');
     setCity(place);
