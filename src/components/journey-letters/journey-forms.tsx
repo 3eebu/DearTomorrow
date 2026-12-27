@@ -5,6 +5,7 @@ import { journeyCities } from '@/lib/journey-cities';
 import { checkpointTimes, checkpointZone, formatJourneyTime, resolveJourneyPlan, validateJourney,
   type Journey, type JourneyPlace, type JourneyPlan } from '@/lib/journey-letters';
 import { localZone, resolveRelease, validZone, wallOptions, type Timing } from '@/lib/letter-time';
+import { PlaceSearch } from './place-search';
 import { JourneyMap } from './journey-map';
 import type {Destination} from './globe-illustrations';
 
@@ -37,29 +38,24 @@ function TimingFields({ prefix, value, change }: {prefix: string; value: Timing;
   </div>;
 }
 
-function CityFields({ prefix, value, change, destination }: {prefix:string; value:StopFields; change:(value:StopFields)=>void;destination?:Destination|null}) {
-  const options=destination&&!journeyCities.some(city=>city.name===destination.name&&city.lat===destination.lat&&city.lon===destination.lon)
-    ? [{...destination,id:'globe'},...journeyCities] : journeyCities;
-  const selected = options.find(city=>city.name===value.city && String(city.lat)===value.lat && String(city.lon)===value.lon);
+function CityFields({ prefix, value, change }: {prefix:string; value:StopFields; change:(value:StopFields)=>void}) {
   return <fieldset className="jl-city-fields">
     <legend>{prefix}</legend>
-    <label>{prefix} city<select aria-label={`${prefix} city`} value={selected?.id ?? ''} onChange={event=>{
-      const city = options.find(item=>String(item.id)===event.target.value);
-      change(city ? {city:city.name,lat:String(city.lat),lon:String(city.lon),
-        timing:{...value.timing,zone:city.zone,occurrence:'earlier'}} : {...value,city:'',lat:'',lon:''});
-    }}>
-      <option value="">Enter a city manually</option>
-      {options.map(city=><option key={city.id} value={city.id}>{city.name}</option>)}
-    </select></label>
-    {!selected&&<><label>{prefix} city name<input required maxLength={90} value={value.city} onChange={e=>change({...value,city:e.target.value})}/></label>
-      <details><summary>Map coordinates (optional)</summary>
-        <p>Use known coordinates, or leave them blank for an illustrated route with city names.</p>
-        <div className="jl-pair">
-          <label>Latitude<input type="number" min="-90" max="90" step="any" value={value.lat} onChange={e=>change({...value,lat:e.target.value})}/></label>
-          <label>Longitude<input type="number" min="-180" max="180" step="any" value={value.lon} onChange={e=>change({...value,lon:e.target.value})}/></label>
-        </div>
-      </details>
-    </>}
+    <PlaceSearch form label={prefix+' city name'} value={value.city}
+      select={city=>change({city:city.name,lat:String(city.lat),lon:String(city.lon),
+        timing:{...value.timing,zone:city.zone,occurrence:'earlier'}})}
+      edit={city=>change({...value,city,lat:'',lon:'',timing:{
+        ...value.timing,zone:value.lat||value.lon?localZone():value.timing.zone,occurrence:'earlier'
+      }})}/>
+    {value.city.trim()&&!value.lat&&!value.lon&&<small>Using a custom place. Check its time zone below.</small>}
+    <details>
+      <summary>{value.lat&&value.lon?'Map coordinates':'Map coordinates (optional)'}</summary>
+      <p>Choose a suggestion to fill these in, or enter a place by hand and check its time zone.</p>
+      <div className="jl-pair">
+        <label>Latitude<input type="number" min="-90" max="90" step="any" value={value.lat} onChange={e=>change({...value,lat:e.target.value})}/></label>
+        <label>Longitude<input type="number" min="-180" max="180" step="any" value={value.lon} onChange={e=>change({...value,lon:e.target.value})}/></label>
+      </div>
+    </details>
     <TimingFields prefix={prefix} value={value.timing} change={timing=>change({...value,timing})}/>
   </fieldset>;
 }
@@ -117,7 +113,7 @@ export function JourneySetup({original,busy,cancel,save,destination}:{
           <label>Dedication (optional)<textarea rows={2} maxLength={500} value={dedication} onChange={e=>setDedication(e.target.value)} placeholder="Something to carry with you."/></label>
         </div>
         <div className="jl-pair"><CityFields prefix="Departure" value={from} change={setFrom}/>
-          <CityFields prefix="Arrival" value={to} change={setTo} destination={destination}/></div>
+          <CityFields prefix="Arrival" value={to} change={setTo}/></div>
         <button className="jl-primary dt-tactile-primary">Review journey</button>
       </form>
     </>}

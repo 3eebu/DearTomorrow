@@ -9,11 +9,20 @@ The library opens on a rotating globe. The Lahore–London flight and boats are 
 Drag horizontally on touch screens, scroll vertically to reach the library, or use the arrow keys on the focused globe. Plus and minus zoom between 1× and 3×, Home recenters the view, and the motion button controls the scene. Reduced motion starts paused. Rendering stops when hidden. The globe uses WebGL with a Canvas 2D fallback.
 
 - The surface is an original color treatment of [Natural Earth II, 1:50m, shaded relief and water](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-2/) (public domain). The map uses terrain colors, with illustrative trees and mountains anchored separately. It has no street-level or political boundary layer.
-- The on-demand local search index adapts [GeoNames cities15000](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The bundled snapshot contains 34,313 entries sorted by population. Each row stores name, country code, latitude, longitude and IANA zone. Country labels come from English Intl.DisplayNames. No search queries are sent to a third party.
 
 Painted mountains, forests, terraces and dunes turn with their regions. More details appear as you zoom. Drifting clouds, a banking plane and sailboats with wakes share the scene's motion control.
 
-The globe opens in daylight. Select the moon to follow the approximate daylight boundary using the device clock in UTC. No location permission is needed. The night lights mark 840 cities selected from the GeoNames index above by population and geographic area. They are illustrative. Select the sun to return to daylight.
+The globe opens in daylight. Select the moon to follow the approximate daylight boundary using the device clock in UTC. No location permission is needed. The night lights mark 840 cities selected from GeoNames cities15000 by population and geographic area. They are illustrative. Select the sun to return to daylight.
+
+## Worldwide place search (22D)
+
+Search on the globe or in either itinerary field. Try “Lahore”, “لاہور”, “Munich”, “München” or “Springfield IL”. Use the arrow keys and Enter to pick a result. On the globe, Home clears the selection and recenters the view. Select a result to fill the coordinates and civil time zone. Editing the name clears the old coordinates. If a place is missing, enter its name and check its time zone in the form.
+
+The index adapts [GeoNames cities500 and admin1CodesASCII](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This snapshot has 238,033 entries across 246 country and territory codes. It includes alternate names, local scripts where supplied, and selected administrative seats. Coverage of small settlements varies. Country labels use English Intl.DisplayNames.
+
+The browser loads one of 96 compressed files per search prefix and keeps up to four in memory. Matching runs locally. The site receives a file identifier derived from the prefix. No third-party search service receives the query. If a file cannot load, the 24 quick picks and manual entry remain available.
+
+To refresh the index, extract cities500.txt and place admin1CodesASCII.txt alongside it. Run `node scripts/journey-places.cjs <directory>` using Node 22.18+ and run `node --test tests/journey-places.test.cjs` against the regenerated files.
 
 ## Scheduling and locations
 

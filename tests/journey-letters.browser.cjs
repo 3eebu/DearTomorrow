@@ -14,8 +14,8 @@ const envelope = (page,index) => button(page,new RegExp('^Envelope '+index+','))
 const heading = (page,name) => page.getByRole('heading',{name,exact:true});
 const writing = page => page.getByRole('textbox',{name:'Write on the letter'});
 const choices = {
-  long:{ name:'A long way home', depart:'1172451', arrive:'2643743', leave:'2026-11-22T23:00', land:'2026-11-23T03:00' },
-  short:{ name:'A little Paris weekend', depart:'2643743', arrive:'2988507', leave:'2026-11-22T16:30', land:'2026-11-22T19:00' },
+  long:{ name:'A long way home', depart:'Lahore, Pakistan', arrive:'London, United Kingdom', leave:'2026-11-22T23:00', land:'2026-11-23T03:00' },
+  short:{ name:'A little Paris weekend', depart:'London, United Kingdom', arrive:'Paris, France', leave:'2026-11-22T16:30', land:'2026-11-22T19:00' },
 };
 
 async function shot(page,name,selector) {
@@ -58,8 +58,12 @@ async function checkGlobeLight(page) {
 async function summary(page,input) {
   await button(page,'Create a journey').click();
   await page.getByLabel('Journey name').fill(input.name);
-  await page.getByLabel('Departure city',{exact:true}).selectOption(input.depart);
-  await page.getByLabel('Arrival city',{exact:true}).selectOption(input.arrive);
+  for(const [stop,name] of [['Departure',input.depart],['Arrival',input.arrive]]){
+    const field=page.getByLabel(stop+' city name',{exact:true});
+    await field.fill(name.split(',')[0]);
+    await page.getByRole('option',{name,exact:true}).click();
+    assert.equal(await field.inputValue(),name);
+  }
   await page.getByLabel('Departure time',{exact:true}).fill(input.leave);
   await page.getByLabel('Arrival time',{exact:true}).fill(input.land);
   await page.getByLabel('Dedication (optional)').fill('For the miles between us.');
@@ -116,11 +120,22 @@ async function run() {
     await button(page,'Zoom in').click();
     await globe.press('Home');
     const search = page.getByRole('combobox',{name:'Find a place'});
+    await search.fill('Hunza');
+    await search.press('Enter');
+    await page.waitForFunction(()=>document.querySelector('.jg-entry input').value==='Karimabad, Pakistan');
+    await globe.press('Home');
+    assert.equal(await search.inputValue(),'');
     await search.fill('Sialkot');
     await page.getByRole('option',{name:'Sialkot, Pakistan'}).waitFor();
     await search.press('Enter');
     await button(page,'Send a letter').click();
-    assert.equal(await page.locator('.jl-city-fields select[aria-label="Arrival city"] option:checked').innerText(),'Sialkot, Pakistan');
+    assert.equal(await page.getByLabel('Arrival city name',{exact:true}).inputValue(),'Sialkot, Pakistan');
+    const depart=page.getByLabel('Departure city name',{exact:true});
+    await depart.fill('Springfield IL');
+    await page.getByRole('option',{name:'Springfield, Illinois, United States'}).click();
+    assert.equal(await page.getByLabel('Departure time zone').inputValue(),'America/Chicago');
+    await depart.fill('Unknown village');
+    assert.equal(await page.getByLabel('Latitude').first().inputValue(),'');
     assert.equal(await page.getByLabel('Arrival time zone').inputValue(),'Asia/Karachi');
     await button(page,/Back to journeys/).click();
     await page.getByRole('link',{name:'My journeys',exact:true}).click();
@@ -263,13 +278,19 @@ async function run() {
     console.log('Desktop: two routes, opening times, Studio, sealing and opening, storage, backups, rollback and stale tabs, and Letter Box isolation.');
 
     for (const [width,height] of [[820,1180],[390,844],[320,760]]) {
-      const device=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,reducedMotion:'reduce',timezoneId:'Asia/Karachi'});
+      const device=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:true,reducedMotion:'reduce',timezoneId:'Asia/Karachi'});
       const mobile=await device.newPage();
       mobile.on('pageerror',error=>errors.push(error.message));
       await mobile.clock.setFixedTime(beforeFlight);
       await openWorkspace(mobile);
       await button(mobile,'Resume motion').waitFor();
       if(width===390)await checkGlobeLight(mobile);
+      const place=mobile.getByRole('combobox',{name:'Find a place'});
+      await place.fill('لاہور');
+      await mobile.getByRole('option',{name:'Lahore, Pakistan'}).tap();
+      assert.equal(await place.inputValue(),'Lahore, Pakistan');
+      await button(mobile,'Clear place and reset globe').tap();
+      assert.equal(await place.inputValue(),'');
       await upload(mobile,completedFixture());
       await envelope(mobile,1).waitFor();
       assert.equal(await mobile.locator('.jl-map svg').getAttribute('data-intro'),null);

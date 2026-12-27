@@ -39,6 +39,11 @@ export function makeIllustrator(canvas:HTMLCanvasElement) {
         const extent=Math.sqrt(Math.max(0,1-(Math.abs(y)+font*.65)**2))-.01;
         if(extent<w/2){ctx.restore();return;}
         const x=Math.min(extent-w/2,Math.max(w/2-extent,p.x+dir*(w/2+.024)));
+        if(dir===0){
+          ctx.fillStyle='#ffe9bc';
+          ctx.beginPath();ctx.arc(p.x,p.y,font*.33,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='#702b27';ctx.lineWidth=font*.055;ctx.stroke();
+        }
         ctx.fillStyle='#702b27';
         ctx.beginPath();ctx.arc(p.x,p.y,font*.21,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='#ffe9bc';

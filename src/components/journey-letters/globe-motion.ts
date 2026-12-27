@@ -3,7 +3,7 @@ import {makeIllustrator,type Destination} from './globe-illustrations';
 import {createSurface,home,type Camera} from './globe-surface';
 
 const limit=(value:number,max:number)=>Math.min(max,Math.max(-max,value));
-export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,onError:()=>void){
+export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,onError:()=>void,onHome:()=>void){
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const image=loadPicture('earth');
   const illustrations=makeIllustrator(overlay);
@@ -15,7 +15,7 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
   let renderedSize=0, night=0, live=false, velocity=0;
   let lightingTime=Date.now();
   const scene=surface.closest('.jg');
-  let flight:{from:Camera;to:Camera;progress:number}|null=null;
+  let flight:{from:Camera;to:Camera;progress:number;duration:number}|null=null;
 
   function schedule(){
     if(!frame&&visible&&!disposed&&globe&&!document.hidden)frame=requestAnimationFrame(update);
@@ -37,9 +37,13 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
     const fade=paused||media.matches?1:delta*1.4;
     night=live?Math.min(1,night+fade):Math.max(0,night-fade);
     if(flight){
-      flight.progress=Math.min(1,flight.progress+delta/1.05);
+      flight.progress=Math.min(1,flight.progress+delta/flight.duration);
       const t=flight.progress**2*(3-2*flight.progress);
-      for(const k of ['lat','lon','zoom'] as const)view[k]=flight.from[k]+(flight.to[k]-flight.from[k])*t;
+      const {from,to}=flight;
+      view.lat=from.lat+(to.lat-from.lat)*t;
+      view.lon=from.lon+(to.lon-from.lon)*t;
+      // Leave room for the continents to turn, then ease in toward the pin.
+      view.zoom=1+(from.zoom-1)*(1-t)**3+(to.zoom-1)*t**2;
       if(t===1)flight=null;
     }else if(spin&&!paused)view.lon=(view.lon+delta*1.05)%360;
     if(!rendered||renderedSize!==size||rendered.lon!==view.lon||rendered.lat!==view.lat||rendered.zoom!==view.zoom){
@@ -54,7 +58,10 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
     velocity=0;
     next.lon=view.lon+((next.lon-view.lon)%360+540)%360-180;
     if(paused||media.matches){Object.assign(view,next);flight=null;}
-    else flight={from:{...view},to:next,progress:0};
+    else {
+      const distance=Math.hypot(next.lon-view.lon,next.lat-view.lat);
+      flight={from:{...view},to:next,progress:0,duration:.78+Math.min(1,distance/160)*.67};
+    }
     schedule();
   }
   const resize=new ResizeObserver(([entry])=>{
@@ -137,7 +144,7 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
   }
   function reset(){city=null;spin=true;fly({...home});}
   function key(e:KeyboardEvent){
-    if(e.key==='Home')reset();
+    if(e.key==='Home'){reset();onHome();}
     else if(e.key==='+'||e.key==='=')zoom(1.25);
     else if(e.key==='-')zoom(.8);
     else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
@@ -155,7 +162,7 @@ export function mountGlobe(surface:HTMLCanvasElement,overlay:HTMLCanvasElement,o
     reset,zoom,
     focus(place:Destination){
       spin=false;city=place;
-      fly({lat:place.lat,lon:place.lon,zoom:1.65});
+      fly({lat:place.lat,lon:place.lon,zoom:2.1});
     },
     daylight(value:boolean){
       live=value;
