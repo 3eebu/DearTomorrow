@@ -32,7 +32,7 @@ export const JourneyGlobe=memo(function JourneyGlobe({create,disabled}:{
     setCity(place);
     if(place)control.current?.focus(place);else control.current?.reset();
   }
-  return <section className="jg" aria-label="Explore the world" data-paused={paused}>
+  return <section id="jg-globe" tabIndex={-1} className="jg" aria-label="Explore the world" data-paused={paused}>
     <div className="jg-stars" aria-hidden="true">{Array.from({length:79},(_,i)=>
       <i key={i} style={{left:((i*137.53)%99)+'%',top:((i*i*13.53+9)%98)+'%',animationDelay:-i*.63+'s'}}/>)}</div>
     <div className="jg-heading">
@@ -70,7 +70,7 @@ export const JourneyGlobe=memo(function JourneyGlobe({create,disabled}:{
         </div>}
     </div>
     <div className="jg-actions">
-      <a href="#jl-library-title" className="jg-case">My journeys</a>
+      <a href="#jg-suitcase" className="jg-case">My journeys</a>
       <button className="jg-send" disabled={disabled} onClick={()=>create(city)}>
         <svg aria-hidden="true" viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="1" y="2" width="24" height="16" rx="1.5"/><path d="M2 3L13 11 24 3M2 17L10 9M16 9L24 17"/></svg>
         Send a letter

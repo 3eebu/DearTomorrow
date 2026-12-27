@@ -4,7 +4,7 @@ Open `/journey-letters` from the Letters page or the homepage creation menu. Ent
 
 ## Illustrated globe (22B–22C)
 
-The library opens on a rotating globe. The Lahore–London flight and boats are illustrative. Choose a city with Find a place, then Send a letter to prefill the arrival city and zone in the existing six-letter flow. My journeys jumps to the library. There is no automatic dispatch from the globe.
+The library opens on a rotating globe. The Lahore–London flight and boats are illustrative. Choose a city with Find a place, then Send a letter to prefill the arrival city and zone in the existing six-letter flow. My journeys jumps to the suitcase. There is no automatic dispatch from the globe.
 
 Drag horizontally on touch screens, scroll vertically to reach the library, or use the arrow keys on the focused globe. Plus and minus zoom between 1× and 3×, Home recenters the view, and the motion button controls the scene. Reduced motion starts paused. Rendering stops when hidden. The globe uses WebGL with a Canvas 2D fallback.
 
@@ -23,6 +23,14 @@ The index adapts [GeoNames cities500 and admin1CodesASCII](https://download.geon
 The browser loads one of 96 compressed files per search prefix and keeps up to four in memory. Matching runs locally. The site receives a file identifier derived from the prefix. No third-party search service receives the query. If a file cannot load, the 24 quick picks and manual entry remain available.
 
 To refresh the index, extract cities500.txt and place admin1CodesASCII.txt alongside it. Run `node scripts/journey-places.cjs <directory>` using Node 22.18+ and run `node --test tests/journey-places.test.cjs` against the regenerated files.
+
+## My journeys suitcase (22E.1)
+
+Scroll down from the globe or choose **My journeys**. Open the suitcase on the illustrated paper map, or choose **View as list** for the original library and backup importer. The map is decorative. Place search and geographical selections stay on the globe.
+
+Letters shows progress across the six envelopes. Tickets lists saved itineraries by departure. Passport and Stamps use scheduled arrival times, with stamp dates shown in the destination time zone. These are views of the same saved journeys. Editing a schedule can change which entries appear. A stamp does not confirm physical travel or delivery.
+
+Use Tab to reach the objects and Enter or Space to open one. Escape dismisses the dialog, then Escape closes the suitcase. Returning from a journey opened through the suitcase restores focus to the same object. The globe's pause control and the device's reduced-motion preference disable the entry and lid animations.
 
 ## Scheduling and locations
 

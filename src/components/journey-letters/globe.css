@@ -25,7 +25,7 @@ body:has(.jg) .dt-global-brand {font-size:clamp(1.25rem,2.35vw,2.35rem)}
 }
 .info-root:has(.jg) .info-topline {display:none}
 .jl-root:has(.jg) {width:100%;padding:0;scroll-margin-top:0}
-.jl-root:has(.jg)>:not(.jg,input) {width:min(89%,1200px);margin-inline:auto;display:block}
+.jl-root:has(.jg)>:not(.jg,.js-map,input) {width:min(89%,1200px);margin-inline:auto;display:block}
 .jl-root:has(.jg) .jl-library {border:0;padding-top:4rem}
 .jl-root:has(.jg) .jl-library .jl-actions {margin:1.5rem 0}
 .jl-root:has(.jg) small a {text-decoration:underline}

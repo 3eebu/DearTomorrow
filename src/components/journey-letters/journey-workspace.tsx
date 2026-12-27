@@ -15,6 +15,7 @@ import { checkpointStatus, checkpointTimes, checkpointZone, copyJourney, createC
 import { deleteJourney, downloadJourney, listJourneys, loadJourney, readJourneyBackup, saveJourney, type SavedJourney } from '@/lib/journey-letter-storage';
 import { JourneyMap } from './journey-map';
 import { JourneyGlobe } from './journey-globe';
+import { JourneySuitcase, type SuitcaseSection } from './journey-suitcase';
 import type {Destination} from './globe-illustrations';
 import { JourneySchedule, JourneySetup, RouteTimes } from './journey-forms';
 import '../letters/letters.css';
@@ -68,12 +69,17 @@ function LocalNote({cloud=false}:{cloud?:boolean}) {
   </aside>;
 }
 
-function JourneyLibrary({items,loading,busy,create,pick,importFile,cloud}: {
-  items:JourneySummary[];loading:boolean;busy:boolean;create:(city:Destination|null)=>void;pick:(id:string)=>void;importFile:()=>void;cloud:boolean;
+function JourneyLibrary({items,loading,busy,create,pick,importFile,cloud,returnSection}: {
+  items:JourneySummary[];loading:boolean;busy:boolean;importFile:()=>void;cloud:boolean;
+  returnSection?:SuitcaseSection;
+  create:(city:Destination|null,section?:SuitcaseSection)=>void;
+  pick:(id:string,section?:SuitcaseSection)=>void;
 }) {
   const now = useJourneyClock();
   return <>
     <JourneyGlobe create={create} disabled={loading||busy}/>
+    <JourneySuitcase items={items} now={now} busy={busy||loading} initialOpen={!!returnSection}
+      pick={pick} create={section=>create(null,section)}/>
     <section className="jl-library" aria-labelledby="jl-library-title">
       <p className="jl-small">{items.length?(cloud?'Saved in My Space':'Saved on this device'):'Journeys'}</p>
       <h2 tabIndex={-1} id="jl-library-title">{items.length?'Your journeys':'Even the distance can hold a little love.'}</h2>
@@ -171,6 +177,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   const [items,setItems] = useState<JourneySummary[]>([]);
   const [entry,setEntry] = useState<SavedJourney|null>(null);
   const [view,setView] = useState<View>({kind:'library'});
+  const [returnSection,setReturnSection] = useState<SuitcaseSection>();
   const [recipient,setRecipient] = useState(false);
   const [preferences,setPreferences] = useState(defaultPreferences);
   const [confirm,setConfirm] = useState<Confirm|null>(null);
@@ -192,12 +199,18 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   },[retry,store]);
   useEffect(() => {
     if (!focused.current) {focused.current=true;return;}
+    if(view.kind==='library' && returnSection) {
+      const suitcase=root.current?.querySelector('#jg-suitcase');
+      suitcase?.querySelector<HTMLButtonElement>(`button[aria-label="${returnSection}"]`)?.focus({preventScroll:true});
+      suitcase?.scrollIntoView({block:'start',behavior:'instant'});
+      return;
+    }
     const target = restoreId ? root.current?.querySelector<HTMLElement>(`[data-stop-id="${restoreId}"]`) :
       root.current?.querySelector<HTMLElement>('[data-jl-focus],[data-letters-heading]');
     target?.focus({preventScroll:true});
     if(restoreId)target?.scrollIntoView({block:'nearest'});
     else root.current?.scrollIntoView({block:'start'});
-  },[view.kind,restoreId]);
+  },[view.kind,restoreId,returnSection]);
 
   function go(next:View) {setError('');setConfirm(null);setView(next);}
   function workspace(next:SavedJourney) {latest.current=next;setEntry(next);}
@@ -218,8 +231,13 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     go({kind:'library'});
     setLoading(true);setRetry(n=>n+1);
   }
-  function pickJourney(id:string) {
-    void act(async()=>{workspace(await store.loadJourney(id));setRecipient(false);go({kind:'journey',intro:true});});
+  function pickJourney(id:string,section?:SuitcaseSection) {
+    void act(async()=>{
+      workspace(await store.loadJourney(id));
+      setReturnSection(section);
+      setRecipient(false);
+      go({kind:'journey',intro:true});
+    });
   }
   function savePlan(plan:JourneyPlan) {
     void act(async()=>{
@@ -265,6 +283,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     void act(async()=>{
       const result = await readJourneyBackup(file);
       await commit(copyJourney(result,false),0);
+      setReturnSection(undefined);
       setRecipient(false);go({kind:'journey',intro:true});
     });
   }
@@ -297,7 +316,9 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     {!confirm&&alert}
     {busy&&scope&&<p className="jl-small" role="status">Syncing journey…</p>}
     {view.kind==='library'&&<JourneyLibrary items={items} loading={loading} busy={busy||loadError} cloud={!!scope}
-      pick={pickJourney} create={destination=>{setRecipient(false);go({kind:'new',destination});}} importFile={()=>upload.current?.click()}/>}
+      returnSection={returnSection} pick={pickJourney}
+      create={(destination,section)=>{setReturnSection(section);setRecipient(false);go({kind:'new',destination});}}
+      importFile={()=>upload.current?.click()}/>}
     {(view.kind==='new'||view.kind==='edit')&&<JourneySetup key={view.kind} original={view.kind==='edit'?journey:undefined}
       destination={view.kind==='new'?view.destination:null}
       busy={busy} cancel={()=>go({kind:view.kind==='edit'?'journey':'library'})} save={savePlan}/>}
