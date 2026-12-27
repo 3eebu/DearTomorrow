@@ -52,7 +52,15 @@ Choose **Review journey** to see each opening. Select any row with a tap, click,
 
 Save the itinerary or choose a journey from the suitcase. In **Prepare letters**, select a numbered marker or its matching row to write, edit or preview the envelope. In **Opening view**, the same controls take you to the reader. A waiting letter shows its countdown. Choosing a marker never releases a seal by itself. Returning from the reader or editor restores keyboard focus to the control you used.
 
-The map uses the globe’s Natural Earth terrain and the saved schedule, including custom openings. Nearby markers move apart for touch access, with fine lines pointing to the scheduled positions. The plane returns to scheduled progress after a replay. It does not track the physical flight. Selecting a locked marker in a shared journey focuses its status in the list. Check for newly available envelopes to request updated access from the server.
+The map uses the globe’s Natural Earth terrain and the saved schedule, including custom openings. Nearby markers move apart for touch access, with fine lines pointing to the scheduled positions. The plane returns to scheduled progress after a replay. It does not track the physical flight.
+
+## Recipient reader (22H)
+
+Choose **Opening view** and select a marker or envelope. The ticket shows the same opening moment in the departure and arrival time zones, plus a custom zone if different. **Release the seal** opens the letter. Previous and next move between prepared envelopes without opening them. Back restores focus to the last envelope you visited, on the map or in the list.
+
+Guest previews follow the device clock. In Our Space, a sealed letter that the server has withheld appears as a generic envelope. The reader requests a fresh copy once when its countdown expires, including on return to a hidden tab. **Check opening time** lets the recipient retry if the server still holds the letter. The recipient can read a released letter without changing the sender’s saved copy. No automatic message is sent.
+
+Chrome coverage includes a guest clock change in both directions, page turns, touch navigation, reduced motion and returning to the map. A separate component check used simulated server responses. The local PostgreSQL policy test in `tests/accounts-policies.test.cjs` exercises two fictional accounts, a draft, a custom release, a fresh read and revocation. Hosted accounts and physical devices remain unverified for this stage.
 
 ## Scheduling and locations
 

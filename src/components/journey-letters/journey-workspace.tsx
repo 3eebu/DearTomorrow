@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { StationeryDialog } from '@/components/stationery-dialog';
 import {cloudJourneys} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
-import { LetterReader } from '@/components/letters/letter-reader';
+import { JourneyReader } from './journey-reader';
 import { LetterStudio } from '@/components/letters/letter-studio';
 import { countdown } from '@/lib/letter-time';
 import { defaultEnvelope, defaultPreferences, editLetter, type Letter } from '@/lib/letters';
@@ -192,6 +192,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   const returnMarker = useRef<number|null>(null);
   const journey = entry?.journey;
   const restoreId = view.kind==='journey' ? view.returnTo : undefined;
+  const readerIndex = view.kind==='reader' ? view.index : null;
 
   useEffect(() => {
     let active = true;
@@ -216,7 +217,7 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     target?.focus({preventScroll:true});
     if(restoreId)target?.scrollIntoView({block:'nearest'});
     else root.current?.scrollIntoView({block:'start'});
-  },[view.kind,restoreId,returnSection]);
+  },[view.kind,readerIndex,restoreId,returnSection]);
 
   function go(next:View) {setError('');setConfirm(null);setView(next);}
   function workspace(next:SavedJourney) {latest.current=next;setEntry(next);}
@@ -316,7 +317,6 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     {loadError&&<button className="jl-link" onClick={loadLibrary}>Try again</button>}</div>;
   const activeIndex = view.kind==='studio'||view.kind==='reader'?view.index:null;
   const activeLetter = activeIndex===null?null:journey?.checkpoints[activeIndex].letter;
-  const activeTime = journey&&activeIndex!==null?checkpointTimes(journey)[activeIndex]:null;
   return <section className="jl-root" ref={root} aria-label="Journeys workspace">
     <input ref={upload} type="file" hidden accept=".json,application/json" aria-label="Import Journeys backup"
       onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)importFile(file);}}/>
@@ -342,19 +342,11 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
         exit={()=>returnFrom(view.index)} backup={letter=>exportDraft(letter,view.index)}
         sealed={()=>{setRecipient(true);go({kind:'reader',index:view.index,arriving:true});}}/>
     </div>}
-    {view.kind==='reader'&&journey&&activeLetter&&activeTime!==null&&<div className="lt-workspace jl-letter-stage">
-      <section className="lt-reading-room">
-        <div className="lt-room-nav">
-          <button onClick={()=>returnFrom(view.index)} disabled={busy}>← Back to journey</button>
-          <span>{journey.checkpoints[view.index].label}</span>
-        </div>
-        <LetterReader key={activeLetter.id} letter={activeLetter} preferences={preferences}
-          savePreferences={patch=>setPreferences(previous=>({...previous,...patch}))}
-          opening={{instant:activeTime,label:formatJourneyTime(activeTime,checkpointZone(journey,view.index))}}
-          opened={()=>recordOpening(view.index)} arriving={view.arriving}
-          finishArrival={()=>setView(v=>v.kind==='reader'?{...v,arriving:false}:v)}/>
-      </section>
-    </div>}
+    {view.kind==='reader'&&journey&&activeLetter&&<JourneyReader journey={journey} index={view.index}
+      preferences={preferences} savePreferences={patch=>setPreferences(previous=>({...previous,...patch}))}
+      busy={busy} back={()=>returnFrom(view.index)} visit={index=>choose(index,returnMarker.current!==null)}
+      opened={()=>recordOpening(view.index)} arriving={view.arriving}
+      finishArrival={()=>setView(v=>v.kind==='reader'?{...v,arriving:false}:v)}/>}
     {confirm&&journey&&<StationeryDialog className="jl-dialog" size="small" busy={busy} onClose={()=>setConfirm(null)}
       title={confirm.action==='delete'?'Delete this journey?':journey.checkpoints[confirm.index].label}>
       {alert}

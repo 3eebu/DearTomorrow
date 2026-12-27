@@ -3,6 +3,42 @@ const {test} = require('node:test');
 const {randomUUID} = require('node:crypto');
 const {sandbox} = require('./accounts-db-fixture.cjs');
 
+test('a shared journey releases only due envelopes on a fresh read and stops after revocation',()=>sandbox(async({ids,fn,listing,commit,entry,request})=>{
+  const load=require('./load-book-model.cjs');
+  const {createJourney,createCheckpointLetter,checkpointTimes,resolveJourneyPlan,validateJourney}=load('./journey-letters');
+  const {sealLetter}=load('./letters');
+  const {resolveRelease}=load('./letter-time');
+  const timing=(hours,zone='UTC')=>({wall:new Date(Date.now()+hours*3600000).toISOString().slice(0,16),zone,occurrence:'earlier'});
+  const journey=createJourney(resolveJourneyPlan({name:'Across the sea',dedication:'',
+    from:{name:'London',point:null},to:{name:'Tokyo',point:null},departure:timing(-2),arrival:timing(10)}));
+  journey.checkpoints.forEach((stop,i)=>{
+    const letter=createCheckpointLetter(journey,i);
+    letter.pages[0].text='Private page '+i;
+    stop.letter=i===0?letter:sealLetter(letter,Date.now());
+  });
+  journey.checkpoints[2].custom=resolveRelease(timing(1));
+  await commit(ids.a,'journeys',0,[entry(validateJourney(journey))]);
+  const [{id}]=await listing(ids.a);
+  const pending=await request(ids.a,ids.b);
+  await fn(ids.b,'dt_connection_action',['accept',pending.id]);
+  await fn(ids.a,'dt_share',[id,true]);
+  const read=()=>fn(ids.b,'dt_read_document',[id]);
+  const first=await read();
+  const projected=validateJourney(first.payload);
+  assert.deepEqual(first.gates.map(g=>g.instant),Array.from(checkpointTimes(journey)));
+  assert.equal(first.gates[0].sealed,false);
+  assert.equal(first.gates[2].sealed,true);
+  assert.equal(projected.checkpoints[1].letter.pages[0].text,'Private page 1');
+  assert.doesNotMatch(JSON.stringify(first),/Private page [02345]/);
+  journey.checkpoints[2].custom=resolveRelease(timing(-1));
+  await commit(ids.a,'journeys',1,[entry(validateJourney(journey))]);
+  const refreshed=await read();
+  assert.equal(validateJourney(refreshed.payload).checkpoints[2].letter.pages[0].text,'Private page 2');
+  assert.doesNotMatch(JSON.stringify(refreshed),/Private page [0345]/);
+  await fn(ids.a,'dt_share',[id,false]);
+  assert.equal(await read(),null);
+}));
+
 test('verified identities have private profiles, stable permanent IDs, and capped ID-only lookups',()=>sandbox(async({ids,act,fn,profile})=>{
   const [a,b]=await Promise.all([profile(ids.a),profile(ids.b)]);
   assert.equal(a.display_name,b.display_name);

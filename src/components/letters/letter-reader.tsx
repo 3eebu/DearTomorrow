@@ -5,10 +5,10 @@ import { canOpen, scenes, type Letter, type Preferences } from '@/lib/letters';
 import { countdown, releaseLabel } from '@/lib/letter-time';
 import { EnvelopeObject, InkDrawing, motionMs, PagePhoto, PageWords, PaperSurface, useReducedMotion, type Face, type Phase } from './letter-objects';
 
-export function LetterReader({letter,preferences,savePreferences,opened,example=false,arriving=false,finishArrival,opening}:{
+export function LetterReader({letter,preferences,savePreferences,opened,example=false,arriving=false,finishArrival,opening,heading}:{
   letter:Letter;preferences:Preferences;savePreferences:(patch:Partial<Preferences>)=>void;
   opened:()=>Promise<boolean>;example?:boolean;arriving?:boolean;finishArrival:()=>void;
-  opening?:{instant:number;label:string};
+  opening?:{instant:number;now:number|null};heading?:string;
 }){
   const [phase,setPhase]=useState<Phase>(arriving?'sealing':'rest');
   const [face,setFace]=useState<Face>(arriving?'back':'front');
@@ -34,10 +34,10 @@ export function LetterReader({letter,preferences,savePreferences,opened,example=
     if(focusNext.current==='envelope')envAction.current?.focus({preventScroll:true});
     focusNext.current=null;
   },[phase,reading]);
-  const release=opening??(letter.release?{instant:letter.release.instant,label:releaseLabel(letter.release)}:undefined);
+  const release=letter.release?{instant:letter.release.instant,label:releaseLabel(letter.release)}:undefined;
   const releaseInstant = release?.instant;
   const gate=opening&&letter.state!=='opened'?opening.instant:undefined;
-  const available=canOpen(letter,now)&&(gate===undefined||now>=gate);
+  const available=canOpen(letter,now)&&(gate===undefined||(opening?.now!=null&&opening.now>=gate));
   useEffect(()=>{
     if(releaseInstant===undefined||available)return;
     const timeout=window.setInterval(()=>setNow(Date.now()),1000);
@@ -68,7 +68,7 @@ export function LetterReader({letter,preferences,savePreferences,opened,example=
   return <div className="lt-reading-table" data-scene={preferences.scene} aria-label="Reading table">
     <ReadingAtmosphere scene={preferences.scene} paused={preferences.paused}/>
     <header className="lt-table-bar">
-      <div><h2 ref={content} tabIndex={-1} data-letters-heading>{letter.title||'Untitled letter'}</h2>
+      <div><h2 ref={content} tabIndex={-1} data-letters-heading>{heading||letter.title||'Untitled letter'}</h2>
         {letter.kind==='when'&&letter.label&&<p className="lt-opening-label">Open when {letter.label}</p>}</div>
       <button aria-expanded={atmosphere} onClick={()=>setAtmosphere(!atmosphere)}>{scenes[preferences.scene]} <span aria-hidden="true">⌄</span></button>
     </header>

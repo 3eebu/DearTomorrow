@@ -6,6 +6,7 @@ import {BookReader} from '@/components/memory-books/book-reader';
 import {SharedTree} from '@/components/memory-tree/memory-tree-workspace';
 import {useJourneyClock} from '@/components/journey-letters/use-journey-clock';
 import {JourneyMap} from '@/components/journey-letters/journey-map';
+import {JourneyReader} from '@/components/journey-letters/journey-reader';
 import {RouteTimes} from '@/components/journey-letters/journey-ticket';
 import {defaultPreferences,type Letter} from '@/lib/letters';
 import {checkpointTimes,journeyProgress,type Journey} from '@/lib/journey-letters';
@@ -25,25 +26,34 @@ function ReadLetter({letter,owner}:{letter:Letter;owner:boolean}) {
       savePreferences={patch=>setPreferences(previous=>({...previous,...patch}))} opened={async()=>true} finishArrival={()=>{}}/>
   </section></div>;
 }
-function ReadJourney({journey,view,reload}:{journey:Journey;view:View;reload:()=>void}) {
+function ReadJourney({journey,view,reload,loading}:{journey:Journey;view:View;reload:()=>void;loading:boolean}) {
   const [index,setIndex]=useState<number|null>(null);
+  const [preferences,setPreferences]=useState(defaultPreferences);
   const content=useRef<HTMLDivElement>(null);
   const list=useRef<HTMLOListElement>(null);
   const now=useJourneyClock(index===null)??journey.departure.instant;
   const [active,highlight]=useState<number>();
-  const returnTo=useRef<string|null>(null);
-  const letter=index===null?null:journey.checkpoints[index]?.letter;
+  const returnTo=useRef<{index:number;marker:boolean}|null>(null);
+  const letterId=index===null?null:journey.checkpoints[index]?.letter?.id;
   useEffect(()=>{
     if(index===null){
-      if(returnTo.current)content.current?.querySelector<HTMLElement>(returnTo.current)?.focus();
+      if(returnTo.current){
+        const {index:i,marker}=returnTo.current;
+        const row=list.current?.children[i] as HTMLElement|undefined;
+        const target=marker?content.current?.querySelector<HTMLElement>(`[data-route-index="${i}"]`):row?.querySelector('button');
+        (target??row)?.focus();
+      }
       returnTo.current=null;
       return;
     }
-    content.current?.querySelector<HTMLElement>('[data-letters-heading]')?.focus();
-  },[index,letter]);
-  if(letter)return <div ref={content}>
-    <button className="dt-account-link" onClick={()=>setIndex(null)}>← Back to envelopes</button>
-    <ReadLetter key={letter.id} letter={letter} owner={view.owned}/>
+    content.current?.querySelector<HTMLElement>('[data-jl-focus]')?.focus({preventScroll:true});
+    content.current?.querySelector('.jr-reader')?.scrollIntoView({block:'start'});
+  },[index,letterId]);
+  if(index!==null)return <div ref={content} className="jl-root">
+    <JourneyReader journey={journey} index={index} busy={loading} back={()=>setIndex(null)}
+      visit={i=>visit(i,!!returnTo.current?.marker)}
+      preferences={preferences} savePreferences={patch=>setPreferences(previous=>({...previous,...patch}))}
+      account={{owned:view.owned,gates:view.gates,reload}} opened={async()=>true} finishArrival={()=>{}}/>
   </div>;
   const times=checkpointTimes(journey);
   // A recipient only gets letter content when the server has released it.
@@ -55,8 +65,8 @@ function ReadJourney({journey,view,reload}:{journey:Journey;view:View;reload:()=
   });
   function visit(i:number,marker:boolean){
     const row=list.current?.children[i] as HTMLElement|undefined;
-    if(!journey.checkpoints[i].letter){row?.focus();return;}
-    returnTo.current=marker?`[data-route-index="${i}"]`:`li:nth-child(${i+1}) button`;
+    if(!journey.checkpoints[i].letter&&!view.gates[i]?.sealed){row?.focus();return;}
+    returnTo.current={index:i,marker};
     setIndex(i);
   }
   return <div className="jl-root" ref={content}>
@@ -70,10 +80,11 @@ function ReadJourney({journey,view,reload}:{journey:Journey;view:View;reload:()=
           onFocus={()=>highlight(i)} onBlur={()=>highlight(undefined)}>
           <div><strong>{i+1}. {stop.label}</strong>
           <small>{stops[i].status}</small></div>
-          {stop.letter&&<button className="dt-account-secondary" onClick={()=>visit(i,false)}>Open envelope {i+1}</button>}</li>;
+          {(stop.letter||view.gates[i]?.sealed)&&<button className="dt-account-secondary" onClick={()=>visit(i,false)}>
+            {stop.letter?'Open':'View'} envelope {i+1}</button>}</li>;
       })}
     </ol>
-    {!view.owned&&<button className="dt-account-link" onClick={reload}>Check for newly available envelopes</button>}
+    {!view.owned&&<button className="dt-account-link" disabled={loading} onClick={reload}>Check for newly available envelopes</button>}
   </div>;
 }
 
@@ -112,6 +123,6 @@ export function MemoryViewer({owner,document,returnTo}:{owner:string;document:st
     if(view.kind==='letters')return <ReadLetter letter={validateDocument('letters',view.payload)} owner={view.owned}/>;
     if(view.kind==='books')return <BookReader book={validateDocument('books',view.payload)} onExit={()=>router.push(returnTo)} startWrapped/>;
     if(view.kind==='trees')return <SharedTree tree={validateDocument('trees',view.payload)}/>;
-    return <ReadJourney journey={validateDocument('journeys',view.payload)} view={view} reload={()=>void reload()}/>;
+    return <ReadJourney journey={validateDocument('journeys',view.payload)} view={view} loading={loading} reload={()=>void reload()}/>;
   } catch {return <p role="alert">This memory could not be read. Your saved copy was kept.</p>;}
 }

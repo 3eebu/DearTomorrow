@@ -227,6 +227,9 @@ async function run() {
     await button(page,'Skip animation').click();
     assert.equal(await button(page,'Waiting for its day').isDisabled(),true);
     assert.match(await page.locator('[data-countdown]').innerText(),/2h 15m/);
+    const clocks=page.locator('.jr-clocks');
+    assert.match(await clocks.innerText(),/Lahore[\s\S]*10:15 PM[\s\S]*London[\s\S]*5:15 PM/);
+    assert.equal(await button(page,'Next envelope').count(),0);
     assert.equal(await page.getByText(sentence,{exact:true}).count(),0);
     await shot(page,'journey-locked-envelope','.jl-letter-stage');
     await button(page,'← Back to journey').click();
@@ -238,6 +241,12 @@ async function run() {
     await page.locator('[data-route-index="0"]:focus').waitFor();
     await page.clock.setFixedTime(new Date('2026-11-22T17:16:00Z'));
     await button(page,/^Route marker 1, On the doorstep, Ready to open/).click();
+    await button(page,'Release the seal').waitFor();
+    await page.clock.setFixedTime(beforeFlight);
+    await button(page,'Waiting for its day').waitFor();
+    await page.clock.setFixedTime(new Date('2026-11-22T17:16:00Z'));
+    await button(page,'Release the seal').waitFor();
+    assert.equal(await page.locator('[data-countdown]').count(),0);
     await button(page,'Release the seal').click();
     await page.getByRole('status').filter({hasText:'Unfolding the letter'}).waitFor();
     await page.getByText(sentence,{exact:true}).waitFor();
@@ -402,6 +411,15 @@ async function run() {
       await button(mobile,'Release the seal').click();
       await mobile.getByText('I thought of you at every turn.',{exact:true}).waitFor();
       assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width);
+      assert.ok(await button(mobile,'Next envelope').isDisabled());
+      await button(mobile,'Previous envelope').tap();
+      await mobile.locator('.jr-postmark h2:focus').waitFor();
+      assert.match(await mobile.locator('.jr-postmark').innerText(),/5 of 6/i);
+      assert.equal(await mobile.getByText('I thought of you at every turn.',{exact:true}).count(),0);
+      assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width);
+      await button(mobile,'← Back to journey').tap();
+      await mobile.locator(width<600?'[data-route-index="4"]:focus':'.jl-envelope-list button:focus').waitFor();
+      if(width>=600)assert.equal(await envelope(mobile,5).evaluate(node=>node===document.activeElement),true);
       await device.close();
     }
     const offline=await browser.newContext({reducedMotion:'reduce'});
