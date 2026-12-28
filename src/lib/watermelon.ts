@@ -1,12 +1,15 @@
-// The simulation stays in the same coordinates at every display size.
+// The playfield, portraits and contact circles all use the same reference pixels.
+export const boardWidth=645, boardHeight=1041, spawnY=72;
 export const fruits = [
-  {name:'Blueberry',r:16}, {name:'Cherry',r:21}, {name:'Lime',r:26},
-  {name:'Plum',r:32}, {name:'Orange',r:39}, {name:'Peach',r:47},
-  {name:'Apple',r:56}, {name:'Pear',r:66}, {name:'Honeydew',r:79},
-  {name:'Watermelon',r:96},
+  {name:'Cherry',r:23.5}, {name:'Strawberry',r:34}, {name:'Grape',r:48.5},
+  {name:'Pear',r:53.5}, {name:'Orange',r:68.5}, {name:'Apple',r:82},
+  {name:'Lemon',r:82.5}, {name:'Peach',r:115.5}, {name:'Pineapple',r:138},
+  {name:'Melon',r:194}, {name:'Watermelon',r:225},
 ] as const;
 export const last = fruits.length-1;
-export const left=16, right=416, floor=538, brim=110, step=1/120;
+export const left=0, right=boardWidth, floor=1030, brim=160, step=1/120;
+// Preserve drop timing as the field gets taller.
+const scale=(floor-spawnY)/488;
 export const swapGoal=5;
 export const bestKey='dear-tomorrow.watermelon.best.v1';
 export type Fruit = {
@@ -19,12 +22,9 @@ export function fruit(level:number,x:number,y:number,landed=true):Fruit {
 }
 
 export function orchard(random=Math.random){
-  const current=Math.floor(random()*3);
-  // The first drop always has a match waiting in the basket.
-  const levels=[4,current,5,3,2];
-  const items=levels.map((level,i)=>fruit(level,[68,139,216,300,374][i],floor-fruits[level].r));
-  return {items,blooms:[] as Bloom[],score:0,merges:0,watermelons:0,current,
-    next:(current+1+Math.floor(random()*3))%4,aim:216,cooldown:0,warning:0,over:false,
+  // Start with a clean field and a guaranteed pair.
+  return {items:[] as Fruit[],blooms:[] as Bloom[],score:0,merges:0,watermelons:0,current:0,
+    next:0,aim:boardWidth/2,cooldown:0,warning:0,over:false,
     drops:0,charge:swapGoal,quiet:1,sleep:true,random};
 }
 export type Orchard=ReturnType<typeof orchard>;
@@ -42,12 +42,12 @@ export function swap(s:Orchard){
 }
 export function drop(s:Orchard){
   if(s.over||s.cooldown>0)return false;
-  const item=fruit(s.current,s.aim,50,false);
-  item.vy=45;
+  const item=fruit(s.current,s.aim,spawnY,false);
+  item.vy=45*scale;
   item.age=0;
   s.items.push(item);
   s.current=s.next;
-  s.next=Math.floor(s.random()*5);
+  s.next=s.drops===0?1+Math.floor(s.random()*4):Math.floor(s.random()*5);
   aimAt(s,s.aim);
   s.cooldown=.42;
   s.drops++;
@@ -64,7 +64,7 @@ function confine(f:Fruit){
   }
   if(f.y>=floor-r){
     f.y=floor-r;
-    if(f.vy>0)f.vy=f.vy>95?-.21*f.vy:0;
+    if(f.vy>0)f.vy=f.vy>95*scale?-.21*f.vy:0;
     f.vx*=.965;
     f.landed=true;
   }
@@ -86,7 +86,7 @@ function combine(s:Orchard,i:number,j:number){
   if(level===last)s.watermelons++;
   const bigger=fruit(level,x,y);
   bigger.vx=(a.vx+b.vx)*.35;
-  bigger.vy=-78;
+  bigger.vy=-78*scale;
   bigger.age=0;
   confine(bigger);
   s.items[i]=bigger;
@@ -113,7 +113,7 @@ function contacts(s:Orchard){
       b.x+=nx*depth*(1-share);b.y+=ny*depth*(1-share);
       const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
       if(vn>=0)continue;
-      const push=-(vn<-100?1.18:1)*vn;
+      const push=-(vn<-100*scale?1.18:1)*vn;
       const slide=((b.vx-a.vx)*ny-(b.vy-a.vy)*nx)*.045;
       const ix=push*nx-slide*ny,iy=push*ny+slide*nx;
       a.vx-=ix*share;a.vy-=iy*share;
@@ -133,7 +133,7 @@ export function advance(s:Orchard){
         f.restX=f.x;
         f.restY=f.y;
       }
-      f.vy+=1480*step;
+      f.vy+=1480*scale*step;
       f.vx*=.998;
       f.x+=f.vx*step;f.y+=f.vy*step;
       confine(f);

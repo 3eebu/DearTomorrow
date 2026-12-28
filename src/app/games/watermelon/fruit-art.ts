@@ -1,58 +1,113 @@
-// Original little orchard portraits. Each is drawn once at sprite resolution
-// and shared between the playfield, the queue and the growth chart.
-const palettes=[
-  ['#a1b7ff','#6675cd','#414093','#34316d'],
-  ['#ff9481','#fa5263','#cf2c4b','#922845'],
-  ['#ebf787','#bad954','#70ae46','#508439'],
-  ['#e1a0ef','#ad6acd','#8247ae','#653582'],
-  ['#ffde75','#ffad3d','#f48020','#bf6220'],
-  ['#fff0a5','#ffa997','#f6747b','#cf575d'],
-  ['#ff9975','#fa5751','#d33139','#ac3532'],
-  ['#ffed80','#e5db50','#b5b944','#868832'],
-  ['#eff994','#b6dc80','#70b680','#40825b'],
-  ['#b4eb87','#57c68c','#239b74','#16674e'],
-];
-const leaf='<path d="M0 -38 Q-3 -47 4 -51" fill="none" stroke="#754029" stroke-width="3.8" stroke-linecap="round"/><path d="M1 -43 Q8 -58 24 -51 Q17 -35 1 -43Z" fill="#64ac50" stroke="#42773c" stroke-width="1.8"/><path d="M3 -44l13 -5" stroke="#cae782" stroke-width="1.6"/>';
-const lines=(numbers:number[],make:(n:number)=>string)=>numbers.map(make).join('');
-const details=[
-  '<path d="M-20 -28l6 -11 7 9 12 -4 -4 11 8 7 -13 1 -7 8 -4 -10 -13 -4Z" fill="#4b5098"/><ellipse cx="-10" cy="-23" rx="7" ry="5" fill="#363475"/>',
-  '<path d="M-1 -33Q-5 -48 13 -54" fill="none" stroke="#743b31" stroke-width="4"/><path d="M6 -49q-21 -14 -30 0 18 10 30 0Z" fill="#619748"/>',
-  lines([-30,-15,0,15,30],x=>'<ellipse cx="'+x+'" cy="'+(-27+x*x/95)+'" rx="2" ry="3" fill="#739e34" opacity=".6"/>'),
-  '<path d="M4 -42 Q-8 -32 0 -13 M5 39 Q-2 33 1 27" fill="none" stroke="#643d91" stroke-width="3" opacity=".65"/>',
-  '<path d="M0 -34l-10 -4 7 -1 3 -6 4 6 9 -1 -8 5 -3 6Z" fill="#679445"/>'+lines([0,1,2,3,4,5,6,7],n=>'<circle cx="'+(Math.cos(n*9)*32)+'" cy="'+(Math.sin(n*9)*32)+'" r="1.5" fill="#e37e23"/>'),
-  '<path d="M-1 -37Q10 -24 5 -10M0 43q7 -6 5 -13" stroke="#ee7573" stroke-width="2.5" fill="none"/>',
-  '<path d="M-12 -36 Q-2 -26 13 -35" fill="none" stroke="#cd3731" stroke-width="3"/>',
-  '<path d="M-29 27l1 1m-6 -7 1 1m61 4 1 1m-6 5 1 1M-5 -26l1 1M5 -23l1 1" stroke="#98852e" stroke-width="2" stroke-linecap="round"/>',
-  '<g stroke="#fcfaa7" stroke-width="1.4" opacity=".64" fill="none">'+lines([-48,-32,-16,0,16,32,48],x=>'<path d="M'+x+' -60l42 120m-42 -120l-42 120"/>')+'</g>',
-  '<g fill="#16795b" opacity=".83">'+lines([-1,1],k=>'<g transform="scale('+k+' 1)"><path d="M3 -46Q23 -32 21 -13L16 -19 15 -14Q13 -33 3 -46M19 -42Q55 -12 32 29L34 15 30 20Q42 -8 19 -42M5 46Q10 32 11 24L15 29 21 22Q17 38 5 46"/></g>')+'</g>',
-];
-const berry='M0 -41C13 -49 38 -36 42 -16C53 21 26 45 0 44C-25 45 -53 20 -42 -16C-37 -37 -12 -49 0 -41Z';
-const shapes:Record<number,string>={
-  1:berry,5:berry,6:berry,
-  7:'M-23 -31Q-17 -44 0 -44Q17 -44 23 -31C27 -18 44 -12 44 11Q43 45 0 44Q-43 45 -44 11C-44 -12 -27 -18 -23 -31Z',
-};
-function portrait(i:number){
-  const [light,base,dark,edge]=palettes[i];
-  const outline=shapes[i]??'M0 -44a44 44 0 1 0 .01 0Z';
-  const face=i===0?'#211b47':'#572d32';
-  const eyes=lines([-1,1],side=>{
-    const wink=(i===5&&side===1)||i===3||i===9;
-    const x=side*14;
-    return '<ellipse cx="'+side*22+'" cy="12" rx="6.4" ry="3.8" fill="#ff7682" opacity=".74"/>'+
-      (wink?'<path d="M'+(x-4.5)+' 4q4 -8 9 0" stroke="'+face+'" stroke-width="3.6" stroke-linecap="round" fill="none"/>':
-      '<ellipse cx="'+x+'" cy="2" rx="3.7" ry="5.4" fill="'+face+'"/><circle cx="'+(x-1)+'" cy=".1" r="1.25" fill="white"/>');
-  });
-  const smile=i===4||i===9||i===1?'<path d="M-7 9Q0 11 7 9Q5 20 0 19Q-5 20 -7 9" fill="#772f36" stroke="#56272b" stroke-width="2"/><path d="M-4 16q4 -4 8 0Q0 21 -4 16" fill="#ff8991"/>':
-    '<path d="M-5 10q5 7 10 0" stroke="'+face+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -56 112 112" width="336" height="336">
-  <defs><radialGradient id="f" cx="34%" cy="22%" r="80%"><stop stop-color="${light}"/><stop offset=".59" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></radialGradient><clipPath id="skin"><path d="${outline}"/></clipPath></defs>
-  <path d="${outline}" fill="url(#f)" stroke="${edge}" stroke-width="2.4"/>
-  <g clip-path="url(#skin)"><path d="M-47 -4Q-21 63 46 4V48H-48" fill="${edge}" opacity=".14"/></g>
-  <g ${i===8?'clip-path="url(#skin)"':''}>${details[i]}</g>
-  ${[2,3,4,5,6,7].includes(i)?leaf:''}
-  <path d="M-32 -16Q-29 -23 -23 -26" stroke="#fffcea" stroke-width="5.4" opacity=".72" fill="none" stroke-linecap="round"/>
-  <circle cx="-34" cy="-8" r="2.2" fill="white" opacity=".73"/>
-  <g transform="translate(0 ${i===7?5:1})">${eyes}${smile}</g></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+import {fruits} from '@/lib/watermelon';
+
+// All features stay inside the contact circle. The same drawing rolls in the
+// playfield and appears upright in the queue, fruit key and evolution wheel.
+function ink(colour:string,d:string,width=2.3){
+  return `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
-export const portraits=palettes.map((_,i)=>portrait(i));
+function paint(colour:string,d:string){
+  return `<path d="${d}" fill="${colour}"/>`;
+}
+function dot(x:number,y:number,r:number,c:string){
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+}
+function pair(x:number,y:number,r:number,c:string){
+  return dot(-x,y,r,c)+dot(x,y,r,c);
+}
+const gloss=`<ellipse cx="34" cy="-16" rx="6.1" ry="8.1" transform="rotate(-31 34 -16)" fill="white"/>`+
+  ink('#fff','M39 -3Q41 2 39 10',5.1);
+const seeds=[[-21,-19],[-7,-22],[7,-22],[21,-19],[-29,-5],[-14,-7],[0,-4],[15,-7],[28,-5]];
+const lattice=[-60,-30,0,30,60].map(y=>ink('#ffef2e',`M-60 ${y-38}L60 ${y+38}M-60 ${y+38}L60 ${y-38}`,3.4)).join('');
+const net=[-46,-24,0,24,46].map(x=>ink('#d8ff09',`M${x-14} -49Q${x+27} 0 ${x-12} 52 M-52 ${x-8}Q0 ${x+23} 53 ${x-8}`,3.7)).join('');
+const spiral='m0 0 c2 5 -5 6 -6 1 c-2 -10 15 -10 13 2';
+const stripes=[-1,1].map(sign=>`<g transform="scale(${sign} 1)">`+
+  paint('#009811','M6 -50L12 -42 10 -38 18 -29 16 -21 21 -13 18 1 23 16 17 25 19 30 10 49H26Q36 23 32 8L34 -4 28 -14 30 -24 21 -33 24 -44Z')+
+  paint('#008b14','M28 -44L36 -24 34 -21 41 -3 38 9 40 16 30 43 52 31V-37Z')+'</g>').join('');
+
+type Skin={core:string; shade:string; rim:string; art:string; shine?:string};
+const skins:Record<(typeof fruits)[number]['name'],Skin>={
+  Cherry:{
+    core:'#e54d83',shade:'#f12554',rim:'#da002e',
+    art:paint('#51f77a','M5 -30C-4 -35 -11 -22 -4 -14Q9 -10 6 -18L2 -21 6 -23Z')+
+      pair(22,12,4.4,'#392d41')+pair(21,10,1.45,'#fff')+
+      ink('#492438','M-4 20q4 8 8 0',2.7)+ink('#fec2c7','M-26 21l-2 4M-20 21l-2 4M21 21l-2 4M27 21l-2 4'),
+    shine:ink('#fff','M-37 -13Q-41 -6 -40 1',4.8)+dot(-39,10,2.7,'white'),
+  },
+  Strawberry:{
+    core:'#ff8686',shade:'#f36768',rim:'#ef4f4e',
+    art:paint('#25ec62','M-29 -34Q0 -51 29 -34Q14 -35 5 -38Q9 -33 16 -32Q5 -30 0 -36Q-6 -30 -18 -32Q-9 -34 -6 -38Z')+
+      seeds.map(([x,y])=>ink('#db212b',`M${x} ${y}v3.5`,2)).join('')+
+      ink('#b40915','M-27 13q5 -9 12 -2M15 11q7 -7 12 2M2 17q-7 3 -1 6q-6 5 1 8M-28 22l-2 3m7 -3l-2 3M23 22l-2 3m7 -3l-2 3',2.5),
+  },
+  Grape:{
+    core:'#e078fb',shade:'#d96bfc',rim:'#c439ff',
+    art:paint('#13d400','M-10 -29Q-4 -46 13 -46Q5 -39 -10 -29')+
+      ink('#c741e5','M-24 -1h3M21 -1h3',4.6)+ink('#67009f','M-21 9q3 -1 6 0M15 9q4 -1 6 0M0 20C-6 19 -6 35 0 35S6 20 0 20Z',2.5),
+    shine:gloss.replace('M39 -3Q41 2 39 10','M40 -2l.2 2'),
+  },
+  Pear:{
+    core:'#ffad42',shade:'#ffb553',rim:'#e7a900',
+    art:paint('#d68011','M-12 -17Q-13 -37 -2 -43L-5 -31Q0 -40 9 -39L-3 -27Q4 -33 19 -30Q14 -25 -4 -24Z')+
+      ink('#9e4e00','M-23 4q4 9 9 1M14 5q5 8 9 -1M-7 20q7 -8 14 0',2.5),
+  },
+  Orange:{
+    core:'#e78b53',shade:'#f38327',rim:'#ff6a28',
+    art:paint('#f68013','M-45 13Q-3 57 45 5Q41 42 0 48Q-37 44 -45 13Z')+
+      ink('#00840b','M-5 -30Q-1 -37 -3 -44M-2 -37Q5 -47 20 -34',3.8)+
+      paint('#15c300','M7 -41Q21 -40 27 -28Q18 -30 7 -41Z')+
+      pair(21,8,4.5,'#bb4004')+dot(-22,7,1.4,'#ffb77d')+dot(20,7,1.4,'#ffb77d')+
+      ink('#b94103','M-7 22q6 -8 14 0')+ink('#f6a76b','M-37 18q5 9 12 13',5)+dot(-38,-7,2.6,'#f5a86d'),
+  },
+  Apple:{
+    core:'#ff7d81',shade:'#ff4748',rim:'#fb1719',
+    art:paint('#ed3e40','M-19 -43Q-1 -20 16 -44Z')+
+      ink('#740c00','M-14 -45q2 7 13 9l1 3m-2 -4q6 -4 17 -4',3.8)+
+      paint('#12ca00','M-1 -37Q10 -40 17 -26Q11 -27 -1 -37Z')+
+      pair(23,7,4.35,'#910606')+ink('#8d0706','M-7 15h14a5 5 0 0 1 0 10H-7a5 5 0 0 1 0 -10M-4 15v10M4 15v10M-12 20h24',2.25),
+  },
+  Lemon:{
+    core:'#f6e668',shade:'#edda4d',rim:'#cfb401',
+    art:paint('#e5ae01','M3 -47Q-8 -42 -2 -24L2 -39L7 -46Z')+
+      [[-33,-19],[-28,-9],[-37,-8],[-29,0],[-38,4],[-32,13],[-34,19],[-24,20]].map(([x,y])=>dot(x,y,1.8,'#eac442')).join('')+
+      pair(15,10,3.9,'#896e08')+ink('#896e08','M-22 7q5 0 8 4M9 7q4 0 7 4M-4 25q4 -8 8 0',2.1),
+  },
+  Peach:{
+    core:'#f17ce7',shade:'#f764d1',rim:'#f526de',
+    art:paint('#fff1fd33','M-45 -10Q-7 28 45 -9Q37 33 -3 32Q-38 31 -45 -10Z')+
+      paint('#1fc800','M-2 -46Q13 -46 21 -29Q13 -32 -2 -46Z')+
+      ink('#b4095b','M-16 8l6 -2 -6 -3M16 8l-6 -2 6 -3M-11 16l15 -1q-3 15 -8 1M-23 15l1 1m4 -1l1 1M17 15l1 1m4 -1l1 1',1.95),
+  },
+  Pineapple:{
+    core:'#f4e30a',shade:'#ffdc0d',rim:'#ffbf00',
+    art:lattice+paint('#00c02b','M-16 -39Q-16 -47 -8 -46Q-4 -50 2 -47Q13 -49 15 -40Q4 -43 -16 -39Z')+
+      paint('#009d25','M-15 -39Q-12 -45 -6 -42Q5 -46 15 -39L9 -40L10 -35Q1 -38 -9 -35L-8 -39Z')+
+      ink('#a96100','M-18 5q4 6 10 0M8 5q6 6 10 0M-3 19q3 -2 6 0',2.3),
+  },
+  Melon:{
+    core:'#ceff56',shade:'#9dfe34',rim:'#69f000',
+    art:`<g transform="rotate(-24)">${net}</g>`+
+      ink('#008e0a','M-6 -45q5 8 16 11M4 -27q5 -8 16 -8',4.3)+dot(22,-34,3.2,'#008e0a')+
+      ink('#2a7700','M-20 6'+spiral+'M18 6'+spiral+'M-3 18q3 -.8 6 0',2.1),
+  },
+  Watermelon:{
+    core:'#7bda00',shade:'#5ec506',rim:'#00a614',
+    art:stripes+ink('#183f02','M-21 2l4 4 -4 3M21 2l-4 4 4 3M-8 12q4 7 8 0q4 7 8 0',2.5)+
+      ink('#d1fa61','M-24 14l-2 3m7 -3l-2 3M21 14l-2 3m7 -3l-2 3',1.6),
+  },
+};
+
+export const portraits=fruits.map(({name})=>{
+  const skin=skins[name];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="-50 -50 100 100">
+    <defs>
+      <radialGradient id="colour" cx="51%" cy="48%" r="52%">
+        <stop stop-color="${skin.core}"/><stop offset=".42" stop-color="${skin.core}"/>
+        <stop offset=".88" stop-color="${skin.shade}"/><stop offset="1" stop-color="${skin.rim}"/>
+      </radialGradient>
+      <clipPath id="edge"><circle r="46.5"/></clipPath>
+    </defs>
+    <circle r="48.25" fill="url(#colour)" stroke="${skin.rim}" stroke-width="3.5"/>
+    <g clip-path="url(#edge)">${skin.art}${skin.shine??gloss}</g>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+});

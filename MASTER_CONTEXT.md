@@ -20,7 +20,7 @@ This file carries decisions between laptops and cloud tasks. It cannot carry a p
 
 ## Hadu's Arcade · Watermelon Game
 
-The orchard, ten fruit illustrations and basket are original. Players aim with a pointer or the arrow keys and drop with a click, touch release, Space or Enter. Both players share a basket and score in Take turns. One swap is available at the start and five merges refill it. A pair of watermelons clears for 1,000 points. [The simulation](src/lib/watermelon.ts) runs at fixed steps independently of the display refresh rate.
+The eleven fruit portraits and lime playfield follow the screenshots Saad supplied. The game scales a 645 × 1041 field proportionally. Its wheel shows the merge order, while the two-column fruit key follows the reference layout. Each round starts empty with two cherries queued. Aim with a pointer or the arrow keys and drop with a click, touch release, Space or Enter. Both players share the field and score in Take turns. Swap works when the two queued fruits differ and recharges after five merges. A pair of watermelons clears for 1,000 points. [The simulation](src/lib/watermelon.ts) runs at fixed steps independently of the display refresh rate.
 
 The section is called **Hadu's Arcade**. Use the original project as a gameplay reference and keep its artwork, layout and account system separate. The founder wants to introduce games gradually, with options for solo players and couples. Register each released game in [the catalogue](src/lib/games.ts) to include it in the library and game picker. The fictional example stays separate.
 

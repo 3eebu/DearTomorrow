@@ -9,26 +9,45 @@ function basket(...items){
   return {...orchard(()=>0),items,sleep:false,quiet:0};
 }
 
-test('every starter has a reachable first match and a usable swap',()=>{
+test('the empty board offers two cherries and no phantom matches',()=>{
   for(const value of [0,.4,.85]){
     const s=orchard(()=>value);
-    const level=s.current;
-    assert.notEqual(s.current,s.next);
+    assert.equal(s.items.length,0);
+    assert.equal(s.current,0);
+    assert.equal(s.next,0);
+    assert.equal(swap(s),false);
     aimAt(s,139);
     assert.equal(drop(s),true);
     assert.equal(drop(s),false);
     assert.equal(swap(s),false);
     run(s,1.5);
+    assert.equal(s.score,0);
+    assert.equal(drop(s),true);
+    run(s,1.5);
     assert.equal(s.merges,1);
-    assert.equal(s.score,[5,15,30][level]);
-    assert.equal(s.items.length,5);
-    assert.equal(s.drops,1);
+    assert.equal(s.score,5);
+    assert.equal(s.items.length,1);
+    assert.equal(fruits[s.items[0].level].name,'Strawberry');
+    assert.equal(s.drops,2);
     assert.equal(s.warning,0);
+  }
+});
+
+test('every pair produces the next portrait and matching collision diameter',()=>{
+  const diameters=[47,68,97,107,137,164,165,231,276,388,450];
+  assert.deepEqual(Array.from(fruits,f=>2*f.r),diameters);
+  for(let i=0;i<last;i++){
+    const s=basket(fruit(i,280,600),fruit(i,280+fruits[i].r,600));
+    advance(s);
+    assert.equal(s.items.length,1);
+    assert.equal(s.items[0].level,i+1);
   }
 });
 
 test('swap exchanges the queue, respects the wall and recharges after five matches',()=>{
   const s=orchard(()=>0);
+  drop(s);
+  run(s,1);
   const {current,next}=s;
   aimAt(s,-100);
   assert.equal(s.aim,left+fruits[current].r);
@@ -90,8 +109,12 @@ test('a falling fruit can enter the basket and a rescued stack resets the warnin
 });
 
 test('a loaded column at rest puts the simulation to sleep',()=>{
-  const s=basket(fruit(4,200,floor-39),fruit(3,200,floor-110),
-    fruit(2,200,floor-168),fruit(1,200,floor-215),fruit(0,200,floor-252));
+  let base=floor;
+  const s=basket(...[4,3,2,1,0].map(i=>{
+    const f=fruit(i,200,base-fruits[i].r);
+    base-=2*fruits[i].r;
+    return f;
+  }));
   run(s,2);
   assert.equal(s.sleep,true);
   assert.equal(drop(s),true);
@@ -104,7 +127,7 @@ test('seeded full rounds stay inside the walls, score and finish',()=>{
     const random=()=>((k=Math.imul(1664525,k)+1013904223>>>0)/4294967296);
     const s=orchard(random);
     for(let n=0;n<500&&!s.over;n++){
-      aimAt(s,random()*432);
+      aimAt(s,random()*right);
       drop(s);
       run(s,.68);
       for(const f of s.items){
