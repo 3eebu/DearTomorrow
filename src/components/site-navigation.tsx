@@ -22,7 +22,8 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
   const pathname = usePathname();
   const current = destinations.findIndex(({path}) => pathname === path || pathname.startsWith(path + '/'));
   const [section, setSection] = useState(-1);
-  const active = pathname === '/' ? section : current >= 0 ? 1 : -1;
+  const inGames = pathname === '/games' || pathname.startsWith('/games/');
+  const active = pathname === '/' ? section : current >= 0 || inGames ? 1 : -1;
   const keepsakes = useId();
   const panel = useId();
   const shapeId = useId();
@@ -198,6 +199,9 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
                 <Link key={kind} href={path} aria-current={index === current ? 'page' : undefined}
                   onNavigate={closeFromLink}><KeepsakeSketch kind={kind}/>{name}</Link>
               ))}
+              <Link href="/games" aria-current={inGames ? 'page' : undefined} onNavigate={closeFromLink}>
+                <KeepsakeSketch kind="games"/>Games
+              </Link>
             </div>
             <div className="dt-site-ink-labels" style={{clipPath: `url("#${clipId}")`}} aria-hidden="true">
               <span>Our Story</span><span>Keepsakes</span>

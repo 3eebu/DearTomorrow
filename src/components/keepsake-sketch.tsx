@@ -2,6 +2,18 @@ import type {SpaceKind} from '@/lib/accounts/identity';
 
 // Shared miniature illustrations for the menu and Studio, in ink and muted washes.
 const drawings = {
+  games: <g>
+    <g transform="rotate(14 31 19)">
+      <rect x="20" y="6" width="23" height="24" rx="4" fill="#aa5c5a"/>
+      <path fill="#833e45" d="M20 21q1 5 5 5h13q4 0 5-5v5q0 4-5 4H24q-4 0-4-5z"/>
+      <path d="M25.5 11h.1m5.8 5.5h.1m5.8 5h.1" stroke="#fff1cf" strokeWidth="3.8"/>
+    </g>
+    <g transform="rotate(-14 17 29)">
+      <rect x="5" y="16" width="25" height="26" rx="5" fill="#f9e6c5"/>
+      <path d="M5 33q1 5 5 5h15q4 0 5-5v4q0 5-5 5H10q-5 0-5-5Z" fill="#d6aa7c"/>
+      <path d="M11 22h.1m12.5 0h.1M11 32h.1m12.5 0h.1M17.3 27h.1" strokeWidth="3.8"/>
+    </g>
+  </g>,
   letters: <g transform="rotate(-9 24 24)">
     <path fill="#d5b189" opacity=".45" stroke="none" d="M5 15l39-1-1 25-39-1z"/>
     <path fill="#f7e3bc" d="M4 12q18 1 38-.5L41.5 36Q25 35 4 36Z"/>
@@ -36,7 +48,7 @@ const drawings = {
   </>,
 };
 
-export function KeepsakeSketch({kind}:{kind:SpaceKind}) {
+export function KeepsakeSketch({kind}:{kind:SpaceKind|'games'}) {
   return <svg className="dt-keepsake-sketch" viewBox="0 0 48 48" width="40" height="40"
     fill="none" stroke="#664439" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round"
     aria-hidden="true" focusable="false">{drawings[kind]}</svg>;

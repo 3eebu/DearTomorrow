@@ -1,0 +1,61 @@
+.dt-games .dg-page {
+  width: min(100% - 3rem, 58rem);
+  margin-inline: auto;
+  padding-block: clamp(2.5rem, 6vw, 5rem) 6rem;
+  color: #492f29;
+}
+.dt-games .dg-page :is(h1,h2,h3,p,ul) { margin: 0; }
+.dt-games .dg-page p { line-height: 1.55; color: #72594c; text-wrap: pretty; }
+.dt-games .dg-library {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .55rem 1.25rem;
+  padding-bottom: clamp(2rem, 4.6vw, 3.25rem);
+  border-bottom: 1px solid #ccb9a4;
+}
+.dt-games .dg-library h1 { font-size: clamp(3.4rem, 7vw, 5rem); margin-bottom: 1rem; }
+.dt-games .dg-library .dt-keepsake-sketch { height: auto; width: clamp(5.25rem, 12vw, 8.75rem); transform: rotate(7deg); grid-row: 1/3; grid-column: 2; }
+.dt-games .dg-library .dg-soon { color: var(--wine); font: italic 1.2rem/1.5 'Playfair Display', Georgia, serif; }
+.dt-games .dg-library ul { grid-column: 1/-1; padding: 0; list-style: none; }
+.dt-games .dg-library a { display: flex; justify-content: space-between; align-items: baseline; padding: 1rem 0; gap: 1rem; border-top: 1px solid #d9c9ba; }
+.dt-games .dg-library a:hover { color: var(--wine); text-decoration: underline; }
+.dt-games .dg-boards { padding-top: clamp(1.6rem, 3vw, 2.6rem); }
+.dt-games .dg-heading, .dt-games .dg-example, .dt-games .dg-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem;
+}
+.dt-games .dg-heading h2 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.dt-games .dg-boards select {
+  font: inherit; color: var(--wine); border: 1px solid #d1bfae; background: #fffaf2;
+  padding: .55rem .8rem; border-radius: .4rem; min-height: 44px; max-width: 100%;
+}
+.dt-games .dg-boards :is(button,select):focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; }
+.dt-games .dg-boards button { min-height: 44px; padding: .55rem 0; border: none; color: var(--wine); background: transparent; }
+.dt-games .dg-controls { margin: 1.35rem 0 .9rem; justify-content: start; gap: .35rem clamp(1rem, 3vw, 2.35rem); border-bottom: 1px solid #d9c9ba; }
+.dt-games .dg-controls button { margin-bottom: -1px; border-bottom: 2px solid transparent; color: #71584b; }
+.dt-games .dg-controls button[aria-pressed=true] { border-color: var(--wine); color: var(--wine); font-weight: 600; }
+.dt-games .dg-controls select { margin-left: auto; margin-bottom: .4rem; font-size: .95rem; }
+.dt-games .dg-controls button:hover { color: var(--wine); border-color: #b28a80; }
+.dt-games .dg-explanation { font-size: .94rem; }
+.dt-games .dg-empty { text-align: center; padding: 2.6rem 1rem; margin-top: 1.6rem; background: #f3eadd url(/desk/grain.webp); border-block: 1px solid #dfcfbd; }
+.dt-games .dg-empty h3 { font-size: 1.85rem; }
+.dt-games .dg-empty p { max-width: 28rem; margin: .75rem auto; font-size: .95rem; text-wrap: balance; }
+.dt-games :is(.dg-empty,.dg-example) button { font-weight: 600; text-decoration: underline; text-underline-offset: .28em; }
+.dt-games .dg-example { font-size: .9rem; color: var(--wine); margin-top: 1.4rem; padding: .4rem 1rem; background: #f2e6d8; gap: 0 .75rem; }
+.dt-games .dg-announcement { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.dt-games .dg-boards table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.dt-games .dg-boards :is(td,th) { padding: 1rem .6rem; font-weight: 400; border-bottom: 1px solid #dfd1c3; overflow-wrap: anywhere; }
+.dt-games .dg-boards thead th { font-size: .85rem; color: #72594c; overflow-wrap: normal; }
+.dt-games .dg-boards tr[data-rank="1"] > * { color: var(--wine); font-weight: 600; }
+.dt-games .dg-boards tr > :first-child { width: 14%; }
+.dt-games .dg-boards tr > :last-child { text-align: right; }
+@media(max-width: 600px) {
+  .dt-games .dg-page { width: calc(100% - 2.5rem); padding-block: 2rem 3.75rem; }
+  .dt-games .dg-library { grid-template-columns: 1fr; position: relative; gap: .6rem; }
+  .dt-games .dg-library .dt-keepsake-sketch { width: 4rem; position: absolute; top: -.25rem; right: 0; grid-column: auto; grid-row: auto; }
+  .dt-games .dg-library h1 { margin-bottom: 1.35rem; }
+  .dt-games .dg-controls { gap: .3rem; justify-content: space-between; font-size: .92rem; margin-top: 1rem; }
+  .dt-games .dg-controls select { width: 100%; margin-top: .5rem; }
+  .dt-games .dg-empty { padding: 2rem .9rem; }
+  .dt-games .dg-boards :is(td,th) { padding-inline: .3rem; }
+}

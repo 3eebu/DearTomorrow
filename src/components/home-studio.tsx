@@ -64,6 +64,7 @@ export default function HomeStudio({ page = 'home', children, tree, letters, clo
             [spaces.books, 'Put your words and photographs together.', 'afternoon-books'],
             [spaces.trees, 'Add a leaf for each day you want to remember.', 'special-blossoms'],
             [spaces.journeys, 'Leave six letters along the way home.', 'sunday-cottage'],
+            [{name:'Games', path:'/games'}, 'Play solo or together and compare scores.', 'little-cat'],
           ] as const).map(([{name, path: href}, description, drawing]) => <Link href={href} className="dt-room-link" key={href}>
             <span className="dt-room-sketch" style={{backgroundImage: `url(/desk/${drawing}.webp)`}} aria-hidden="true" />
             <strong>{name}</strong><span className="dt-room-description">{description}</span><span className="dt-room-arrow" aria-hidden="true">↗</span>
