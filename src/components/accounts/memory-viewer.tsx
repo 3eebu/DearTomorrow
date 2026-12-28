@@ -118,11 +118,23 @@ export function MemoryViewer({owner,document,returnTo}:{owner:string;document:st
   useEffect(()=>{
     if(!sharedJourney)return;
     let active=true,checking=false;
+    // A single wake can restore a cached page, reveal the tab and reconnect.
+    // Fetch one fresh copy, including any newly released attachments.
+    let wake=0;
     function resume(){
-      if(!window.document.hidden&&navigator.onLine)void reload(true);
+      window.clearTimeout(wake);
+      wake=0;
+      if(window.document.hidden||!navigator.onLine)return;
+      wake=window.setTimeout(()=>{
+        wake=0;
+        if(!window.document.hidden)void reload(true);
+      },50);
+    }
+    function restore(event:PageTransitionEvent){
+      if(event.persisted)resume();
     }
     async function checkAccess(){
-      if(checking||window.document.hidden||!navigator.onLine)return;
+      if(checking||wake||window.document.hidden||!navigator.onLine)return;
       const current=sequence.current;
       checking=true;
       try {
@@ -139,12 +151,15 @@ export function MemoryViewer({owner,document,returnTo}:{owner:string;document:st
       } finally {checking=false;}
     }
     const timer=window.setInterval(checkAccess,30000);
+    window.addEventListener('pageshow',restore);
     window.addEventListener('online',resume);
     window.addEventListener('focus',checkAccess);
     window.document.addEventListener('visibilitychange',resume);
     return ()=>{
       active=false;
       window.clearInterval(timer);
+      window.clearTimeout(wake);
+      window.removeEventListener('pageshow',restore);
       window.removeEventListener('online',resume);
       window.removeEventListener('focus',checkAccess);
       window.document.removeEventListener('visibilitychange',resume);

@@ -321,6 +321,8 @@
   .jl-letter-stage { margin-inline: -7px; }
 }
 @media (prefers-reduced-motion:reduce) {
+  /* The site-wide short duration still starts transitions on SVG path changes. */
+  .jp-pass *, .jl-map * { transition-property:none }
   .jl-saved[data-paused=false] .jl-envelope-list [data-active] .jl-envelope { transform:none }
 }
 

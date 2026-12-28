@@ -84,6 +84,7 @@ async function sample() {
   const {sealLetter}=load('./letters');
   const {voiceWav,VOICE_RATE}=load('./book-voice');
   const photo=await fs.readFile(path.join(__dirname,'../public/memory-tree/valley-small.webp'));
+  const draft=await fs.readFile(path.join(__dirname,'../public/journeys/plane.webp'));
   const notes=Float32Array.from({length:VOICE_RATE},(_,i)=>
     .1*Math.sin(2*Math.PI*i*(i<VOICE_RATE/2?440:660)/VOICE_RATE)*Math.sin(2*Math.PI*i/VOICE_RATE)**2);
   const timing=hours=>({wall:new Date(Date.now()+hours*3600000).toISOString().slice(0,16),zone:'UTC',occurrence:'earlier'});
@@ -93,6 +94,7 @@ async function sample() {
   journey.checkpoints.forEach((stop,i)=>{
     const letter=createCheckpointLetter(journey,i);
     letter.pages[0].text='Letter number '+(i+1);
+    if(i===1)letter.pages[0].photo={data:'data:image/webp;base64,'+draft.toString('base64'),caption:'Private draft photo',polaroid:true};
     if(i===3){
       letter.pages[0].text=message;
       letter.pages[0].photo={data:'data:image/webp;base64,'+photo.toString('base64'),caption,polaroid:true};
@@ -105,11 +107,11 @@ async function sample() {
 }
 
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
-async function shot(page,name){
+async function shot(page,name,fullPage=false){
   if(!process.env.JOURNEY_SHOTS)return;
   await fs.mkdir(process.env.JOURNEY_SHOTS,{recursive:true});
   await page.evaluate(()=>document.fonts.ready);
-  await page.screenshot({path:path.join(process.env.JOURNEY_SHOTS,name+'.png'),animations:'disabled',
+  await page.screenshot({path:path.join(process.env.JOURNEY_SHOTS,name+'.png'),fullPage,animations:'disabled',
     style:'nextjs-portal {display:none!important}'});
 }
 async function run({ids,emails,request,connection,listing,read,confirmPrivate},origin,password) {
@@ -173,12 +175,14 @@ async function run({ids,emails,request,connection,listing,read,confirmPrivate},o
     }
     assertLocked(await read(ids.c,id));
     assertLocked(await fetchDocument(recipient,ids.c));
-    const stored=(await read(ids.a,id)).payload.checkpoints[3].letter;
-    for(const object of [stored.pages[0].photo.data,stored.voice.data]){
-      assert.ok(object.$dearMedia.startsWith(ids.a+'/journeys/'));
+    const stored=(await read(ids.a,id)).payload;
+    const draft=stored.checkpoints[1].letter,scheduled=stored.checkpoints[3].letter;
+    for(const object of [draft.pages[0].photo.data,scheduled.pages[0].photo.data,scheduled.voice.data]){
+      assert.ok(object.$dearMedia.startsWith(ids.a+'/journeys/'+stored.id+'/'));
       if(confirmPrivate)await confirmPrivate(object.$dearMedia);
     }
     assert.equal(await button(recipient,'Open envelope 2').count(),0);
+    await shot(recipient,'Shared-overview');
     await recipient.locator('[data-route-index="3"]').tap();
     await recipient.locator('[data-countdown]').waitFor();
     await recipient.setViewportSize({width:320,height:740});
@@ -193,11 +197,15 @@ async function run({ids,emails,request,connection,listing,read,confirmPrivate},o
     const {payload}=await fetchDocument(sender,ids.a);
     const {resolveRelease}=load('./letter-time');
     const opens=Math.ceil((Date.now()+15000)/60000)*60000;
-    payload.checkpoints[3].custom=resolveRelease({wall:new Date(opens).toISOString().slice(0,16),
-      zone:'UTC',occurrence:'earlier'});
-    const result=await sender.request.post(origin+'/api/private-space',{headers:{origin,'x-dear-account':ids.a},
-      data:{action:'save',kind:'journeys',expected:1,changes:[payload],removals:[],metadata:{}}});
-    assert.equal(result.status(),200);
+    const original=payload.checkpoints[3].custom;
+    const due=resolveRelease({wall:new Date(opens).toISOString().slice(0,16),zone:'UTC',occurrence:'earlier'});
+    async function reschedule(expected,custom){
+      payload.checkpoints[3].custom=custom;
+      const result=await sender.request.post(origin+'/api/private-space',{headers:{origin,'x-dear-account':ids.a},
+        data:{action:'save',kind:'journeys',expected,changes:[payload],removals:[],metadata:{}}});
+      assert.equal(result.status(),200);
+    }
+    await reschedule(1,due);
     const pending=await fetchDocument(recipient,ids.c);
     assert.equal(pending.gates[3].instant,opens);
     assertLocked(pending);
@@ -243,6 +251,12 @@ async function run({ids,emails,request,connection,listing,read,confirmPrivate},o
     await recipient.getByText(transcript,{exact:true}).waitFor();
     await recipient.locator('.lt-voice-reader').scrollIntoViewIfNeeded();
     await shot(recipient,'Shared-attachments');
+    if(process.env.JOURNEY_SHOTS){
+      await recipient.setViewportSize({width:1440,height:960});
+      await recipient.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+      await shot(recipient,'Shared-desktop',true);
+      await recipient.setViewportSize({width:390,height:844});
+    }
     if(played){
       await audio.evaluate(el=>el.dispatchEvent(new Event('error')));
       await button(recipient,'Try playing again').tap();
@@ -254,6 +268,33 @@ async function run({ids,emails,request,connection,listing,read,confirmPrivate},o
     await button(recipient,'Open envelope 4').tap();
     await button(recipient,'Release the seal').tap();
     await recipient.getByText(message,{exact:true}).waitFor();
+    // An online back/forward cache restore can happen without a focus change.
+    // The same envelope must now hide its photo, voice and writing again.
+    await reschedule(2,original);
+    await recipient.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await recipient.locator('[data-countdown]').waitFor();
+    assert.equal(await recipient.locator('.lt-voice-reader,.lt-page-photo').count(),0);
+    assert.equal(await recipient.getByText(message,{exact:true}).count(),0);
+    assertLocked(await fetchDocument(recipient,ids.c));
+    await reschedule(3,due);
+    // Three signals from one wake should only download the attachments once.
+    let reads=0;
+    function countReads(request){
+      if(request.url()===origin+'/api/private-space'&&request.method()==='POST'&&
+        request.postDataJSON()?.action==='read')reads++;
+    }
+    recipient.on('request',countReads);
+    await recipient.evaluate(()=>{
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await button(recipient,'Release the seal').tap();
+    await recipient.getByAltText(caption).evaluate(img=>img.decode());
+    assert.ok(await audio.evaluate((el,source)=>el.src===source,letter.voice.data));
+    recipient.off('request',countReads);
+    assert.equal(reads,1);
+    if(confirmPrivate)await confirmPrivate(scheduled.pages[0].photo.data.$dearMedia);
     await button(sender,'Keep private').click();
     await button(sender,'Share with Casey').waitFor();
     await recipient.evaluate(()=>window.dispatchEvent(new Event('focus')));
@@ -262,6 +303,7 @@ async function run({ids,emails,request,connection,listing,read,confirmPrivate},o
     assert.equal(await recipient.locator('.lt-voice-reader audio,.lt-page-photo img').count(),0);
     assert.equal(await read(ids.c,id),null);
     assert.doesNotMatch(JSON.stringify(await fetchDocument(recipient,ids.c,404)),/payload|data:|\$dearMedia/);
+    await shot(recipient,'Shared-revoked');
     // The sender still has the original recipient's confirmation form open.
     await connection(ids.c,'disconnect',null);
     const changed=await request(ids.a,ids.b);
@@ -270,7 +312,7 @@ async function run({ids,emails,request,connection,listing,read,confirmPrivate},o
     await sender.waitForURL('**/my-space/memory/'+id+'?message=try');
     assert.deepEqual(await listing(ids.b,true),[]);
     assert.deepEqual(errors,[]);
-    console.log('Offline release, reconnect, reading, restored focus, revocation and stale partner check passed.');
+    console.log('Offline release, reconnect, reading, restored focus, page restore, revocation and stale partner check passed.');
   } finally {await Promise.all(browsers.map(b=>b.close()));}
 }
 

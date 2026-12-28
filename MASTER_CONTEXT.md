@@ -7,8 +7,8 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Journey Letters** at `/journey-letters` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
-| Previous milestone | [22I · Sharing a journey](https://github.com/3eebu/DearTomorrow/commit/cfa3c474cdee5891736661694430712258e6b1a1) |
-| Latest implementation | **22J · Private attachments** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md#private-attachments-22j) |
+| Previous milestone | [22J · Private attachments](https://github.com/3eebu/DearTomorrow/commit/888cc0bce7539d22fe32ab23f97cb4a50c112942) |
+| Latest implementation | **22J follow-up · Restoring a shared letter** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md#private-attachments-22j) |
 | Next proposed task | Repeat the [device check](docs/JOURNEY_LETTERS.md#repeating-the-check) on a physical iPhone with Safari and an approved HTTPS preview of this branch. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
@@ -16,11 +16,11 @@ This file carries decisions between laptops and cloud tasks. It cannot carry a p
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since 22J. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since the 22J page restore follow-up. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Leave main and production untouched.
 
 ## 22J · Private attachments
 
-The local app passed a timed photo and voice attachment walkthrough using development Supabase Auth, PostgreSQL and private Storage. Chrome emulated the phone. The recipient tab was hidden and disconnected across the release time. The reader now offers a retry and reveals any transcript on audio failure. Physical iPhone wake and playback still need verification.
+The local app passed a timed photo and voice attachment walkthrough using development Supabase Auth, PostgreSQL and private Storage. Chrome emulated the phone. The recipient tab was hidden and disconnected across the release time. The reader now offers a retry and reveals any transcript on audio failure. Returning through the browser’s back/forward cache now refreshes the schedule and attachments in place. A separate local Supabase walkthrough checks a private draft photo and a rescheduled envelope. Physical iPhone wake and playback still need verification.
 
 ## 22I · Sharing a journey
 
