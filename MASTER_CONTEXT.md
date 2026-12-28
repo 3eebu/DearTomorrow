@@ -7,16 +7,20 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Journey Letters** at `/journey-letters` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
-| Previous milestone | [22G · Saved journey overview](https://github.com/3eebu/DearTomorrow/commit/0c0b02652aaa458fb4939b12b042d9f6fb874f51) |
-| Latest implementation | **22H · Recipient reader** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md#recipient-reader-22h) |
-| Next proposed task | Verify the full sharing flow with two accounts in a dedicated test environment. Check mobile Safari, reconnecting after a missed opening and revoking access. |
+| Previous milestone | [22H · Recipient reader](https://github.com/3eebu/DearTomorrow/commit/cfb34a0ea0083044be3cba84bd541037a9abd20c) |
+| Latest implementation | **22I · Sharing a journey** on the feature branch. [Journey Letters guide](docs/JOURNEY_LETTERS.md#sharing-a-journey-22i) |
+| Next proposed task | Repeat the sharing walkthrough on a dedicated Supabase test project with hosted Auth, a private attachment, and a physical iPhone. Check release after the phone wakes and removal of access. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since 22H. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md, docs/JOURNEY_LETTERS.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe, including any changes since 22I. Preserve the globe, suitcase, personal stamps, itinerary, letters, time zones and backups. Leave main and production untouched.
+
+## 22I · Sharing a journey
+
+Open a cloud journey and choose **Review sharing**. The sender sees the connected person's name and decides whether to share. **Return to this journey** reopens that itinerary. A recipient opens it in Our Space. The local walkthrough uses real application routes and PostgreSQL with simulated Auth and REST interfaces. See the guide for test coverage and limitations.
 
 ## 22H · Recipient reader
 

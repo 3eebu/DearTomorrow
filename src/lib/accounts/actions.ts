@@ -128,7 +128,13 @@ export async function shareMemory(form:FormData) {
   const document=field(form,'document');
   if(!uuidPattern.test(document))redirect('/my-space');
   const path='/my-space/memory/'+document;
-  const {error}=await session.client.rpc('dt_share',{document,allow_share:field(form,'share')==='yes'});
+  const sharing=field(form,'share')==='yes';
+  if(sharing){
+    // A form left open across a disconnect must not silently share with a new partner.
+    const {data,error}=await session.client.rpc('dt_connection_view');
+    if(error||!data?.partner?.since||data.partner.since!==field(form,'connectedSince'))redirect(path+'?message=try');
+  }
+  const {error}=await session.client.rpc('dt_share',{document,allow_share:sharing});
   redirect(path+(error?'?message=try':'?message=saved'));
 }
 export async function saveAvatar(form:FormData) {

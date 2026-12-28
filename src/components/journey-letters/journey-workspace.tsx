@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { StationeryDialog } from '@/components/stationery-dialog';
-import {cloudJourneys} from '@/lib/accounts/cloud-client';
+import {cloudJourneys,readCloud} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
 import { JourneyReader } from './journey-reader';
 import { LetterStudio } from '@/components/letters/letter-studio';
@@ -91,11 +92,11 @@ function JourneyLibrary({items,loading,busy,create,pick,importFile,scope,returnS
   </>;
 }
 
-function JourneyOverview({ journey,intro,recipient,busy,showRecipient,back,edit,schedule,pick,duplicate,download,remove,cloud,paused }: {
+function JourneyOverview({ journey,intro,recipient,busy,showRecipient,back,edit,schedule,pick,duplicate,download,remove,reviewSharing,paused }: {
   paused:boolean;
   journey:Journey;intro:boolean;recipient:boolean;busy:boolean;showRecipient:(value:boolean)=>void;
   back:()=>void;edit:()=>void;schedule:()=>void;pick:(index:number,marker?:boolean)=>void;
-  duplicate:()=>void;download:()=>void;remove:()=>void;cloud:boolean;
+  duplicate:()=>void;download:()=>void;remove:()=>void;reviewSharing?:()=>void;
 }) {
   const wallClock = useJourneyClock();
   const now = wallClock ?? journey.departure.instant-1;
@@ -114,6 +115,7 @@ function JourneyOverview({ journey,intro,recipient,busy,showRecipient,back,edit,
     <div className="jp-desk">
       <div className="jl-overview-top">
         <button className="jl-link jp-back" onClick={back} disabled={busy}>← Your journeys</button>
+        {reviewSharing&&<button className="jl-link jp-back" disabled={busy} onClick={reviewSharing}>Review sharing ↗</button>}
         <div className="jl-view-switch" role="group" aria-label="Journey view">
           <button type="button" aria-pressed={!recipient} onClick={()=>showRecipient(false)}>Prepare letters</button>
           <button type="button" aria-pressed={recipient} onClick={()=>showRecipient(true)}>Opening view</button>
@@ -170,12 +172,13 @@ function JourneyOverview({ journey,intro,recipient,busy,showRecipient,back,edit,
         <button className="jl-link" disabled={busy} onClick={download}>Export journey</button>
         <button className="jl-link" disabled={busy} onClick={remove}>Delete journey</button>
       </div>}
-      <LocalNote cloud={cloud}/>
+      <LocalNote cloud={!!reviewSharing}/>
     </div>
   </section>;
 }
 
-export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
+export default function JourneyWorkspace({scope,initialJourney}:{scope?:CloudScope;initialJourney?:string}={}) {
+  const router=useRouter();
   const store=useMemo(()=>scope?cloudJourneys(scope):{listJourneys,loadJourney,saveJourney,deleteJourney},[scope]);
   const [items,setItems] = useState<JourneySummary[]>([]);
   const [entry,setEntry] = useState<SavedJourney|null>(null);
@@ -193,16 +196,28 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
   const journey = entry?.journey;
   const restoreId = view.kind==='journey' ? view.returnTo : undefined;
   const readerIndex = view.kind==='reader' ? view.index : null;
+  const requested=useRef(initialJourney);
 
   useEffect(() => {
     let active = true;
-    store.listJourneys().then(result=>{
-      if(active){setItems(result);setLoadError(false);}
-    },error=>{
+    store.listJourneys().then(async result=>{
+      if(!active)return;
+      setItems(result);setLoadError(false);
+      if(scope&&requested.current){
+        const id=requested.current;
+        requested.current=undefined;
+        if(!result.some(item=>item.id===id)){
+          setError('This journey is no longer in My Space.');
+          return;
+        }
+        const saved=await store.loadJourney(id);
+        if(active){workspace(saved);setView({kind:'journey'});}
+      }
+    }).catch(error=>{
       if(active){setError(message(error));setLoadError(true);}
     }).finally(()=>{if(active)setLoading(false);});
     return () => {active=false;};
-  },[retry,store]);
+  },[retry,store,scope]);
   useEffect(() => {
     if (!focused.current) {focused.current=true;return;}
     if(view.kind==='library' && returnSection) {
@@ -329,7 +344,13 @@ export default function JourneyWorkspace({scope}:{scope?:CloudScope}={}) {
     {(view.kind==='new'||view.kind==='edit')&&<JourneySetup paused={paused} key={view.kind} original={view.kind==='edit'?journey:undefined}
       destination={view.kind==='new'?view.destination:null}
       busy={busy} cancel={()=>go({kind:view.kind==='edit'?'journey':'library'})} save={savePlan}/>}
-    {view.kind==='journey'&&journey&&<JourneyOverview journey={journey} intro={!!view.intro} recipient={recipient} busy={busy} cloud={!!scope} paused={paused}
+    {view.kind==='journey'&&journey&&<JourneyOverview journey={journey} intro={!!view.intro} recipient={recipient} busy={busy} paused={paused}
+      reviewSharing={scope?()=>void act(async()=>{
+        const snapshot=await readCloud(scope.owner,'journeys',false,journey.id);
+        const doc=snapshot.documents.find(item=>item.id===journey.id);
+        if(!doc)throw new Error('This journey is no longer in My Space.');
+        router.push('/my-space/memory/'+doc.docId);
+      }):undefined}
       showRecipient={setRecipient} back={loadLibrary} edit={()=>go({kind:'edit'})} schedule={()=>go({kind:'schedule'})} pick={choose}
       duplicate={()=>void act(async()=>{await commit(copyJourney(journey,true),0);go({kind:'journey',intro:true});})}
       download={()=>{try{downloadJourney(journey);}catch(error){setError(message(error));}}}

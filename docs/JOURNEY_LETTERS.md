@@ -62,6 +62,16 @@ Guest previews follow the device clock. In Our Space, a sealed letter that the s
 
 Chrome coverage includes a guest clock change in both directions, page turns, touch navigation, reduced motion and returning to the map. A separate component check used simulated server responses. The local PostgreSQL policy test in `tests/accounts-policies.test.cjs` exercises two fictional accounts, a draft, a custom release, a fresh read and revocation. Hosted accounts and physical devices remain unverified for this stage.
 
+## Sharing a journey (22I)
+
+In **My Space → Journeys**, open a saved journey and choose **Review sharing**. Review who will see it and confirm using the button with their name. The recipient finds the journey in **Our Space**. The sender can choose **Return to this journey** to continue writing or **Keep private** to remove access. A guest backup contains every letter and is unsuitable for timed sharing.
+
+Sharing reveals the itinerary, dedication, checkpoint names and times. Draft contents remain private. Sealed letters become readable at the scheduled time, including letters sealed after sharing. A new save changes what the recipient can read on their next refresh. Review the schedule before sharing. A previously opened sender form checks the current connection again before granting access.
+
+The recipient reader refreshes the journey on reconnect and when the tab becomes visible again. While online and visible it checks membership in the shared library every 30 seconds and on window focus. A confirmed revocation clears the reader. The server blocks new reads after revocation. Copies and data already delivered to a device cannot be recalled.
+
+Run `node tests/journey-sharing.browser.cjs` locally with Playwright Chromium and WebKit installed. The test starts the app in development mode on a temporary loopback port. It uses two browser sessions, the repository's PostgreSQL migrations in PGlite, and simulated Auth and PostgREST interfaces. It checks a private draft, sharing, returning to the same journey, rescheduling while offline, reconnecting, reading, revoking and submitting a stale sharing form after a partner change. No real users, messages or hosted credentials are needed. Hosted Auth, Storage and physical Safari remain separate checks.
+
 ## Scheduling and locations
 
 The default envelope times are one hour before departure, departure, 20%, 50%, and 85% of scheduled flight time, and arrival. The editor lets the author rename each checkpoint and set a custom local time. Edits to a flight move its default times and keep explicit custom instants. Opening times must stay in sequence. A daylight-saving gap fails validation, and a repeated hour lets the author pick its first or second occurrence.

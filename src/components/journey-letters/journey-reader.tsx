@@ -89,7 +89,7 @@ export function JourneyReader({journey,index,busy,back,visit,preferences,savePre
           {waiting&&<p>{account?'The server checks when this letter can open.':'Preview based on this device’s clock.'}</p>}
         </aside>
         <div className="lt-workspace jr-table">
-          {preview?<LetterReader key={preview.id} letter={preview} preferences={preferences}
+          {preview?<LetterReader key={account?preview.id+':'+preview.updatedAt:preview.id} letter={preview} preferences={preferences}
             savePreferences={savePreferences} opened={opened} arriving={arriving} finishArrival={finishArrival}
             heading={preview.title===stop.label?journey.name:preview.title}
             opening={account?undefined:{instant,now}}/>:

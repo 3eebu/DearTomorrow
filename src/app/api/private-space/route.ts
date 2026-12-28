@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {account,privateStorage} from '@/lib/accounts/server';
 import {appOrigin,matchesHostedOrigin} from '@/lib/accounts/config';
-import {describeDocument,sourceIdPattern,uuidPattern,type CloudDocument,type ScopeResult} from '@/lib/accounts/documents';
+import {describeDocument,sourceIdPattern,uuidPattern,type CloudDocument,type LibraryItem,type ScopeResult} from '@/lib/accounts/documents';
 import {isSpaceKind} from '@/lib/accounts/identity';
 import {packMedia,PrivateMediaUnavailable,restoreMedia} from '@/lib/accounts/media';
 import {recordServiceEvent} from '@/lib/accounts/service-events';
@@ -125,6 +125,14 @@ export async function POST(request:NextRequest) {
     }
     if(!input||typeof input!=='object'||Array.isArray(input))return failure(400,'This change could not be read.');
     const {action,kind}=input;
+    // Recheck a visible recipient tab without fetching pages or attachments.
+    if(action==='journey-access') {
+      if(typeof input.document!=='string'||!uuidPattern.test(input.document))return failure(404,'This journey is unavailable.');
+      const {data,error}=await client.rpc('dt_library',{include_shared:true});
+      if(error||!Array.isArray(data))return failure(503,'Could not check shared access.');
+      const shared=(data as LibraryItem[]).some(item=>item.id===input.document&&item.kind==='journeys'&&!item.owned);
+      return NextResponse.json({shared},{headers});
+    }
     if(action==='read') {
       if(typeof input.document!=='string'||!uuidPattern.test(input.document))return failure(404,'This memory is unavailable.');
       const {data,error,status}=await client.rpc('dt_read_document',{document:input.document});

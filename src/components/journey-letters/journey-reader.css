@@ -9,7 +9,8 @@
 .jr-nav button:disabled {opacity:.5;cursor:default}
 .jr-nav button:enabled:hover {text-decoration:underline;text-underline-offset:4px}
 .jr-nav button:focus-visible {outline:2px solid currentColor}
-.jr-account {--jp-ink:#622332;--jp-sea:#1a5758;scroll-margin-top:6rem}
+.jr-account {--jp-ink:#622332;--jp-sea:#1a5758}
+.dt-account-reader .jl-root:has(.jr-account) {padding-inline:0}
 .jr-account .jr-nav {color:var(--jp-ink)}
 .jr-account .jr-pass {box-shadow:0 3px 12px #693e4921}
 .jr-account .jr-stub:before,.jr-account .jr-stub:after {display:none}
