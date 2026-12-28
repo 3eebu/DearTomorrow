@@ -4,6 +4,7 @@ import { InformationShell } from '@/components/information-shell';
 import { KeepsakeSketch } from '@/components/keepsake-sketch';
 import { games } from '@/lib/games';
 import { Leaderboards } from './leaderboards';
+import { portraits } from './watermelon/fruit-art';
 import '../story-pages.css';
 import './games.css';
 
@@ -23,8 +24,11 @@ export default function GamesPage() {
         <KeepsakeSketch kind="games"/>
         {games.length ? <ul aria-label="Game library">
           {games.map(game => <li key={game.id}>
-            <Link href={game.href}><strong>{game.name}</strong>
-              <span>{game.modes.join(' · ')} <span aria-hidden="true">↗</span></span>
+            <Link href={game.href}>
+              {game.id==='watermelon' && <span aria-hidden="true" className="dg-fruit"
+                style={{backgroundImage:'url("'+portraits.at(-1)+'")'}}/>}
+              <span><strong>{game.name}</strong><small>{game.modes.join(' · ')}</small></span>
+              <span className="dg-play">Play <span aria-hidden="true">→</span></span>
             </Link>
           </li>)}
         </ul> : <p className="dg-soon">The first game is coming soon.</p>}

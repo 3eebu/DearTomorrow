@@ -18,8 +18,11 @@
 .dt-games .dg-library .dt-keepsake-sketch { height: auto; width: clamp(5.25rem, 12vw, 8.75rem); transform: rotate(7deg); grid-row: 1/3; grid-column: 2; }
 .dt-games .dg-library .dg-soon { color: var(--wine); font: italic 1.2rem/1.5 'Playfair Display', Georgia, serif; }
 .dt-games .dg-library ul { grid-column: 1/-1; padding: 0; list-style: none; }
-.dt-games .dg-library a { display: flex; justify-content: space-between; align-items: baseline; padding: 1rem 0; gap: 1rem; border-top: 1px solid #d9c9ba; }
-.dt-games .dg-library a:hover { color: var(--wine); text-decoration: underline; }
+.dt-games .dg-library a { display: flex; align-items: center; margin-top: 1rem; gap: clamp(.4rem,2vw,1rem); padding: .75rem clamp(.4rem,2vw,1.3rem); border-block: 1px solid #d9c9ba; background: #fffaf0; }
+.dt-games .dg-library a:hover { color: var(--wine); background: #fff4dd; }
+.dt-games .dg-fruit { flex: none; width: clamp(2.8rem,10vw,4.5rem); aspect-ratio: 1; background-size: contain; transform: rotate(-10deg); }
+.dt-games .dg-library small { display: block; margin-top: .25rem; color: #72594c; }
+.dt-games .dg-play { flex: none; margin-left: auto; color: var(--wine); font-weight: 600; }
 .dt-games .dg-boards { padding-top: clamp(1.6rem, 3vw, 2.6rem); }
 .dt-games .dg-heading, .dt-games .dg-example, .dt-games .dg-controls {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem;

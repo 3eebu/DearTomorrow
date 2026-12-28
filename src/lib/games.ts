@@ -6,7 +6,9 @@ export type Game = {
   href: `/games/${string}`;
   modes: readonly ('Solo' | 'Together')[];
 };
-export const games: readonly Game[] = [];
+export const games: readonly Game[] = [
+  {id:'watermelon', name:'Watermelon Game', href:'/games/watermelon', modes:['Solo','Together']},
+];
 
 export type Category = 'Worldwide' | 'Regional' | 'Couples';
 export type BoardGame = Pick<Game, 'id' | 'name'>;

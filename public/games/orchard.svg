@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 870" preserveAspectRatio="xMidYMax slice">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9cdedc"/><stop offset=".58" stop-color="#fff5c5"/><stop offset="1" stop-color="#ffdb9c"/></linearGradient>
+  <linearGradient id="meadow" x2="0" y2="1"><stop stop-color="#dce788"/><stop offset="1" stop-color="#88c57c"/></linearGradient>
+  <radialGradient id="tree" cx=".35" cy=".1" r=".92"><stop stop-color="#b9dc74"/><stop offset=".65" stop-color="#73bc71"/><stop offset="1" stop-color="#499978"/></radialGradient>
+  <g id="cloud" fill="#fffdf0">
+    <path d="M2 56Q3 33 49 36C63 0 113 -9 138 27Q170 17 180 43Q221 40 223 56Q128 65 2 56Z"/>
+    <ellipse cx="76" cy="71" rx="42" ry="3"/><ellipse cx="144" cy="72" rx="16" ry="2"/>
+  </g>
+  <g id="bush">
+    <path d="M-24 0Q-46 -12 -28 -32Q-34 -57 -11 -60Q3 -83 24 -62Q45 -61 45 -41Q74 -30 56 -4Q32 12 -24 0Z" fill="url(#tree)"/>
+    <path d="M-22 -15q-16 -4 -14 -16 11 2 14 16m5 -21q-7 -11 2 -16 7 8 -2 16M25 -25q0 -13 14 -13 -2 11 -14 13" fill="#ebf095" opacity=".58"/>
+  </g>
+  <g id="orchard">
+    <ellipse cx="0" cy="0" rx="63" ry="9" fill="#557a49" opacity=".2"/>
+    <path d="M-8 0L-3 -65L-37 -97L0 -76L32 -112L5 -63L10 0Z" fill="#996447"/>
+    <use href="#bush" transform="translate(-20 -45) scale(1.7)"/>
+    <use href="#bush" transform="translate(-43 -45) scale(.95)"/>
+    <path d="M-38 -46Q-8 -35 8 -51Q46 -41 58 -69" fill="none" stroke="#449068" stroke-width="5"/>
+    <g fill="#ff9641" stroke="#e87b41" stroke-width="2">
+      <circle cx="-41" cy="-81" r="11"/><circle cx="29" cy="-80" r="12"/><circle cx="7" cy="-128" r="11"/>
+    </g>
+    <path d="M-42 -91q-13 1 -14 -10 13 0 14 10M30 -91q2 -14 15 -11 -3 9 -15 11M7 -136q-14 -4 -14 -13 10 -2 14 13" fill="#397e56"/>
+  </g>
+  <g id="hill">
+    <path d="M-50 503Q118 405 297 530T800 559V890H-50Z" fill="#a4ce9a"/>
+    <path d="M-50 592Q125 488 439 616L857 818V890H-50Z" fill="#7db991"/>
+    <use href="#orchard" transform="translate(87 565) scale(.6)"/>
+    <use href="#orchard" transform="translate(174 581) scale(.45)"/>
+    <path d="M-30 664Q242 557 764 745L818 900H-30Z" fill="url(#meadow)"/>
+    <use href="#orchard" transform="translate(230 682) scale(.8)"/>
+    <use href="#orchard" transform="translate(80 721) scale(1.32)"/>
+    <use href="#bush" transform="translate(7 821) scale(2.5)"/>
+    <use href="#bush" transform="translate(117 824) scale(1.36)"/>
+    <use href="#bush" transform="translate(206 808) scale(.93)"/>
+  </g>
+  <pattern id="check" width="52" height="52" patternUnits="userSpaceOnUse"><rect width="52" height="52" fill="#ffe8bd"/><path d="M13 0v52M0 13h52" stroke="#e59470" stroke-opacity=".26" stroke-width="26"/></pattern>
+  <g id="daisy"><path d="M0 0v41" stroke="#578450" stroke-width="3"/><path d="M0 34q-21 -2 -19 -15 13 1 19 15" fill="#669356"/><path d="M0 0c-27 -4 -18 -20 -4 -11 0 -19 17 -14 13 0 18 -8 22 12 5 13 8 17 -14 18 -14 4 -12 12 -26 0 0 -6" fill="#fffadd"/><circle cx="3" cy="-3" r="6" fill="#fbb949"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1500V870H0Z"/>
+<circle cx="1230" cy="160" r="112" fill="#fff0ad" opacity=".45"/><circle cx="1230" cy="160" r="88" fill="#fff6c5"/>
+<g opacity=".89"><use href="#cloud" transform="translate(-56 89) scale(1.46)"/><use href="#cloud" transform="translate(335 51) scale(.81)"/><use href="#cloud" transform="translate(895 112)"/><use href="#cloud" transform="translate(1201 160) scale(1.64)"/><use href="#cloud" transform="translate(155 281) scale(1.68)"/></g>
+<path d="M0 454Q145 349 310 444T760 461T1180 431T1500 404V870H0Z" fill="#b0d7b1"/>
+<use href="#hill"/><use href="#hill" transform="translate(1500 24) scale(-1 1)"/>
+<path d="M-10 796Q332 654 674 771Q1245 683 1510 780V880H-10Z" fill="#87c775"/>
+<use href="#daisy" x="187" y="753"/><use href="#daisy" x="258" y="744"/><use href="#daisy" x="1337" y="762"/><use href="#daisy" x="1423" y="765"/>
+<path d="M0 790H1500V870H0Z" fill="url(#check)"/><path d="M0 790H1500" stroke="#fff7d6" stroke-width="7"/>
+</svg>
