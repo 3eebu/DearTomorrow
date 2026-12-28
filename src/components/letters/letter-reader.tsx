@@ -5,6 +5,25 @@ import { canOpen, scenes, type Letter, type Preferences } from '@/lib/letters';
 import { countdown, releaseLabel } from '@/lib/letter-time';
 import { EnvelopeObject, InkDrawing, motionMs, PagePhoto, PageWords, PaperSurface, useReducedMotion, type Face, type Phase } from './letter-objects';
 
+function VoiceNote({source,transcript}:{source:string;transcript:string}){
+  const [failed,setFailed]=useState(false);
+  const audio=useRef<HTMLAudioElement>(null);
+  return <div className="lt-voice-reader">
+    <h3>A voice tucked inside</h3>
+    <audio ref={audio} aria-label="Attached voice recording" controls preload="none" src={source}
+      hidden={failed} onError={()=>setFailed(true)}/>
+    {failed&&<>
+      <p role="status">This browser couldn’t play the recording.</p>
+      <button type="button" className="lt-link" onClick={()=>{
+        setFailed(false);
+        audio.current?.load();
+        void audio.current?.play().then(()=>audio.current?.focus()).catch(()=>setFailed(true));
+      }}>Try playing again</button>
+    </>}
+    {transcript&&<details open={failed}><summary>Read the transcript</summary><p>{transcript}</p></details>}
+  </div>;
+}
+
 export function LetterReader({letter,preferences,savePreferences,opened,example=false,arriving=false,finishArrival,opening,heading}:{
   letter:Letter;preferences:Preferences;savePreferences:(patch:Partial<Preferences>)=>void;
   opened:()=>Promise<boolean>;example?:boolean;arriving?:boolean;finishArrival:()=>void;
@@ -105,10 +124,8 @@ export function LetterReader({letter,preferences,savePreferences,opened,example=
         {!!page.drawing.length&&<InkDrawing strokes={page.drawing}/>}
         {index===letter.pages.length-1&&letter.specialDate&&<p className="lt-special-date">{new Date(letter.specialDate+'T00:00:00Z').toLocaleDateString('en-US',{dateStyle:'long',timeZone:'UTC'})}</p>}
         {index===letter.pages.length-1&&letter.hidden&&<details className="lt-secret"><summary>Unfold the little note</summary><p>{letter.hidden}</p></details>}
-        {index===letter.pages.length-1&&letter.voice&&<div className="lt-voice-reader">
-          <h3>A voice tucked inside</h3><audio aria-label="Attached voice recording" controls preload="none" src={letter.voice.data}/>
-          {letter.transcript&&<details><summary>Read the transcript</summary><p>{letter.transcript}</p></details>}
-        </div>}
+        {index===letter.pages.length-1&&letter.voice&&
+          <VoiceNote key={letter.id} source={letter.voice.data} transcript={letter.transcript}/>}
         {letter.pages.length>1&&<small className="lt-page-number">{index+1} / {letter.pages.length}</small>}
       </PaperSurface>
       <nav className="lt-page-nav" aria-label="Letter pages">

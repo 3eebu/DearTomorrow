@@ -70,7 +70,17 @@ Sharing reveals the itinerary, dedication, checkpoint names and times. Draft con
 
 The recipient reader refreshes the journey on reconnect and when the tab becomes visible again. While online and visible it checks membership in the shared library every 30 seconds and on window focus. A confirmed revocation clears the reader. The server blocks new reads after revocation. Copies and data already delivered to a device cannot be recalled.
 
-Run `node tests/journey-sharing.browser.cjs` locally with Playwright Chromium and WebKit installed. The test starts the app in development mode on a temporary loopback port. It uses two browser sessions, the repository's PostgreSQL migrations in PGlite, and simulated Auth and PostgREST interfaces. It checks a private draft, sharing, returning to the same journey, rescheduling while offline, reconnecting, reading, revoking and submitting a stale sharing form after a partner change. No real users, messages or hosted credentials are needed. Hosted Auth, Storage and physical Safari remain separate checks.
+## Private attachments (22J)
+
+Envelope four in the sharing test contains a landscape and a one-second chime. The walkthrough checks both the database response and the reader API while the envelope is sealed. It saves a new opening time, hides the recipient tab, takes it offline and waits for the scheduled minute. On return it checks the photo, audio, transcript and remaining locked envelopes. The sender then removes access and tries an old sharing form after a partner change.
+
+If playback fails, the reader opens the transcript when one is available and offers **Try playing again**. The reader uses the recording already delivered with the letter. Removing access stops new reads. A recipient may still have files they previously received.
+
+### Repeating the check
+
+- Run `node tests/journey-sharing.browser.cjs` with Playwright Chromium and WebKit installed. This starts Next on a temporary loopback port with PGlite and simulated Auth, PostgREST and Storage. The mobile WebKit build on Windows may lack audio playback. Use `--chrome-phone` to require complete playback and retry in a phone-sized Chrome window.
+- For a dedicated Supabase development target, follow [the account test setup](ACCOUNTS.md). Set `DT_TEST_SUPABASE_HOSTED_REF` to its exact approved reference, then run `node --env-file=.env.local tests/journey-sharing.browser.cjs --supabase --chrome-phone`. The runner creates three fictional accounts without sending mail, checks direct Storage access as the recipient and as a guest, and removes the accounts and their journey files in cleanup. Keep the project secret in the environment.
+- On a physical iPhone, use separate fictional accounts on a protected HTTPS preview. Open a waiting envelope in Safari, lock the phone across the scheduled minute, then unlock and return. Check the same envelope opens, the photograph renders, audio plays and the transcript expands. Remove access on the sender device and confirm returning to Safari clears the letter and refreshing cannot retrieve it.
 
 ## Scheduling and locations
 

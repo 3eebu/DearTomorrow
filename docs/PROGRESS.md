@@ -1,11 +1,12 @@
 # Dear Tomorrow development status
 
-Updated 27 December 2026. This page tracks implementation and verification by environment. The [historical build record](PROGRESS_HISTORY.md) preserves earlier milestones in their original context. The [original audit](https://github.com/3eebu/DearTomorrow/tree/1fa2c6fbadc9d8c82136579829f83c5ec6fba14c/docs/audit) and [remediation tracker](remediation/README.md) track findings and resolutions.
+Updated 28 December 2026. This page tracks implementation and verification by environment. The [historical build record](PROGRESS_HISTORY.md) preserves earlier milestones in their original context. The [original audit](https://github.com/3eebu/DearTomorrow/tree/1fa2c6fbadc9d8c82136579829f83c5ec6fba14c/docs/audit) and [remediation tracker](remediation/README.md) track findings and resolutions.
 
 ## Implemented in the application
 
 | Surface | Current behavior | Reference |
 |---|---|---|
+| Journey Letters · 22J · review branch | An unavailable voice recording opens its transcript when supplied and offers a playback retry. The sharing walkthrough can exercise hosted Auth and private Storage. | [Guide](JOURNEY_LETTERS.md#private-attachments-22j) · [Development fixture](../tests/journey-supabase-fixture.cjs) |
 | Journey Letters · 22I · review branch | Senders can review sharing from a saved cloud journey and return to it. The shared reader rechecks on reconnect, tab return and while visible. The two-session Chrome and WebKit test uses local PostgreSQL and simulated service interfaces. | [Guide](JOURNEY_LETTERS.md#sharing-a-journey-22i) · [Browser test](../tests/journey-sharing.browser.cjs) |
 | Journey Letters · 22H · review branch | The recipient reader shows both cities’ opening times and a countdown. Previous and next skip unprepared envelopes. Returning restores the last marker or row. A shared letter stays sealed until the server returns it. | [Guide](JOURNEY_LETTERS.md#recipient-reader-22h) · [Reader](../src/components/journey-letters/journey-reader.tsx) |
 | Journey Letters · 22G · review branch | The saved boarding pass connects six numbered route markers to the same letters as the list. The plane follows scheduled progress. Opening view distinguishes waiting, ready and previously opened envelopes. | [Guide](JOURNEY_LETTERS.md#saved-journey-overview-22g) · [Saved journey](../src/components/journey-letters/journey-workspace.tsx) |
@@ -28,6 +29,8 @@ Updated 27 December 2026. This page tracks implementation and verification by en
 | Creative tools | Book Studio, chapters, physical reader, seven paper surprises and voice memories. Memory Tree uses the painted landscape and the interactive illustrated tree with timeline and calendar. Journey Letters supports creating and saving journeys and editing six checkpoints. | [Memory Book final review](MEMORY_BOOK_FINAL_REVIEW.md) · [Landscape foundation](MEMORY_TREE_ENVIRONMENT.md) |
 
 ## Verified development behavior
+
+- **22J · Local Next app and hosted development Supabase.** Desktop Chrome and a phone-sized Chrome session verified server withholding of private attachments, denial of direct recipient and anonymous downloads, simulated wake after the release minute, image decoding, complete muted WAV playback, retry, revocation and protection against a stale partner form. The runner removed the fictional accounts and test files. A separate local run with Windows WebKit verified the automatic transcript fallback when WAV playback failed. Physical iPhone Safari and the hosted website remain unverified.
 
 - **22G · Local optimized Chrome build.** Both Journey Letters browser suites passed at desktop, tablet and phone sizes. They cover keyboard and touch selection, focus restoration, markers for waiting and ready letters, reopening, replay, reduced motion, editing and backups. The map layout test includes six coincident openings. All 132 Node tests, type checking, lint and build passed. No physical device, Safari or live shared account was tested for this change.
 

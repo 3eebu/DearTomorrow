@@ -1,5 +1,5 @@
-// Two isolated browser sessions against the actual Next routes and disposable
-// PostgreSQL migrations. Only the Auth and PostgREST HTTP interfaces are simulated.
+// Two browser sessions against the actual Next routes. Defaults to disposable
+// PostgreSQL and simulated Auth, PostgREST and Storage. See --supabase below.
 const assert = require('node:assert/strict');
 const {randomUUID} = require('node:crypto');
 const {createServer} = require('node:http');
@@ -18,14 +18,30 @@ function localBackend({ids,fn,profile,commit},password) {
   const users=[ids.a,ids.c].map((id,i)=>({id,email:['a','c'][i]+'@fictional.test',
     email_confirmed_at:new Date().toISOString(),role:'authenticated',aud:'authenticated'}));
   const sessions=new Map();
+  const files=new Map();
   return createServer(async(req,res)=>{
     res.setHeader('Content-Type','application/json');
     const send=(value,status=200)=>{res.statusCode=status;res.end(JSON.stringify(value));};
     try{
       const url=new URL(req.url,'http://127.0.0.1');
-      let raw='';
-      for await(const part of req)raw+=part;
-      const body=JSON.parse(raw||'{}');
+      const parts=[];
+      for await(const part of req)parts.push(part);
+      const raw=Buffer.concat(parts);
+      const prefix='/storage/v1/object/dear-tomorrow-private/';
+      if(url.pathname.startsWith(prefix)){
+        if(req.headers.authorization!=='Bearer local-test')return send({},403);
+        const key=url.pathname.slice(prefix.length);
+        assert.ok(key.startsWith(ids.a+'/journeys/'));
+        if(req.method==='POST'){
+          if(files.has(key))return send({statusCode:'409',message:'Already stored'},409);
+          files.set(key,raw);
+          return send({Key:key});
+        }
+        if(req.method!=='GET'||!files.has(key))return send({},404);
+        res.setHeader('Content-Type','application/octet-stream');
+        return res.end(files.get(key));
+      }
+      const body=raw.length?JSON.parse(raw.toString()):{};
       if(url.pathname==='/auth/v1/token'&&body.password===password){
         const user=users.find(u=>u.email===body.email);
         if(user){
@@ -60,9 +76,16 @@ function localBackend({ids,fn,profile,commit},password) {
   });
 }
 
-function sample() {
+const message='I saved you the window seat.';
+const caption='The valley just before sunset';
+const transcript='Two notes from the train.';
+async function sample() {
   const {createJourney,createCheckpointLetter,resolveJourneyPlan,makeJourneyBackup}=load('./journey-letters');
   const {sealLetter}=load('./letters');
+  const {voiceWav,VOICE_RATE}=load('./book-voice');
+  const photo=await fs.readFile(path.join(__dirname,'../public/memory-tree/valley-small.webp'));
+  const notes=Float32Array.from({length:VOICE_RATE},(_,i)=>
+    .1*Math.sin(2*Math.PI*i*(i<VOICE_RATE/2?440:660)/VOICE_RATE)*Math.sin(2*Math.PI*i/VOICE_RATE)**2);
   const timing=hours=>({wall:new Date(Date.now()+hours*3600000).toISOString().slice(0,16),zone:'UTC',occurrence:'earlier'});
   const journey=createJourney(resolveJourneyPlan({name:'Postmarked at midnight',dedication:'For every mile.',
     from:{name:'London',point:{lat:51.5,lon:-.12}},to:{name:'Lisbon',point:{lat:38.72,lon:-9.14}},
@@ -70,6 +93,12 @@ function sample() {
   journey.checkpoints.forEach((stop,i)=>{
     const letter=createCheckpointLetter(journey,i);
     letter.pages[0].text='Letter number '+(i+1);
+    if(i===3){
+      letter.pages[0].text=message;
+      letter.pages[0].photo={data:'data:image/webp;base64,'+photo.toString('base64'),caption,polaroid:true};
+      letter.voice=voiceWav(notes,'Train chimes');
+      letter.transcript=transcript;
+    }
     stop.letter=i===1?letter:sealLetter(letter,Date.now());
   });
   return makeJourneyBackup(journey);
@@ -83,10 +112,9 @@ async function shot(page,name){
   await page.screenshot({path:path.join(process.env.JOURNEY_SHOTS,name+'.png'),animations:'disabled',
     style:'nextjs-portal {display:none!important}'});
 }
-async function run({ids,fn,request,db,listing},origin,password) {
+async function run({ids,emails,request,connection,listing,read,confirmPrivate},origin,password) {
   const invitation=await request(ids.a,ids.c);
-  await fn(ids.c,'dt_connection_action',['accept',invitation.id]);
-  await db.exec('update public.dt_profiles set onboarded=true');
+  await connection(ids.c,'accept',invitation.id);
   const browsers=[];
   const errors=[];
   async function session(engine,width,name){
@@ -97,7 +125,7 @@ async function run({ids,fn,request,db,listing},origin,password) {
     page.setDefaultTimeout(20000);
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(origin+'/login');
-    await page.getByLabel('Email address').fill(name+'@fictional.test');
+    await page.getByLabel('Email address').fill(emails[name]);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await button(page,'Sign in').click();
     await page.waitForURL('**/my-space');
@@ -106,12 +134,13 @@ async function run({ids,fn,request,db,listing},origin,password) {
   }
   try {
     const sender=await session(chromium,1440,'a');
-    const recipient=await session(webkit,390,'c');
+    const engine=process.argv.includes('--chrome-phone')?chromium:webkit;
+    const recipient=await session(engine,390,'c');
     console.log('Independent sender and recipient sessions ready.');
     await sender.goto(origin+'/journey-letters?space=mine');
     await button(sender,'Import backup').waitFor();
     await sender.getByLabel('Import Journeys backup').setInputFiles({
-      name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample()))});
+      name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(await sample()))});
     const review=button(sender,'Review sharing ↗');
     await review.waitFor();
     const [{id}]=await listing(ids.a);
@@ -131,8 +160,24 @@ async function run({ids,fn,request,db,listing},origin,password) {
     await recipient.getByRole('link',{name:/Open Postmarked at midnight/}).tap();
     await recipient.waitForURL('**/our-space/memory/'+id);
     await button(recipient,'Open envelope 1').waitFor();
-    const shared=await fn(ids.c,'dt_read_document',[id]);
-    assert.doesNotMatch(JSON.stringify(shared),/Letter number [2456]/);
+    const fetchDocument=async(page,user,status=200)=>{
+      const response=await page.request.post(origin+'/api/private-space',{headers:{origin,'x-dear-account':user},
+        data:{action:'read',document:id}});
+      assert.equal(response.status(),status);
+      assert.match(response.headers()['cache-control'],/no-store/);
+      return response.json();
+    };
+    function assertLocked(doc){
+      for(const index of [1,3,4,5])assert.equal(doc.payload.checkpoints[index].letter,null);
+      assert.doesNotMatch(JSON.stringify(doc),/Letter number [2456]|\$dearMedia|data:image|data:audio|window seat|valley just|Train chimes|Two notes/);
+    }
+    assertLocked(await read(ids.c,id));
+    assertLocked(await fetchDocument(recipient,ids.c));
+    const stored=(await read(ids.a,id)).payload.checkpoints[3].letter;
+    for(const object of [stored.pages[0].photo.data,stored.voice.data]){
+      assert.ok(object.$dearMedia.startsWith(ids.a+'/journeys/'));
+      if(confirmPrivate)await confirmPrivate(object.$dearMedia);
+    }
     assert.equal(await button(recipient,'Open envelope 2').count(),0);
     await recipient.locator('[data-route-index="3"]').tap();
     await recipient.locator('[data-countdown]').waitFor();
@@ -144,34 +189,83 @@ async function run({ids,fn,request,db,listing},origin,password) {
     await shot(recipient,'Shared-waiting');
     assert.equal(await recipient.evaluate(()=>document.documentElement.scrollWidth),390);
     console.log('Sender review, sharing, workspace return, recipient map and locked envelope passed.');
-    await recipient.context().setOffline(true);
-    // Move the real database schedule forward while the recipient is away.
-    const {payload}=await fn(ids.a,'dt_read_document',[id]);
+    // Resave through the app with the full media values, never the storage keys.
+    const {payload}=await fetchDocument(sender,ids.a);
     const {resolveRelease}=load('./letter-time');
-    payload.checkpoints[3].custom=resolveRelease({wall:new Date(Date.now()-300000).toISOString().slice(0,16),
+    const opens=Math.ceil((Date.now()+15000)/60000)*60000;
+    payload.checkpoints[3].custom=resolveRelease({wall:new Date(opens).toISOString().slice(0,16),
       zone:'UTC',occurrence:'earlier'});
     const result=await sender.request.post(origin+'/api/private-space',{headers:{origin,'x-dear-account':ids.a},
       data:{action:'save',kind:'journeys',expected:1,changes:[payload],removals:[],metadata:{}}});
     assert.equal(result.status(),200);
+    const pending=await fetchDocument(recipient,ids.c);
+    assert.equal(pending.gates[3].instant,opens);
+    assertLocked(pending);
+    await recipient.evaluate(()=>{
+      Object.defineProperty(document,'hidden',{value:true,configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await recipient.context().setOffline(true);
+    console.log('Private photo and audio withheld. Waiting for the real release minute.');
+    await new Promise(resolve=>setTimeout(resolve,opens-Date.now()+1200));
     await recipient.context().setOffline(false);
+    await recipient.waitForFunction(()=>navigator.onLine);
+    await recipient.evaluate(()=>{
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
     await button(recipient,'Release the seal').tap();
-    await recipient.getByText('Letter number 4',{exact:true}).waitFor();
+    await recipient.getByText(message,{exact:true}).waitFor();
+    const released=await fetchDocument(recipient,ids.c);
+    for(const index of [1,4,5])assert.equal(released.payload.checkpoints[index].letter,null);
+    assert.doesNotMatch(JSON.stringify(released),/\$dearMedia|\/storage\/v1\//);
+    const letter=payload.checkpoints[3].letter;
+    assert.ok(await recipient.getByAltText(caption).evaluate(async(img,source)=>{
+      await img.decode();
+      return img.naturalWidth>0&&img.src===source;
+    },letter.pages[0].photo.data));
+    const audio=recipient.locator('.lt-voice-reader audio');
+    assert.ok(await audio.evaluate((el,source)=>el.src===source,letter.voice.data));
     await shot(recipient,'Shared-open');
+    const played=await audio.evaluate(async el=>{
+      el.muted=true;
+      try{await el.play();return true;}catch{return false;}
+    });
+    if(played){
+      await recipient.waitForFunction(()=>document.querySelector('.lt-voice-reader audio')?.ended);
+      await recipient.getByText('Read the transcript').tap();
+      console.log('Played the complete one-second audio attachment in '+engine.name()+'.');
+    }else{
+      assert.equal(engine,webkit,'Chrome must play the audio attachment.');
+      await button(recipient,'Try playing again').waitFor();
+      console.log('WebKit lacks WAV playback here. Checking the transcript fallback.');
+    }
+    await recipient.getByText(transcript,{exact:true}).waitFor();
+    await recipient.locator('.lt-voice-reader').scrollIntoViewIfNeeded();
+    await shot(recipient,'Shared-attachments');
+    if(played){
+      await audio.evaluate(el=>el.dispatchEvent(new Event('error')));
+      await button(recipient,'Try playing again').tap();
+      await recipient.waitForFunction(()=>document.querySelector('.lt-voice-reader audio')?.ended);
+      assert.equal(await button(recipient,'Try playing again').count(),0);
+    }
     await button(recipient,'← Back to envelopes').tap();
     await recipient.locator('[data-route-index="3"]:focus').waitFor();
     await button(recipient,'Open envelope 4').tap();
     await button(recipient,'Release the seal').tap();
-    await recipient.getByText('Letter number 4',{exact:true}).waitFor();
+    await recipient.getByText(message,{exact:true}).waitFor();
     await button(sender,'Keep private').click();
     await button(sender,'Share with Casey').waitFor();
     await recipient.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await recipient.getByText(/no longer shared with you/).waitFor();
-    assert.equal(await recipient.getByText('Letter number 4',{exact:true}).count(),0);
-    assert.equal(await fn(ids.c,'dt_read_document',[id]),null);
+    assert.equal(await recipient.getByText(message,{exact:true}).count(),0);
+    assert.equal(await recipient.locator('.lt-voice-reader audio,.lt-page-photo img').count(),0);
+    assert.equal(await read(ids.c,id),null);
+    assert.doesNotMatch(JSON.stringify(await fetchDocument(recipient,ids.c,404)),/payload|data:|\$dearMedia/);
     // The sender still has the original recipient's confirmation form open.
-    await fn(ids.c,'dt_connection_action',['disconnect',null]);
+    await connection(ids.c,'disconnect',null);
     const changed=await request(ids.a,ids.b);
-    await fn(ids.b,'dt_connection_action',['accept',changed.id]);
+    await connection(ids.b,'accept',changed.id);
     await button(sender,'Share with Casey').click();
     await sender.waitForURL('**/my-space/memory/'+id+'?message=try');
     assert.deepEqual(await listing(ids.b,true),[]);
@@ -180,15 +274,14 @@ async function run({ids,fn,request,db,listing},origin,password) {
   } finally {await Promise.all(browsers.map(b=>b.close()));}
 }
 
-sandbox(async fixture=>{
-  const password=randomUUID();
-  const backend=localBackend(fixture,password);
+const password=randomUUID()+'!a9';
+async function walkthrough(fixture,{url,key,secret}){
   const server=createServer();
   let app;
   try {
     const origin=await listen(server);
-    Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:await listen(backend),
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'local-test',SUPABASE_SECRET_KEY:'local-test',
+    Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:url,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key,SUPABASE_SECRET_KEY:secret,
       DEAR_TOMORROW_APP_URL:origin,NEXT_TELEMETRY_DISABLED:'1',NODE_ENV:'development'});
     app=require('next')({dev:true,hostname:'127.0.0.1',port:server.address().port,webpack:true});
     await app.prepare();
@@ -201,7 +294,22 @@ sandbox(async fixture=>{
     }
     await run(fixture,origin,password);
   } finally {
-    server.close();backend.close();
+    server.close();
     await app?.close();
   }
-}).then(()=>process.exit(0),error=>{console.error(error);process.exit(1);});
+}
+
+async function main(){
+  if(process.argv.includes('--supabase'))return require('./journey-supabase-fixture.cjs')(password,walkthrough);
+  await sandbox(async fixture=>{
+    const backend=localBackend(fixture,password);
+    try {
+      await fixture.db.exec('update public.dt_profiles set onboarded=true');
+      await walkthrough({...fixture,emails:{a:'a@fictional.test',c:'c@fictional.test'},
+        read:(id,document)=>fixture.fn(id,'dt_read_document',[document]),
+        connection:(id,operation,reference)=>fixture.fn(id,'dt_connection_action',[operation,reference]),
+      },{url:await listen(backend),key:'local-test',secret:'local-test'});
+    } finally {backend.close();}
+  });
+}
+main().then(()=>process.exit(0),error=>{console.error(error);process.exit(1);});
