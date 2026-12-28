@@ -53,7 +53,10 @@
   .dt-games .dg-page { width: calc(100% - 2.5rem); padding-block: 2rem 3.75rem; }
   .dt-games .dg-library { grid-template-columns: 1fr; position: relative; gap: .6rem; }
   .dt-games .dg-library .dt-keepsake-sketch { width: 4rem; position: absolute; top: -.25rem; right: 0; grid-column: auto; grid-row: auto; }
-  .dt-games .dg-library h1 { margin-bottom: 1.35rem; }
+  .dt-games .dg-library h1 {
+    display: flex; align-items: center; min-height: 4rem; padding-right: 4.6rem;
+    font-size: clamp(1.92rem, 9.1vw, 3.4rem); margin-bottom: 1rem;
+  }
   .dt-games .dg-controls { gap: .3rem; justify-content: space-between; font-size: .92rem; margin-top: 1rem; }
   .dt-games .dg-controls select { width: 100%; margin-top: .5rem; }
   .dt-games .dg-empty { padding: 2rem .9rem; }

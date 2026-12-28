@@ -6,21 +6,21 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 
 | | Handoff |
 | --- | --- |
-| Active work | **Keepsakes → Games** at `/games` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
+| Active work | **Keepsakes → Hadu's Arcade** at `/games` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
 | Previous milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
-| Latest implementation | Games library and interactive leaderboard example. No games or live score collection yet. |
-| Next proposed task | Choose the first game and its scoring rules. The Games design will be revisited separately. |
+| Latest implementation | Hadu's Arcade library and interactive leaderboard example. No games or live score collection yet. |
+| Next proposed task | Choose the first game and its scoring rules. The arcade design will be revisited separately. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
 
 **Starter prompt for a fresh session**
 
-> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe. Keep Games in Keepsakes and preserve existing spaces. Leave main and production untouched.
+> Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe. Keep Hadu's Arcade in Keepsakes and preserve existing spaces. Leave main and production untouched.
 
-## Games · Library and leaderboard preview
+## Hadu's Arcade · Library and leaderboard preview
 
-Hadu’s Arcade is a gameplay reference only. Keep its artwork, branding and account system separate. The founder wants to introduce games gradually, with options for solo players and couples. Register each released game in [the catalogue](src/lib/games.ts) to include it in the library and game picker. The fictional example stays separate.
+The section is called **Hadu's Arcade**. Use the original project as a gameplay reference and keep its artwork, layout and account system separate. The founder wants to introduce games gradually, with options for solo players and couples. Register each released game in [the catalogue](src/lib/games.ts) to include it in the library and game picker. The fictional example stays separate.
 
 The preview adds each player's personal best from each game and gives ties equal rank. Regional filters players by their chosen region. Couples combines two consenting partners’ scores. These are provisional rules. Decide on comparable point scales before adding real games. Live rankings will need verified results, public aliases, region selection and partner consent. No Games schema or hosted writes have been added.
 

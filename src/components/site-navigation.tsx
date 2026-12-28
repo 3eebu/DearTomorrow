@@ -200,7 +200,7 @@ export function SiteNavigation({children, account}: {children: ReactNode; accoun
                   onNavigate={closeFromLink}><KeepsakeSketch kind={kind}/>{name}</Link>
               ))}
               <Link href="/games" aria-current={inGames ? 'page' : undefined} onNavigate={closeFromLink}>
-                <KeepsakeSketch kind="games"/>Games
+                <KeepsakeSketch kind="games"/>Hadu&apos;s Arcade
               </Link>
             </div>
             <div className="dt-site-ink-labels" style={{clipPath: `url("#${clipId}")`}} aria-hidden="true">

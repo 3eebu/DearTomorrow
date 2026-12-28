@@ -8,7 +8,7 @@ import '../story-pages.css';
 import './games.css';
 
 export const metadata: Metadata = {
-  title: 'Games — Dear Tomorrow',
+  title: "Hadu's Arcade — Dear Tomorrow",
   description: 'A place for games you can play solo or together. Explore the leaderboards.',
 };
 
@@ -17,7 +17,7 @@ export default function GamesPage() {
     <div className="dg-page">
       <section aria-labelledby="games-title" className="dg-library">
         <div>
-          <h1 id="games-title">Games</h1>
+          <h1 id="games-title">Hadu&apos;s Arcade</h1>
           <p>For a quiet moment alone or a little friendly competition together.</p>
         </div>
         <KeepsakeSketch kind="games"/>

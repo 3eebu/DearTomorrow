@@ -26,15 +26,17 @@ async function run() {
 
       await page.goto(url+'/');
       await page.waitForFunction(()=>document.querySelector('.dt-global-header')?.style.getPropertyValue('--paper-opacity'));
-      await page.locator('#keepsakes a[href="/games"]').waitFor({state:'attached'});
+      const name = "Hadu's Arcade";
+      assert.equal(await page.locator('#keepsakes a[href="/games"] strong').textContent(), name);
       if(touch)await activate(button('Menu'));
       else await activate(button('Keepsakes'));
-      const link = page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Games'});
+      const link = page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name,exact:true});
       await link.waitFor({state:'visible'});
       if(width===390||width===1440)await shot('menu');
       await activate(link);
       await page.waitForURL('**/games');
-      await page.getByRole('heading',{name:'Games',exact:true}).waitFor();
+      await page.getByRole('heading',{name,exact:true}).waitFor();
+      await page.waitForFunction(title=>document.title===title,name+' — Dear Tomorrow');
       assert.equal(await page.getByRole('table').count(),0);
       await fits();
       await shot('games');
