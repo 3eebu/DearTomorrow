@@ -25,7 +25,7 @@ async function run(){
         await page.screenshot({path:path.join(process.env.GAMES_SHOTS,'melon-'+name+'-'+width+'.png'),fullPage:true});
       }
       await page.goto(url+'/games');
-      await page.getByLabel('Choose a game').selectOption('watermelon');
+      if(touch)await page.getByLabel('Play mode').selectOption('Together');
       await activate(page.getByRole('link',{name:/Watermelon Game/}));
       await board.waitFor();
       await page.waitForFunction(()=>document.querySelector('.wm-board canvas')?.getContext('2d').getImageData(645,144,1,1).data[3]>0);
@@ -45,7 +45,8 @@ async function run(){
       assert.ok(pause.x>=box.x+box.width||pause.y>=box.y+box.height-1,'Pause must not overlap the field');
       assert.ok(pause.y+pause.height<=height);
       assert.equal(await score.textContent(),'0');
-      await activate(btn('Take turns'));
+      assert.equal(await btn('Take turns').getAttribute('aria-pressed'),String(touch));
+      if(!touch)await activate(btn('Take turns'));
       await page.locator('.wm-hint').getByText(/Player 1/).waitFor();
       const pos=x=>({x:box.width*x/430,y:box.height*.55});
       if(touch)await board.tap({position:pos(139)});

@@ -74,12 +74,12 @@ const Backdrop=memo(function Backdrop(){
   </div>;
 });
 
-export function WatermelonGame(){
+export function WatermelonGame({initialTogether}:{initialTogether:boolean}){
   const canvas=useRef<HTMLCanvasElement>(null);
   const action=useRef<HTMLButtonElement>(null);
   const game=useRef<ReturnType<typeof createGame>|null>(null);
   const [status,setStatus]=useState(initialStatus);
-  const [together,setTogether]=useState(false);
+  const [together,setTogether]=useState(initialTogether);
   const {score,best,ready,current,next,panel,charge,drops,merges,warning,watermelons}=status;
   const playing=panel==='playing',paused=panel==='paused';
   const turn=together?'Player '+(1+drops%2)+'’s turn':'';

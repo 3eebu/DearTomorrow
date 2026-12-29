@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: 'Drop fruit, match pairs and grow a watermelon. Play solo or take turns together.',
 };
 
-export default function WatermelonPage() {
-  return <WatermelonGame/>;
+type Props = {searchParams: Promise<{mode?: string | string[]}>};
+
+export default async function WatermelonPage({searchParams}: Props) {
+  return <WatermelonGame initialTogether={(await searchParams).mode === 'together'}/>;
 }

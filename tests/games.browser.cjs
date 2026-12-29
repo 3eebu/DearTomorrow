@@ -40,6 +40,17 @@ async function run() {
       assert.equal(await page.getByRole('table').count(),0);
       await fits();
       await shot('games');
+      const melon=page.getByRole('link',{name:/Watermelon Game/});
+      assert.equal(await melon.getAttribute('href'),'/games/watermelon');
+      const mode=page.getByLabel('Play mode');
+      await mode.selectOption('Together');
+      assert.equal(await melon.getAttribute('href'),'/games/watermelon?mode=together');
+      await mode.selectOption('Solo');
+      assert.equal(await melon.getAttribute('href'),'/games/watermelon');
+      await activate(button('Leaderboards'));
+      assert.equal(await melon.count(),0);
+      await page.getByLabel('Choose a game').selectOption('watermelon');
+      await shot('rankings');
       await activate(button('View an example'));
       const game=page.getByLabel('Choose a game');
       await game.waitFor();
@@ -59,6 +70,10 @@ async function run() {
       assert.equal(await rows.count(),3);
       await fits();
       await shot('regional');
+      await activate(button('Games'));
+      assert.equal(await mode.inputValue(),'Solo');
+      await activate(button('Leaderboards'));
+      assert.equal(await region.inputValue(),'Pakistan');
       await activate(button('Worldwide'));
       await game.selectOption('');
       assert.equal(await rows.count(),7);

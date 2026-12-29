@@ -51,20 +51,20 @@ export function Leaderboards() {
 
   return <section className="dg-boards" aria-labelledby="board-title">
     <div className="dg-heading">
-      <h2 id="board-title">Leaderboards</h2>
+      <h2 className="dg-announcement" id="board-title">Leaderboards</h2>
+      <div className="dg-controls" role="group" aria-label="Leaderboard scope">
+        {categories.map(item => <button type="button" key={item} aria-pressed={category===item}
+          onClick={()=>selectCategory(item)}>{item}</button>)}
+        {category === 'Regional' && regions.length > 0 && <select aria-label="Region" value={area}
+          onChange={event => selectRegion(event.target.value)}>
+          {regions.map(name => <option key={name}>{name}</option>)}
+        </select>}
+      </div>
       {data.games.length > 0 ? <select ref={picker} aria-label="Choose a game" value={game}
         onChange={event => selectGame(event.target.value)}>
         <option value="">All games</option>
         {data.games.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span>All games</span>}
-    </div>
-    <div className="dg-controls" role="group" aria-label="Leaderboard scope">
-      {categories.map(item => <button type="button" key={item} aria-pressed={category===item}
-        onClick={()=>selectCategory(item)}>{item}</button>)}
-      {category === 'Regional' && regions.length > 0 && <select aria-label="Region" value={area}
-        onChange={event => selectRegion(event.target.value)}>
-        {regions.map(name => <option key={name}>{name}</option>)}
-      </select>}
     </div>
     <div className="dg-explanation">
       <p>{category==='Couples' ? 'Two partners enter as a team when both opt in and score.' :

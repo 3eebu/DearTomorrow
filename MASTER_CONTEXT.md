@@ -8,7 +8,7 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | --- | --- |
 | Active work | **Keepsakes → Hadu's Arcade** at `/games` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
 | Previous milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
-| Latest implementation | [Watermelon Game](src/app/games/watermelon) at `/games/watermelon`, with solo and same-screen turn taking. The high score is per browser. |
+| Latest implementation | [Hadu’s Arcade](src/app/games) has a cream game library, a red controller with a heart-shaped cord and a separate leaderboard view. Watermelon Game is the first playable title. |
 | Next proposed task | Playtest the first game and tune the difficulty before introducing live score collection. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
@@ -19,6 +19,8 @@ This file carries decisions between laptops and cloud tasks. It cannot carry a p
 > Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe. Keep Hadu's Arcade in Keepsakes and preserve existing spaces. Leave main and production untouched.
 
 ## Hadu's Arcade · Watermelon Game
+
+Keep each game equally prominent in the library. The only cover stays centered at a regular size until more games ship. Use flat illustrated covers, a brief interaction on hover or focus and the existing reduced-motion behavior. The other games in the concept were examples. Choosing Together opens Watermelon in Take turns mode on one device. Best scores stay in this browser.
 
 The eleven fruit portraits and lime playfield follow the screenshots Saad supplied. The game scales a 645 × 1041 field proportionally. Its wheel shows the merge order, while the two-column fruit key follows the reference layout. Each round starts empty with two cherries queued. Aim with a pointer or the arrow keys and drop with a click, touch release, Space or Enter. Both players share the field and score in Take turns. Swap works when the two queued fruits differ and recharges after five merges. A pair of watermelons clears for 1,000 points. [The simulation](src/lib/watermelon.ts) runs at fixed steps independently of the display refresh rate.
 
