@@ -5,7 +5,7 @@ import './word.css';
 
 export const metadata: Metadata = {
   title: "Wordle Together — Hadu's Arcade",
-  description: 'Two players, one shared five-letter word. Pass the device or trade a round code.',
+  description: 'Two players, one shared five-letter word. Pass the device or join a live party with a code.',
 };
 
 export default function WordPage() {

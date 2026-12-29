@@ -67,7 +67,7 @@
 .wt .wt-primary { min-height: 50px; width: min(100%, 21rem); }
 .wt .wt-primary:hover, .wt .wt-join button:hover { background: #872126; }
 .wt .wt-link { color: var(--red); text-decoration: underline; text-underline-offset: .22em; }
-.wt-code strong { font: 700 1.8rem/1.3 monospace; letter-spacing: .1em; }
+.wt-code strong { user-select: all; font: 700 clamp(1.35rem,5vw,1.75rem)/1.3 monospace; letter-spacing: .1em; color: #155746; }
 .wt-join input {
   min-width: 0;
   flex: 1;
@@ -146,6 +146,60 @@
 .wt [data-mark="near"] { background: #f5be57; color: #3c2612; }
 .wt [data-mark="absent"] { background: #655d68; color: white; }
 .wt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wt button:disabled { background: #e6ddce; color: #716253; cursor: default; }
+.wt-actions { display: grid; gap: .55rem; width: min(100%,21rem); }
+.wt .wt-secondary { border: 1px solid var(--red); border-radius: .625rem; color: var(--red); }
+.wt-secondary:hover { background: #f4e7d5; }
+.wt-lobby h2 { font-size: 1.2rem; }
+.wt-ticket {
+  width: min(100%,23rem);
+  background: #fffdf6;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px #efe7d7;
+  border-radius: 1rem;
+  padding: 1.3rem 1rem;
+}
+.wt-ticket p { font-size: .76rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+.wt-code { flex-wrap: wrap; gap: 0 .5rem; margin: .3rem auto .9rem; }
+.wt-seats {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-top: 1.25rem;
+  border-top: 1px dashed #c6ad90;
+}
+.wt-seats > span { font: italic 1.3rem Georgia, serif; color: #896e57; }
+.wt-seat { display: grid; justify-items: center; gap: .18rem; }
+.wt-seat b {
+  width: 3rem;
+  margin-bottom: .5rem;
+  font: 700 1.65rem/3rem Georgia,serif;
+  background: var(--red);
+  color: white;
+  border-radius: .65rem;
+  transform: rotate(-6deg);
+}
+.wt-seat:last-child b { background: #166551; transform: rotate(6deg); }
+.wt-seat[data-present=false] b { background: transparent; outline: 1px dashed #b3997e; color: #937052; }
+.wt-seat span { color: #645344; font-size: .85rem; }
+.wt-summary { display: grid; gap: .65rem; justify-items: center; margin: 1rem auto; }
+.wt-duel { max-width: 48rem; }
+.wt-boards { display: flex; justify-content: center; gap: clamp(1rem,5vw,4rem); margin-bottom: .5rem; }
+.wt-boards .wt-player { align-items: baseline; padding-block: .6rem; font-size: .87rem; }
+.wt-player strong { color: var(--red); font-size: 1rem; }
+.wt-opponent strong { color: #155746; }
+.wt-boards .wt-row span:not([data-mark]) { background: #f4ecdc; border: 1px solid #e2d5c0; }
+.wt-boards .wt-row[data-active=true] span { background: #fffdf7; border: 1.5px solid #b08a70; }
+.wt-duel .wt-keys { max-width: 32rem; margin-inline: auto; }
+.wt-duel .wt-link { margin-top: .4rem; font-size: .88rem; }
+@media (max-width: 699px), (max-height: 500px) {
+  .wt-boards { gap: 4vw; }
+  .wt-boards .wt-own { --tile: min(11vw,clamp(1.8rem,5.6svh,3.4rem)); }
+  .wt-boards .wt-opponent { --tile: min(4.8vw,1.45rem); }
+  .wt-boards .wt-player { flex-direction: column; align-items: center; font-size: .75rem; gap: .12rem; }
+  .wt-opponent .wt-row { gap: 2px; margin-top: 2px; }
+  .wt-opponent .wt-book { padding-top: 7px; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .wt-row [data-mark] { animation: wt-stamp .22s ease-out; }
   @keyframes wt-stamp { from { transform: scale(1.08) rotate(-3deg); } }
@@ -154,6 +208,9 @@
   .wt-play { margin-top: -2.5rem; }
 }
 @media (max-height: 720px) {
+  .wt-boards .wt-own { --tile: min(10.5vw,4.95svh); }
+  .wt-boards .wt-player { padding-block: .3rem; }
+  .wt-boards { margin-bottom: 0; }
   .wt-play h1 { font-size: 1.3rem; }
   .wt-player { padding-block: .4rem; }
   .wt-keys { margin-top: .4rem; }
@@ -169,4 +226,10 @@
   .wt-keys { grid-area: 3/2; }
   .wt-note { grid-area: 2/2; }
   .wt-legend { grid-area: 4/2; margin-top: .6rem; }
+  .wt-duel { grid-template-columns: 46% 54%; max-width: 58rem; }
+  .wt-duel .wt-boards { grid-area: 1/1/5; gap: .7rem; }
+  .wt-duel .wt-own { --tile: 1.7rem; }
+  .wt-duel .wt-opponent { --tile: .85rem; }
+  .wt-duel .wt-keys { width: 100%; }
+  .wt-duel .wt-summary { grid-area: 1/2/4; }
 }

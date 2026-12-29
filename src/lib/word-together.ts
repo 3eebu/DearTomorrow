@@ -66,7 +66,9 @@ export function keyboardMarks(history: string[], answer: string) {
 }
 
 // Zero means out of guesses. A failed attempt never beats a solved word.
-export function verdict(one: number, two: number) {
+export function verdict(one: number, two: number, online = false) {
   if (one === two) return one ? 'It’s a tie!' : 'The word wins!';
-  return !two || (one && one < two) ? 'Player 1 wins!' : 'Player 2 wins!';
+  const firstWins = !two || (one && one < two);
+  if (online) return firstWins ? 'You win!' : 'Opponent wins!';
+  return firstWins ? 'Player 1 wins!' : 'Player 2 wins!';
 }

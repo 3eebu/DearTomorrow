@@ -8,7 +8,7 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | --- | --- |
 | Active work | **Keepsakes → Hadu's Arcade** at `/games` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
 | Previous milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
-| Latest implementation | [Wordle Together](src/app/games/wordle-together) joins Watermelon Game in [Hadu’s Arcade](src/app/games). Players can pass one device or share a six-digit round code. |
+| Latest implementation | [Wordle Together](src/app/games/wordle-together) in [Hadu’s Arcade](src/app/games) supports private turns on one device and live two-player parties with an eight-character invitation code. |
 | Next proposed task | Playtest the first game and tune the difficulty before introducing live score collection. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
@@ -22,7 +22,7 @@ This file carries decisions between laptops and cloud tasks. It cannot carry a p
 
 Keep each game equally prominent in the library. Use flat illustrated covers, a brief interaction on hover or focus and the existing reduced-motion behavior. Choosing Together opens Watermelon in Take turns mode on one device. Best scores stay in this browser.
 
-In Wordle Together each player gets six attempts at the same five-letter word. A handoff screen hides the first board on one device. On separate devices the round code selects the same word in matching versions of the app. Players exchange their results manually. No guesses are sent to a server, and refreshing clears the round.
+In Wordle Together each player gets six attempts at the same five-letter word. A handoff screen hides the first board on one device. On separate devices the host generates a code, waits for the guest to join and starts the game. Both boards stay visible. Supabase Realtime Presence tracks the two seats. Broadcast sends the round seed and submitted colour patterns. Drafts and guessed words stay on the player's device. Parties are temporary, so keep both tabs open. Anyone with the invite code can observe the channel. The client determines the answer and scores, so keep these matches unranked.
 
 The eleven fruit portraits and lime playfield follow the screenshots Saad supplied. The game scales a 645 × 1041 field proportionally. Its wheel shows the merge order, while the two-column fruit key follows the reference layout. Each round starts empty with two cherries queued. Aim with a pointer or the arrow keys and drop with a click, touch release, Space or Enter. Both players share the field and score in Take turns. Swap works when the two queued fruits differ and recharges after five merges. A pair of watermelons clears for 1,000 points. [The simulation](src/lib/watermelon.ts) runs at fixed steps independently of the display refresh rate.
 
