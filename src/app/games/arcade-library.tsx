@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { games, type Game } from '@/lib/games';
-import { Trophy, WatermelonCover } from './arcade-art';
+import { Trophy, WatermelonCover, WordCover } from './arcade-art';
 import { Leaderboards } from './leaderboards';
 
 type Mode = Game['modes'][number] | '';
@@ -11,10 +11,12 @@ type Mode = Game['modes'][number] | '';
 function GameCard({ game, mode }: { game: Game; mode: Mode }) {
   const melon = game.id === 'watermelon';
   const label = melon ? (mode === 'Together' ? 'Take turns' : mode || 'Solo or take turns')
-    : mode || game.modes.join(' or ');
+    : game.id === 'wordle-together' ? 'Two players' : mode || game.modes.join(' or ');
   return <li>
     <Link href={melon && mode === 'Together' ? game.href + '?mode=together' : game.href}>
-      <span className="dg-cover" aria-hidden="true">{melon ? <WatermelonCover/> : game.name}</span>
+      <span className="dg-cover" aria-hidden="true">
+        {melon ? <WatermelonCover/> : game.id === 'wordle-together' ? <WordCover/> : game.name}
+      </span>
       <strong>{game.name}</strong>
       <small>{label}</small>
       <svg className="dg-arrow" aria-hidden="true" viewBox="0 0 36 36" fill="none">
@@ -29,7 +31,7 @@ export function ArcadeLibrary() {
   const [mode, setMode] = useState<Mode>('');
   const filtered = games.filter(game => !mode || game.modes.includes(mode));
 
-  return <div className={games.length === 1 ? 'dg-compact' : undefined}>
+  return <div className={games.length <= 2 ? 'dg-compact' : undefined}>
     <div className="dg-toolbar" role="group" aria-label="Arcade">
       <button type="button" aria-pressed={!boards} aria-controls="library" onClick={() => setBoards(false)}>Games</button>
       <button type="button" aria-pressed={boards} aria-controls="rankings" onClick={() => setBoards(true)}>

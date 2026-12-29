@@ -40,6 +40,26 @@ export function Trophy() {
   </svg>;
 }
 
+export function WordCover() {
+  return <svg viewBox="0 0 280 224" aria-hidden="true">
+    <path fill="#f2b2b1" d="M0 0h280v224H0Z"/>
+    <g transform="rotate(-16 100 105)">
+      <rect x="46" y="34" width="108" height="139" rx="9" fill="#932526"/>
+      <rect x="46" y="30" width="108" height="139" rx="9" fill="#bd3034"/>
+      <path fill="#fff8df" fillRule="evenodd" d="M60 132v-9h8l24-60h18l24 60h7v9h-36v-9h8l-4-11H86l-4 11h9v9ZM90 101h15l-8-21Z"/>
+    </g>
+    <g className="dg-letter">
+      <g transform="rotate(13 179 121)">
+        <rect x="125" y="54" width="108" height="139" rx="9" fill="#542341"/>
+        <rect x="125" y="50" width="108" height="139" rx="9" fill="#fff8df"/>
+        <path fill="#293d78" d="M146 85h66v10l-42 49h29l3-14h10v25h-67v-10l43-49h-28l-3 14h-11Z"/>
+        <path fill="#bd3034" d="M140 74c-20-14-3-17 0-10 3-7 20-4 0 10Zm78 105c-20-14-3-17 0-10 3-7 20-4 0 10Z"/>
+      </g>
+    </g>
+    <path stroke="#bd3034" strokeWidth="4" strokeLinecap="round" d="m189 31 5-12m10 20 12-11m3 21 13-3"/>
+  </svg>;
+}
+
 export function WatermelonCover() {
   return <svg viewBox="0 0 280 224" fill="#155746">
     <path fill="#c9db83" d="M0 0H280V224H0Z"/>

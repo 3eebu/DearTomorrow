@@ -8,6 +8,7 @@ export type Game = {
 };
 export const games: readonly Game[] = [
   {id:'watermelon', name:'Watermelon Game', href:'/games/watermelon', modes:['Solo','Together']},
+  {id:'wordle-together', name:'Wordle Together', href:'/games/wordle-together', modes:['Together']},
 ];
 
 export type Category = 'Worldwide' | 'Regional' | 'Couples';

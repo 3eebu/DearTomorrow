@@ -66,6 +66,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2.25rem 1.25rem;
 }
+.dt-games .dg-compact .dg-library {
+  grid-template-columns: repeat(2,minmax(0,17.5rem));
+  justify-content: center;
+}
 .dt-games .dg-library li:only-child {
   grid-column: 1/-1;
   width: min(100%, 17.5rem);
@@ -112,8 +116,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .dt-games .dg-cord { stroke-dasharray: 1; animation: dg-unwind .8s ease-out both; }
-  .dt-games .dg-slice { transform-origin: center; transition: transform .32s cubic-bezier(.26,1.6,.5,1); }
+  .dt-games :is(.dg-slice,.dg-letter) { transform-origin: center; transition: transform .32s cubic-bezier(.26,1.6,.5,1); }
   .dt-games .dg-library a:is(:hover,:focus-visible) .dg-slice { transform: translateY(-3%) rotate(9deg); }
+  .dt-games .dg-library a:is(:hover,:focus-visible) .dg-letter { transform: translate(2%,-5%) rotate(5deg); }
 }
 @keyframes dg-unwind { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 

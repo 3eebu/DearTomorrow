@@ -86,7 +86,7 @@ export function Leaderboards() {
       </tr>)}</tbody>
     </table> : <div className="dg-empty">
       <h3>{category==='Couples'?'No couples ranked yet':category==='Regional'?'No regional scores yet':'No scores yet'}</h3>
-      <p>Live rankings aren’t available yet. Your Watermelon Game best stays in this browser.</p>
+      <p>Live rankings aren’t available yet. You can explore the scoring with example players.</p>
       {!preview&&<button ref={exampleButton} type="button" onClick={toggleExample}>View an example <span aria-hidden="true">↗</span></button>}
     </div>}
   </section>;
