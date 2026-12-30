@@ -8,7 +8,7 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | --- | --- |
 | Active work | **Keepsakes → Hadu's Arcade** at `/games` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
 | Previous milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
-| Latest implementation | [Wordle Together](src/app/games/wordle-together) in [Hadu’s Arcade](src/app/games) supports private turns on one device and live two-player parties with an eight-character invitation code. |
+| Latest implementation | [Name Place Animal Thing](src/app/games/name-place-animal-thing) joins [Hadu’s Arcade](src/app/games) with solo practice and live rooms for two to eight players. |
 | Next proposed task | Playtest the first game and tune the difficulty before introducing live score collection. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
@@ -18,7 +18,9 @@ This file carries decisions between laptops and cloud tasks. It cannot carry a p
 
 > Read AGENTS.md, MASTER_CONTEXT.md and docs/PROGRESS.md. Check the latest GitHub history on codex/22b-journeys-globe. Keep Hadu's Arcade in Keepsakes and preserve existing spaces. Leave main and production untouched.
 
-## Hadu's Arcade · Watermelon Game
+## Hadu's Arcade
+
+Name Place Animal Thing uses a notebook cover and an original game interface. The host chooses categories, round count, duration, stopping rule and reviewer. Friends join by code. The host collects answers, suggests scores and sends standings through Supabase Realtime. Keep the host tab open. Room codes are for casual groups. Anyone with the code could observe the room, so use nicknames and avoid sensitive answers. There is no permanent match history or ranked submission.
 
 Keep each game equally prominent in the library. Use flat illustrated covers, a brief interaction on hover or focus and the existing reduced-motion behavior. Choosing Together opens Watermelon in Take turns mode on one device. Best scores stay in this browser.
 

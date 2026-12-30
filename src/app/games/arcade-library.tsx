@@ -5,17 +5,18 @@ import { useState } from 'react';
 import { games, type Game } from '@/lib/games';
 import { Trophy, WatermelonCover, WordCover } from './arcade-art';
 import { Leaderboards } from './leaderboards';
+import { CategoryCover } from './name-place-animal-thing/cover';
 
 type Mode = Game['modes'][number] | '';
 
 function GameCard({ game, mode }: { game: Game; mode: Mode }) {
   const melon = game.id === 'watermelon';
   const label = melon ? (mode === 'Together' ? 'Take turns' : mode || 'Solo or take turns')
-    : game.id === 'wordle-together' ? 'Two players' : mode || game.modes.join(' or ');
+    : game.id === 'wordle-together' ? 'Two players' : mode === 'Solo' ? 'Solo practice' : mode === 'Together' ? '2–8 players' : 'Solo or 2–8 players';
   return <li>
     <Link href={melon && mode === 'Together' ? game.href + '?mode=together' : game.href}>
       <span className="dg-cover" aria-hidden="true">
-        {melon ? <WatermelonCover/> : game.id === 'wordle-together' ? <WordCover/> : game.name}
+        {melon ? <WatermelonCover/> : game.id === 'wordle-together' ? <WordCover/> : <CategoryCover/>}
       </span>
       <strong>{game.name}</strong>
       <small>{label}</small>
