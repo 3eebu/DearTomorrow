@@ -179,6 +179,7 @@ export function LibraryCatalogue({room,updateRoom,books,filters,filter,action,de
     </section>}
     <footer className={s.footer}>
       <p>{cloud?'Books and photos save in My Space. Room locations stay in this browser.':'Guest books and photos stay in this browser. Clearing browser data can remove them.'} Choose Export backup in a book’s options to keep a copy.</p>
+      <a href="/memory-books/gift" target="_blank" rel="noopener">Open a gift ↗</a>
       <button disabled={!loaded||opening} onClick={importBackup}>Import a backup ↗</button>
     </footer>
     {selected && dialog && <StationeryDialog title={<span title={selected.title} className={s.dialogTitle}>{selected.title}</span>} size="small" dismissOnBackdrop

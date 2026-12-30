@@ -500,7 +500,7 @@ test('song styles keep one clip, placement and personal details through copy, ba
   near(card.height*200/(card.width*250),.72);
   Object.assign(card,{shell:'rose',boxFinish:'honey',radioFinish:'navy',tapeSticker:'alpine',wood:'oak',cropX:34,italic:true,rotation:7});
   const original={...card};
-  for(const style of ['radio','music-box','vinyl','ticket','gramophone','radio','cassette']){
+  for(const style of ['radio','music-box','vinyl','ticket','gramophone','album','waveform','radio','cassette']){
     Object.assign(card,doc.playerPatch(book,card,style));
     assert.equal(model.songStyle(card),style);
     near(card.y+card.height/2,50);

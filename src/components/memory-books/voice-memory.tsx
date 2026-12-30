@@ -6,6 +6,7 @@ import type { BookElement, MemoryBookDocument } from '@/lib/memory-books';
 import s from './voice-memory.module.css';
 
 type Playback = {
+  preview: RefObject<HTMLVideoElement | null>;
   controls?: RefObject<HTMLDivElement | null>;
   id?: string; duration: number; running: boolean; stop: (id: string) => void; playing: boolean; time: number; error: string;
   readTime: () => number;
@@ -17,6 +18,7 @@ export const VoicePlayback = createContext<Playback | null>(null);
 
 export function VoicePlayer({ scope, children, controls }: { scope: string; children: ReactNode; controls?: Playback["controls"] }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const preview = useRef<HTMLVideoElement>(null);
   const gain = useRef<GainNode | null>(null);
   const readTime = useCallback(() => audio.current?.currentTime ?? 0, []);
   const setLevel = useCallback((percent: number) => {
@@ -93,6 +95,7 @@ export function VoicePlayer({ scope, children, controls }: { scope: string; chil
   }
 
   function toggle(key: string, asset: Pick<VoiceAsset, 'data'>) {
+    preview.current?.pause();
     const element = audio.current;
     if (!element) return;
     cue(key, asset.data);
@@ -108,7 +111,7 @@ export function VoicePlayer({ scope, children, controls }: { scope: string; chil
     });
   }
 
-  return <VoicePlayback.Provider value={{ controls, readTime, setLevel, id, playing, running, duration, time, error, cue, toggle, stop, seek: seconds => {
+  return <VoicePlayback.Provider value={{ preview, controls, readTime, setLevel, id, playing, running, duration, time, error, cue, toggle, stop, seek: seconds => {
     if (audio.current && Number.isFinite(audio.current.duration)) { audio.current.currentTime = seconds; setTime(seconds); }
   } }}>
     <audio ref={audio} data-book-audio preload="none" hidden

@@ -8,6 +8,7 @@ import { useContext, useRef } from 'react';
 import type { SurpriseKind } from '@/lib/book-surprises';
 import { SurpriseInspector } from './surprise-inspector';
 import { VoiceInspector } from './voice-inspector';
+import { FilmInspector } from './film';
 import { SoundTools } from './sound-tools';
 import { placeSound, playerPatch } from '@/lib/studio-document';
 import type { VoiceAsset } from '@/lib/book-voice';
@@ -64,7 +65,8 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
           onChange={event => patch(playerPatch(book, e, event.target.value as ReturnType<typeof songStyle>))}>
           <option value="vinyl">Vinyl record</option><option value="cassette">Cassette</option>
           <option value="radio">Vintage radio</option><option value="music-box">Music box</option>
-          <option value="gramophone">Gramophone</option><option value="ticket">Classic ticket</option>
+          <option value="gramophone">Gramophone</option><option value="album">Music card</option>
+          <option value="waveform">Waveform</option><option value="ticket">Classic ticket</option>
         </select></label>}
         {style === 'music-box' && <label>Box finish<select disabled={e.locked} value={e.boxFinish ?? 'sage'} onChange={ev=>patch({boxFinish:ev.target.value as BookElement['boxFinish']})}>
           {Object.entries(boxFinishes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
@@ -88,9 +90,9 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
           </select></label>
           <p className={s.help}>Press the left knob to play. Drag the right knob up or down for volume.</p>
         </>}
-        {(record || style === 'cassette') && <>
+        {(record || style === 'cassette' || style === 'album') && <>
           <label>{record ? 'Centre label' : 'Label photograph'}<select disabled={e.locked} value={e.assetId || ''} onChange={ev=>patch({assetId:ev.target.value || undefined})}>
-            <option value="">{record ? 'Mountain print' : 'No photograph'}</option>
+            <option value="">{record ? 'Mountain print' : style === 'album' ? 'Daybreak' : 'No photograph'}</option>
             {Object.entries(book.assets).map(([id,photo])=><option key={id} value={id}>{photo.name}</option>)}
           </select></label>
           <button disabled={e.locked} onClick={upload}>Choose label photograph</button>
@@ -98,7 +100,7 @@ export function StudioInspector({ book, page, selected: e, patch, changePage, co
         </>}
         {style === 'ticket' && <div className={s.fields}>{colour('Card paper', 'background')}{colour('Card ink', 'color')}</div>}
         {book.clips?.[e.clipId]?.startsWith('data:video/') ?
-          <video key={e.clipId} style={{width:'100%'}} src={book.clips[e.clipId]} playsInline controls preload="metadata"/> :
+          <FilmInspector key={e.id} element={e} data={book.clips[e.clipId]} patch={patch}/> :
           style === 'ticket' && <audio key={e.clipId} style={{width:'100%'}} src={book.clips?.[e.clipId]} controls preload="metadata"/>}
         {!e.locked && book.clips?.[e.clipId]?.startsWith('data:audio/') &&
           <SoundTools key={e.id} cloud={cloud} replacing={{title:e.text}}

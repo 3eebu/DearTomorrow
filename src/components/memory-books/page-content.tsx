@@ -27,7 +27,7 @@ export function ElementContent({ element: e, book, interactive = false, pageId, 
     front={e.surprise.type === 'reverse' ? <Photograph element={e} book={book}/> : undefined}/>;
   if (songStyle(e) !== 'ticket' || e.voice?.style === 'folded') return <IllustratedSound element={e} book={book} pageId={pageId ?? ''}
     interactive={interactive || editing} editing={editing}/>;
-  if (e.clipId && book.clips?.[e.clipId]) return <ClipCard element={e} data={book.clips[e.clipId]} interactive={interactive}/>;
+  if (e.clipId && book.clips?.[e.clipId]) return <ClipCard element={e} data={book.clips[e.clipId]} interactive={interactive} editing={editing}/>;
   if (e.voice) return <VoiceCard element={e} book={book} pageId={pageId ?? ''} interactive={interactive}/>;
   if (e.kind === 'drawing') return <Drawing strokes={e.strokes || []}/>;
   if (e.kind === 'shape' || e.kind === 'sticker') return <CreativeGraphic element={e}/>;

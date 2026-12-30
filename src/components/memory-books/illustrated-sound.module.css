@@ -256,6 +256,43 @@
 .picker>div {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .picker>div>button {grid-column:span 2}
 .picker>div>button:nth-child(n+4) {grid-column:span 3}
+.song,.sample {
+  container-type:inline-size;position:relative;display:block;width:min(100cqw,312.5cqh);aspect-ratio:1/.32;
+  background:linear-gradient(115deg,#fffdf3,#f7ebd8 80%,#f0dec5);border-radius:2cqw;
+  box-shadow:inset 0 0 0 .35cqw #93624040,0 1.4cqw 2.6cqw #3b1c1438;
+}
+.song[data-album=true],.sample[data-kind=album] {width:min(100cqw,208.33cqh);aspect-ratio:1/.48}
+.art {
+  position:absolute;left:4%;top:8.333%;width:40%;aspect-ratio:1;border-radius:1.3cqw;
+  background:#deb080 url(/study/dawn.webp) center/cover;box-shadow:0 .6cqw 1.2cqw #3a190e48;
+}
+.songTitle {
+  position:absolute;text-align:left;top:9%;left:24%;width:71%;font-size:7cqw;line-height:1.15;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.song[data-album=true] .songTitle {left:49%;width:46%;top:10%;font-size:7.5cqw}
+.song .hit {left:12%;top:50%}
+.song[data-album=true] .hit {left:55%;top:71%}
+.song .key,.sample .key {
+  background:var(--accent,#782437);color:#fff7e6;border:0;box-shadow:0 .8cqw 1.2cqw #32110c39;width:15cqw;
+}
+.timeline {position:absolute;display:grid;align-items:center;left:24%;width:71%;top:38%;height:30%}
+.bars {height:100%;display:flex;align-items:center;justify-content:space-between}
+.bars i {width:1.55%;background:var(--accent,#782437);border-radius:1cqw}
+.song[data-album=true] .timeline {left:49%;width:46%;top:32%;height:20%}
+.song .timeline input {
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;opacity:0;cursor:pointer;margin:0;
+}
+.timeline:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+.rail {height:1cqw;background:#7f614944;border-radius:2cqw}
+.rail i {display:block;position:relative;background:var(--accent);height:100%;border-radius:inherit}
+.rail i:after {content:'';position:absolute;right:-1.5cqw;top:-1cqw;width:3cqw;height:3cqw;background:inherit;border-radius:100%}
+.elapsed {position:absolute;right:5%;bottom:9%;font:4.2cqw/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+.song[data-album=true] .elapsed {bottom:23%}
+.sample .key {position:absolute;left:6%;top:18%;width:20cqw;font:10cqw sans-serif}
+.sample .bars {position:absolute;inset:20% 7% 20% 32%;height:auto}
+.sample[data-kind=album] .bars {left:50%}
+.sample .bars i {width:4%}
 .miniInstrument {position:relative;width:min(100cqw,110cqh);aspect-ratio:1/1.09;transform:translateY(8%)}
 .picker.picker button {
   width:100%;min-width:0;display:grid;justify-items:center;gap:5px;
@@ -275,8 +312,11 @@
 .mini .arm {transform:rotate(-3deg)}
 @media(max-width:900px) {
   .picker {margin:4px 0}
+  .picker>div {grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+  .picker>div>button:nth-child(-n+4) {grid-column:span 3}
+  .picker>div>button:nth-child(n+5) {grid-column:span 4}
   .picker.picker p {font-size:14px;margin-bottom:5px}
-  .picker.picker button {padding:4px 0;font-size:14px}
+  .picker.picker button {padding:4px 0;font-size:clamp(12px,3.55vw,14px)}
   .mini {height:36px}
 }
 @media(prefers-reduced-motion:reduce) {

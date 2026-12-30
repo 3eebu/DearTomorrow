@@ -142,6 +142,20 @@
 .readMenu summary {cursor:pointer;padding-block:12px}
 .readMenu>summary {white-space:nowrap;list-style:none;display:flex;align-items:center;gap:9px}
 .readMenu>summary::-webkit-details-marker {display:none}
+.readerTop[data-gift=true] {
+  z-index:8;--paper:#fff6e6;--ink:#62263a;min-height:56px;padding-block:6px;
+}
+.readerTop[data-gift=true] button,.readerTop[data-gift=true] summary {
+  font:15px Georgia,serif!important;min-height:44px;
+}
+.readerTop[data-gift=true] .readMenu {position:relative}
+.readerTop[data-gift=true] .readMenu>div {color:#562733}
+.reader[data-scene=candle] .readerTop[data-gift=true] .readMenu>div {--paper:#40302a;color:#fff0d6}
+.reader:has(.readerTop[data-gift=true]) {min-height:calc(100dvh - var(--dt-header-height,64px))}
+.reader:has(.readerTop[data-gift=true]) .readStage {min-height:clamp(300px,60dvh,760px);padding-block:24px}
+.reader:has(.readerTop[data-gift=true]) .readControls button {min-height:44px;font-size:14px!important}
+.reader:has(.readerTop[data-gift=true]) .readControls {font-size:13px;gap:14px}
+.reader:has(.readerTop[data-gift=true]) .readerFoot small {display:none}
 .readMenu>summary:after {content:'';width:.43em;height:.43em;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-.12em)}
 .readMenu>div {
   position:absolute;right:0;top:calc(100% + 8px);

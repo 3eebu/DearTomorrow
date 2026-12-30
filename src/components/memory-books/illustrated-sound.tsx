@@ -7,6 +7,7 @@ import { interactionKey } from '@/lib/book-surprises';
 import { songStyle, fonts, type BookElement, type MemoryBookDocument } from '@/lib/memory-books';
 import { Cassette, Radio } from './portable-players';
 import { Gramophone, MusicBox } from './heirloom-players';
+import { SongStrip } from './song-strip';
 import { VoicePlayback } from './voice-memory';
 import s from './illustrated-sound.module.css';
 
@@ -148,7 +149,11 @@ export function IllustratedSound({ element: e, book, pageId, interactive, editin
             {voiceTime(asset.durationMs / 1000)}
           </button> : <span className={s.duration}>{voiceTime(asset.durationMs / 1000)}</span>}
       </> : <span className={s.empty}>No recording yet</span>}
-    </div> : styleName === 'cassette' ?
+    </div> : styleName === 'album' || styleName === 'waveform' ?
+      <SongStrip key={e.clipId} album={styleName === 'album'} source={live ? data || undefined : undefined}
+        title={title} photograph={photograph} control={control} time={active?.time ?? 0}
+        duration={active?.duration ?? 0} seek={active?.seek}/> :
+      styleName === 'cassette' ?
       <Cassette element={e} title={title} photograph={photograph} control={control}
         readTime={active?.readTime} running={running} duration={active?.duration ?? 0} progress={progress}/>
       : <div className={s.single}>

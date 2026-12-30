@@ -67,7 +67,7 @@ export function setVoiceAsset(book: MemoryBookDocument, pageId: string, elementI
 export type Sound = { title: string } & ({ kind: 'song'; data: string; style?: SongPlayer } | { kind: 'voice'; asset: VoiceAsset });
 
 // Convert a physical aspect ratio into percentages of this particular page.
-const playerRatios = { vinyl: 1.09, cassette: .72, radio: 1.09, 'music-box': 1.09, gramophone: 1.09, letter: .45, ticket: .25 };
+const playerRatios = { vinyl: 1.09, cassette: .72, radio: 1.09, 'music-box': 1.09, gramophone: 1.09, album: .48, waveform: .32, letter: .45, ticket: .25 };
 
 export function soundSize(book: MemoryBookDocument, style: keyof typeof playerRatios) {
   const ratio = book.widthMm / book.heightMm * playerRatios[style];
@@ -89,7 +89,7 @@ export function playerPatch(book: MemoryBookDocument, e: BookElement, style: Son
     playerStyle: style, wood: e.wood ?? 'walnut', aspectLocked: style !== 'ticket',
     ...(firstIllustration && { font: 'hand' }), width, height,
     x: firstIllustration ? Math.max(0, Math.min(100 - width, e.x + (e.width - width) / 2)) : e.x,
-    y: Math.max(0, Math.min(100 - height, e.y + (e.height - height) / 2)),
+    y: Math.max(0, Math.min(100 - height, (e.y + e.height / 2) - height / 2)),
   };
 }
 

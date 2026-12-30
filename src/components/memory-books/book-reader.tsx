@@ -34,6 +34,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
   const singleQuery=inline?'(max-width:820px),(max-aspect-ratio:6/5)':'(max-width:700px)';
   const atDesk=inline||!!desk;
   const gift = useGiftPresentation(startWrapped && !!book.gift, book.id);
+  const compact = inline || startWrapped;
   const atmosphere=useEnvironment(book.id,atDesk);
   const environmentScene=atmosphere.scene;
   const Area=inline?'section':'main';
@@ -58,7 +59,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
   const menu=useRef<HTMLDetailsElement>(null);
   useLayoutEffect(()=>{if(inline&&!preparing)scene.current?.focus({preventScroll:true});},[inline,preparing]);
   useEffect(()=>{
-    if(!inline||preparing)return;
+    if(!compact||preparing)return;
     const dismiss=(e:Event)=>{
       if(menu.current?.open && e.target instanceof Node && !menu.current.contains(e.target))menu.current.open=false;
     };
@@ -68,7 +69,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
       document.removeEventListener('pointerdown',dismiss);
       document.removeEventListener('focusin',dismiss);
     };
-  },[inline,preparing]);
+  },[compact,preparing]);
   const coverTarget = useRef(atDesk);
   const pageMotion = useRef<ReturnType<typeof bindPage> | null>(null);
   const settling = useRef(false);
@@ -357,24 +358,34 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
       if (updated.size > 500) updated.delete(updated.keys().next().value!);
       return updated;
     }),
-  }}><div className={`${s.reader} ${environment.world}`} data-book-desk data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape') { event.preventDefault(); event.stopPropagation();
+  }}><div className={`${s.reader} ${environment.world}`} data-book-desk data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) { event.preventDefault(); event.stopPropagation();
       if (active.current) commands.current.cancel();
       else if (backPreview) setBackPreview(false);
       else if (menu.current?.open) {menu.current.open=false; menu.current.querySelector('summary')?.focus();}
       else if (!document.fullscreenElement) onDeskClose?.(); } }}>
-    <header data-book-tools className={s.readerTop}>
+    <header data-book-tools className={s.readerTop} data-gift={startWrapped} onKeyDown={ev=>{
+      if (ev.key==='Escape' && menu.current?.open) {
+        menu.current.open=false;
+        menu.current.querySelector('summary')?.focus();
+      }
+    }}>
       <button onClick={onExit}>{exitLabel}</button><span>{book.title}</span>
-      {inline ? <>
-        <button onClick={onDeskClose}>Close book</button>
+      {compact ? <>
+        {inline && <button onClick={onDeskClose}>Close book</button>}
+        {!gift.wrapped &&
         <details className={s.readMenu} ref={menu}>
           <summary>Reading options</summary>
-          <div>{tools}{back}{places}{chapters}</div>
-        </details>
+          <div>{tools}{back}{places}{(inline || !opened) && chapters}</div>
+        </details>}
       </> : tools}
     </header>
     {environmentScene!=='study' && <ReadingAtmosphere scene={environmentScene} paused={atmosphere.paused}/>}
-    {!inline && <>{places}{back}</>}
-    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{!e.clipId && e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,height:e.wood ? 'auto' : 90,aspectRatio:e.wood?'1/1.09':undefined}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice?.style === 'folded' && <div style={{maxWidth:360,aspectRatio:'1/.45'}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{e.voice && e.voice.style !== 'folded' && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
+    {!compact && <>{places}{back}</>}
+    {gift.wrapped && <div className={giftStyles.greeting}>
+      <h1>{book.gift?.to ? 'For '+book.gift.to : book.gift?.tag || 'Something for you'}</h1>
+      {book.gift?.from && <p>From {book.gift.from}</p>}
+    </div>}
+    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{!e.clipId && e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,aspectRatio:(e.width*book.widthMm)/(e.height*book.heightMm)}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice?.style === 'folded' && <div style={{maxWidth:360,aspectRatio:'1/.45'}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{e.voice && e.voice.style !== 'folded' && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
       <Area className={`${s.readStage} ${single ? s.singleStage : ''}`} aria-label="Adventure Book reading area">
         {environmentScene==='study' && desk}
         <div className={s.groundShadow} aria-hidden="true"/>

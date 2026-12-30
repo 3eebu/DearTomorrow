@@ -11,7 +11,7 @@ export const pressedFlowers = ['pressed-daisy','pressed-fern','pressed-poppy','p
 export const classicStickers = ['heart', 'bow', 'branch', 'daisy', 'rose', 'tape', 'stamp', 'label', 'ticket', 'postmark', 'stars', 'bookmark'] as const;
 export const stickers = [...stationeryIds, ...classicStickers] as const;
 export const shapeNames = ['rectangle', 'ellipse', 'heart', 'star', 'line', 'arrow', 'border', 'highlight'] as const;
-export const songPlayers = ['vinyl', 'cassette', 'radio', 'music-box', 'gramophone'] as const;
+export const songPlayers = ['vinyl', 'cassette', 'radio', 'music-box', 'gramophone', 'album', 'waveform'] as const;
 export const boxFinishes = { sage:'Sage', honey:'Honey', rose:'Rose', pewter:'Pewter' };
 export type SongPlayer = typeof songPlayers[number];
 export const shells = { sage:'Sage', blue:'Cornflower blue', rose:'Dusty rose', honey:'Honey' };
@@ -33,6 +33,7 @@ export type BookElement = {
   sticker?: typeof stickers[number]; strokes?: DrawingStroke[];
   surprise?: Surprise;
   clipId?: string;
+  film?: { caption: string; start: number; end?: number; poster?: number };
   playerStyle?: SongPlayer | 'ticket';
   shell?: keyof typeof shells;
   boxFinish?: keyof typeof boxFinishes;
@@ -184,6 +185,13 @@ export function validateBook(input: unknown): MemoryBookDocument {
         if (!compatible) return fail();
       } else if (e.kind === 'surprise') return fail();
       if (e.kind === 'clip' ? !str(e.clipId,100) || !Object.hasOwn(b.clips ?? {}, e.clipId!) : e.clipId !== undefined) return fail();
+      if (e.film !== undefined) {
+        const film = e.film;
+        if (!film || !e.clipId || !b.clips?.[e.clipId]?.startsWith('data:video/') ||
+            !str(film.caption, 500) || !num(film.start, 0, 86400) ||
+            !optional(film.end, t => num(t, 0, 86400) && Number(t) > film.start) ||
+            !optional(film.poster, t => num(t, 0, 86400))) return fail();
+      }
       if (e.wood !== undefined || e.playerStyle !== undefined || e.shell !== undefined ||
           e.boxFinish !== undefined || e.radioFinish !== undefined || e.tapeSticker !== undefined) {
         if (!e.clipId || !b.clips?.[e.clipId]?.startsWith('data:audio/') ||

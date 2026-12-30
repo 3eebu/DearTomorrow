@@ -64,7 +64,13 @@ The previous Journey Letters handoff ended at 22E.2. The 22F name follows the ne
 | --- | --- |
 | Approved on staging | **21K.1C.1** · [Vinyl and folded voice letter](https://github.com/3eebu/DearTomorrow/commit/f066a0224ade014dddc3bf9f1025af7c8f66d8c5). Creative Direction approved the visuals. GitHub staging advanced from 21K.1B at `1e174bd` to `f066a02` by fast-forward. |
 | Adventure Book branch | **21K.1C.3** · [Music box and gramophone](https://github.com/3eebu/DearTomorrow/compare/codex/21k1c2-cassette-radio...codex/21k1c3-music-box-gramophone) on `codex/21k1c3-music-box-gramophone`. Includes the cassette and radio from `4c36f3d`. |
-| Pending review | **Creative review** of all five music players and the phone Sound drawer together. The modern music card and minimal waveform remain concepts. |
+| Adventure Book · finishing pass | Seven song players, film frames and file-based gifting. Try the whole flow in [the browser test](tests/wrapped-book.browser.cjs). Review the phone Sound drawer, film playback and gift opening on real devices. |
+
+## Adventure Book · making and giving a finished book
+
+In Creative Studio → Media, choose Music card for a personal cover photograph or Waveform for an ink timeline. A song can switch between all seven designs. The classic ticket still works in older books. Film supports a poster chosen from the recording, an optional caption and reversible start and end points. Playing a film stops the page soundtrack.
+
+Use Book options → Wrap as a gift. Preview the ribbon, then download a wrapped book and copy the opening link. Give the recipient both the file and the link to [the reader](src/app/memory-books/gift/page.tsx). A gift opens without adding a book to the recipient’s library. The file is readable by anyone who has it and includes full media, even if playback is trimmed. The [snapshot](src/lib/wrapped-book.ts) excludes hidden layers, templates and unreferenced media. Keep using Export backup for editable copies.
 
 ## 21K.1C.3 · Music box and gramophone for review
 
@@ -167,9 +173,7 @@ Guest data lives in browser IndexedDB for that origin. A different laptop, brows
 | Stage | Intended work |
 | --- | --- |
 | Journeys · review | Check the saved route, the six envelopes and the shared reader on physical devices. |
-| 21K.1C–D | Review cassette and radio before choosing further players. Future possibilities include a page or book soundtrack, trim, saved volume, loops and fades. |
-| 21K.2A–C | Cinematic video concepts, then thumbnails, captions, trim and expansion back into the same page. Coordinate playback so music softens during voice or film. Check mobile battery use. |
-| 21L–O | Refine layouts and templates, paper physics, gift wrapping and the recipient experience, then mobile performance and polish. Several of these systems already have working foundations. |
+| Adventure Book · follow-up | Check Safari, mobile battery use and physical-device file handoff. Optional additions include continuous soundtracks, crossfades and hosted gift links. |
 
 These are plans. Release readiness also depends on the [open verification list](docs/PROGRESS.md#unverified-release-work) and [staging runbook](docs/VERCEL_STAGING.md). Keep production deployment, payments and new paid services out of scope without explicit authorisation.
 

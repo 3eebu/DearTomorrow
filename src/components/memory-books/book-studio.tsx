@@ -224,8 +224,12 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       if (!dest || dest.elements.length>=LIMITS.elements) throw Error('Choose an available page with fewer than 100 objects.');
       const clipId=Object.keys(current.clips??{}).find(id=>current.clips?.[id]===data) ?? uid();
       const title=file.name.replace(/\.[^.]+$/,'').slice(0,100);
+      // Reserve the lower half for a second memory, even in landscape books.
+      const ratio=.72*current.widthMm/current.heightMm;
+      const width=Math.min(70,44/ratio);
       const card=placeNewObject({...newElement('clip'),clipId,name:'Film',text:title,
-        x:20,y:35,width:60,height:Math.min(42,15*current.widthMm/current.heightMm),
+        x:(100-width)/2,y:7,width,height:width*ratio,
+        aspectLocked:true,film:{caption:'',start:0},
         background:'#efe1c6',color:'#602437',font:'serif'},dest.elements);
       const next={...current,clips:{...current.clips,[clipId]:data},
         pages:current.pages.map(p=>p!==dest?p:{...p,elements:[...p.elements,card]})};

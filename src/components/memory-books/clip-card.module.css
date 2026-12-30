@@ -23,3 +23,40 @@ div.record {width:min(22vh,170px);margin:20px auto}
   .record[data-playing=true] {animation:spin 2.3s linear infinite}
 }
 @keyframes spin {to{transform:rotate(360deg)}}
+
+.film {
+  position:relative;width:100%;height:100%;container-type:size;border-radius:2%;
+  background-image:linear-gradient(130deg,#fff5,transparent 55%,#86553318);
+  box-shadow:inset 0 0 0 1px #69453129,0 .18em .5em #35160838;
+}
+.negative {
+  position:absolute;inset:5% 4% 19%;background:linear-gradient(120deg,#33271f,#170f0d);
+  overflow:hidden;border-radius:1cqw;display:grid;place-items:center;
+}
+.negative:before,.negative:after {
+  content:'';position:absolute;width:3%;left:1%;top:1%;bottom:1%;
+  background:repeating-linear-gradient(to bottom,transparent 0 3%,#f5e4cb 3% 8%,transparent 8% 11.11%);
+}
+.negative:after {left:auto;right:1%}
+.negative canvas {position:absolute;width:89%;height:100%;object-fit:cover;background:#221b19}
+.film .negative button {
+  position:absolute;inset:0;display:grid;place-items:center;background:none;padding:0;min-height:0;
+  border:none;box-shadow:none;cursor:pointer;pointer-events:auto;
+}
+.film .negative button[data-editing=true] {inset:0;margin:auto;width:22%;height:40%}
+.negative i {
+  display:grid;place-items:center;color:#fff7e5;background:#21171191;border:.5cqw solid #fffae5;
+  width:17cqw;aspect-ratio:1;padding-left:1cqw;border-radius:100%;font:normal 7cqw/1 sans-serif;
+}
+.negative button:is(:hover,:focus-visible) i {background:#73283b}
+.film>span {
+  position:absolute;bottom:1%;left:6%;width:88%;height:17%;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:italic min(6.5cqw,10cqh)/17cqh Georgia,serif;
+}
+dialog.cinema::backdrop {background:#120d0bf0}
+dialog.cinema :global(.dt-sheet-shell) {background:#201a18;color:#faeddd;border:1px solid #ab8959}
+dialog.cinema :global(.dt-sheet-header) {background:#201a18;color:#e5c59b;border-color:#ffffff24}
+dialog.cinema :global(.dt-sheet-header) h2 {color:#fff3e3;overflow-wrap:anywhere}
+dialog.cinema :global(.dt-sheet-close) {background:#fff2e3;color:#462219}
+.screen {display:block;width:100%;max-height:65dvh;object-fit:contain;background:#0a0807;border-radius:4px}
+.caption {text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;margin:18px auto 0;color:#ebd9c1;font:italic 18px/1.45 Georgia,serif}

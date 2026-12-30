@@ -1,0 +1,23 @@
+.receive {
+  min-height:85svh;display:flex;align-items:center;justify-content:center;gap:clamp(40px,9vw,140px);
+  padding:64px 24px;background:radial-gradient(ellipse at 22% 45%,#fff9ed,#f4ebdf 70%);
+}
+.parcel {
+  position:relative;width:min(30vw,320px);aspect-ratio:3/4;transform:rotate(-7deg);
+  box-shadow:4px 7px #9f796a,10px 18px 20px #54282b55,24px 40px 45px #4b1d1b26;
+}
+.receive section {max-width:380px}
+.receive small {font:600 12px/1.5 system-ui;letter-spacing:.22em;color:#865f43}
+.receive h1 {font:italic clamp(38px,5vw,60px)/1.05 Georgia,serif;color:#632436;margin:16px 0}
+.receive p,.send p {line-height:1.55;text-wrap:pretty}
+.receive p:last-of-type,.receive a,.send,.send a {font-size:14px;color:#694e42}
+.receive button,.send button {min-height:46px;padding-inline:22px}
+.send {border-top:1px solid #c9b49f;padding-top:16px;margin-top:24px}
+.send h2 {font:italic 26px Georgia,serif;margin:0;color:#632436}
+.send p {font-size:14px;color:#5e483c}
+.send button {display:block;width:100%;margin:10px 0}
+.send a {text-decoration:underline}
+@media(max-width:680px) {
+  .receive {flex-direction:column;text-align:center;gap:38px;padding-top:42px}
+  .parcel {width:min(41vw,175px)}
+}
