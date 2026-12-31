@@ -1,3 +1,18 @@
+.workspace {display:grid;grid-template-columns:minmax(0,1fr) 330px}
+.workspace fieldset {border:0;margin:0;min-width:0;grid-column:2;grid-row:1/3}
+.workspace .send {scroll-margin-top:calc(var(--dt-header-height,80px) + 12px)}
+@media(min-width:1240px) {
+  .jump {display:none}
+  .workspace {grid-template-columns:300px minmax(0,1fr) min(34vw,480px);min-height:calc(100svh - 155px)}
+  .workspace fieldset {grid-column:1;grid-row:1;max-height:none}
+  .workspace .send {margin:14px auto}
+  .workspace>div {position:sticky;top:var(--dt-header-height,80px);align-self:start;min-height:calc(100svh - 155px)}
+}
+@media(max-width:800px) {
+  .workspace {display:block}
+  .workspace fieldset {padding-block:10px}
+  .workspace .send {border-top:1px solid #c9b49f}
+}
 .receive {
   min-height:85svh;display:flex;align-items:center;justify-content:center;gap:clamp(40px,9vw,140px);
   padding:64px 24px;background:radial-gradient(ellipse at 22% 45%,#fff9ed,#f4ebdf 70%);
@@ -12,7 +27,20 @@
 .receive p,.send p {line-height:1.55;text-wrap:pretty}
 .receive p:last-of-type,.receive a,.send,.send a {font-size:14px;color:#694e42}
 .receive button,.send button {min-height:46px;padding-inline:22px}
-.send {border-top:1px solid #c9b49f;padding-top:16px;margin-top:24px}
+.send {width:min(100%,600px);padding:26px;margin:auto;text-align:left;overflow-wrap:anywhere}
+.receive section.send {padding-inline:0}
+.send h3 {font:italic 20px Georgia,serif;margin:0;color:#632436}
+.settings,.address {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.settings label,.unlock label {display:grid;gap:7px;font-size:14px;text-align:left}
+.settings :is(input,select),.address input,.unlock input {width:100%;min-width:0;min-height:44px;background:#fffbf5;font-size:16px}
+.unlock button {margin:14px 0}
+.receive section>a {display:block;margin-top:18px}
+.address {padding-top:10px;align-items:center}
+.address input {grid-column:1/-1}
+.list,.file {margin-top:20px;padding-top:18px;border-top:1px solid #c9b49f}
+.list summary {cursor:pointer;font:18px Georgia,serif;color:#632436}
+.list>div {margin-top:12px;padding:14px;background:#fffaf0;border-radius:10px}
+.list.list button {display:inline-block;width:auto;margin:0 8px 5px 0}
 .send h2 {font:italic 26px Georgia,serif;margin:0;color:#632436}
 .send p {font-size:14px;color:#5e483c}
 .send button {display:block;width:100%;margin:10px 0}

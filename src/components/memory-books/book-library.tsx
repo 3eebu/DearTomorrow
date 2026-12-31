@@ -278,7 +278,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     {active && mode === 'cover' && <CoverStudio book={active} onChange={update} status={status} cloud={!!scope}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')} onError={setNotice}/>}
     {active && mode === 'organize' && <ChapterOrganizer book={active} onChange={update} onDone={() => go('library')} onError={setNotice}/>}
-    {active && mode === 'gift' && <GiftStudio book={active} onChange={update} status={status}
+    {active && mode === 'gift' && <GiftStudio book={active} onChange={update} status={status} owner={scope?.owner}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')}/>}
     {example && mode === 'example' && <BookReader book={example} desk={desk} editLabel="Make an editable copy ↗" onExit={() => go('library')} onEdit={()=>copyExample(example)}/>}
     {notice && <div className={s.toast} role="alert"><span>{notice}</span><button onClick={() => setNotice('')}>Dismiss</button>{status === 'Unable to save' && <><button onClick={save}>Retry saving</button>{active && <button onClick={() => exportBook(active)}>Export current book</button>}</>}</div>}

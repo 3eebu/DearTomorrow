@@ -15,6 +15,11 @@ export default function PrivacyPage() {
       <p>Your account owns the items you save in My Space. Connecting with a partner does not share your library. You choose individual items to share. Revoking the grant or disconnecting ends future access through Dear Tomorrow. It cannot retrieve a copy someone already saved.</p>
     </section>
     <section>
+      <h2>Adventure Book gifts</h2>
+      <p>Creating a gift link uploads a separate copy of the wrapped book and its included media to Supabase. Anyone with the link and any password you set can open and save that copy without an account. A gift password controls access to the link. It does not encrypt the book.</p>
+      <p>Editing or deleting your original book leaves its links active. Turn off a link under My active links in the gift studio or Manage my gift links in the gift reader. Expiry and revocation block future visits. A downloaded gift file has no expiry or password, and anyone with the file can read it.</p>
+    </section>
+    <section>
       <h2>Exporting and recovering keepsakes</h2>
       <p>Keep downloaded copies somewhere private. An export can contain your words, pictures and recordings. It does not recreate your account or partner connection, and it does not include changes that never reached the cloud. Password recovery restores access to an account when it succeeds.</p>
     </section>

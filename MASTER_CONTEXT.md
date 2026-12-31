@@ -6,10 +6,10 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 
 | | Handoff |
 | --- | --- |
-| Active work | **Keepsakes → Hadu's Arcade** at `/games` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
+| Active work | **Keepsakes → Adventure Book** at `/memory-books` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
 | Previous milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
-| Latest implementation | [Name Place Animal Thing](src/app/games/name-place-animal-thing) joins [Hadu’s Arcade](src/app/games) with solo practice and live rooms for two to eight players. |
-| Next proposed task | Playtest the first game and tune the difficulty before introducing live score collection. |
+| Latest implementation | 21P · [Adventure Book gift links](src/components/memory-books/gift-links.tsx) with optional passwords, expiry and revocation. |
+| Next proposed task | Test a hosted gift from a verified sender on a second physical device, including Safari media playback. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.
@@ -64,13 +64,15 @@ The previous Journey Letters handoff ended at 22E.2. The 22F name follows the ne
 | --- | --- |
 | Approved on staging | **21K.1C.1** · [Vinyl and folded voice letter](https://github.com/3eebu/DearTomorrow/commit/f066a0224ade014dddc3bf9f1025af7c8f66d8c5). Creative Direction approved the visuals. GitHub staging advanced from 21K.1B at `1e174bd` to `f066a02` by fast-forward. |
 | Adventure Book branch | **21K.1C.3** · [Music box and gramophone](https://github.com/3eebu/DearTomorrow/compare/codex/21k1c2-cassette-radio...codex/21k1c3-music-box-gramophone) on `codex/21k1c3-music-box-gramophone`. Includes the cassette and radio from `4c36f3d`. |
-| Adventure Book · finishing pass | Seven song players, film frames and file-based gifting. Try the whole flow in [the browser test](tests/wrapped-book.browser.cjs). Review the phone Sound drawer, film playback and gift opening on real devices. |
+| Adventure Book · finishing pass | Seven song players, film frames, [wrapped files](tests/wrapped-book.browser.cjs) and [shareable links](tests/book-gifts.browser.cjs). Review the phone Sound drawer, film playback and gift opening on real devices. |
 
 ## Adventure Book · making and giving a finished book
 
 In Creative Studio → Media, choose Music card for a personal cover photograph or Waveform for an ink timeline. A song can switch between all seven designs. The classic ticket still works in older books. Film supports a poster chosen from the recording, an optional caption and reversible start and end points. Playing a film stops the page soundtrack.
 
-Use Book options → Wrap as a gift. Preview the ribbon, then download a wrapped book and copy the opening link. Give the recipient both the file and the link to [the reader](src/app/memory-books/gift/page.tsx). A gift opens without adding a book to the recipient’s library. The file is readable by anyone who has it and includes full media, even if playback is trimmed. The [snapshot](src/lib/wrapped-book.ts) excludes hidden layers, templates and unreferenced media. Keep using Export backup for editable copies.
+Use Book options → Wrap as a gift. Preview the opening, choose the link lifetime and optionally set a password. Verified senders can create up to ten active links. Send the password separately. The [reader](src/app/memory-books/gift/page.tsx) opens without a recipient account or a library import. Manage links there or under My active links in the gift studio. Expiry and revocation block future visits. They cannot recall downloaded copies. A snapshot stays independent of library edits and book deletion.
+
+Anyone can give a .dtgift file with the file reader address. Anyone with that file can read it. Newly prepared gifts [re-encode trimmed films](src/lib/gift-media.ts) including their audio and exclude hidden layers, templates and unused assets. A separate untrimmed use of a clip still shares that whole clip. Older files may contain full footage. Use Export backup for editable copies.
 
 ## 21K.1C.3 · Music box and gramophone for review
 
@@ -173,7 +175,7 @@ Guest data lives in browser IndexedDB for that origin. A different laptop, brows
 | Stage | Intended work |
 | --- | --- |
 | Journeys · review | Check the saved route, the six envelopes and the shared reader on physical devices. |
-| Adventure Book · follow-up | Check Safari, mobile battery use and physical-device file handoff. Optional additions include continuous soundtracks, crossfades and hosted gift links. |
+| Adventure Book · follow-up | Check Safari, mobile battery use and physical-device gift handoff. Optional additions include continuous soundtracks and crossfades. |
 
 These are plans. Release readiness also depends on the [open verification list](docs/PROGRESS.md#unverified-release-work) and [staging runbook](docs/VERCEL_STAGING.md). Keep production deployment, payments and new paid services out of scope without explicit authorisation.
 

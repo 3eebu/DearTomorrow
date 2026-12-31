@@ -31,17 +31,21 @@ async function run(browser) {
   await click('Media');
   await click('Film');
   const video=require('node:child_process').execFileSync('ffmpeg',[
-    '-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=20','-t','4','-c:v','libx264',
+    '-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=20',
+    '-f','lavfi','-i','sine=frequency=330','-t','4','-c:v','libx264','-c:a','aac',
     '-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1'
   ]);
   await label('Video file').setInputFiles({name:'Seaside.mp4',mimeType:'video/mp4',buffer:video});
   await label('Film caption').fill('Our day by the sea.');
   const preview=page.locator('video:visible').first();
-  await preview.evaluate(el=>{el.currentTime=1;});
-  await page.waitForFunction(()=>document.querySelector('video')?.currentTime===1);
+  const seek=time=>preview.evaluate((el,t)=>new Promise(resolve=>{
+    el.addEventListener('seeked',()=>requestAnimationFrame(()=>resolve()),{once:true});
+    el.currentTime=t;
+  }),time);
+  await seek(1);
   await click('Start here');
   await click('Use this frame as poster');
-  await preview.evaluate(el=>{el.currentTime=3;});
+  await seek(3);
   await page.getByText('Play from 0:01 to the end',{exact:true}).waitFor();
   await click('End here');
   await page.getByText('Play from 0:01 to 0:03',{exact:true}).waitFor();
@@ -74,9 +78,18 @@ async function run(browser) {
   await click('Wrap as a gift');
   await label('Recipient').fill('Ari');
   await label('Opening message').fill('For all our summers.');
-  const download=page.waitForEvent('download');
+  const download=page.waitForEvent('download',{timeout:20000}).catch(async error=>{
+    console.error(await page.locator('main').innerText());
+    throw error;
+  });
   await click('Download wrapped book');
   const file=await download;
+  const doc=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8')).book;
+  const card=doc.pages.flatMap(p=>p.elements).find(e=>e.film);
+  assert.equal(card.film.start,0);
+  assert.equal(card.film.end,undefined);
+  assert.ok(!Object.values(doc.clips).includes('data:video/mp4;base64,'+video.toString('base64')));
+  await snap(page,'book-sender');
   assert.match(file.suggestedFilename(),/\.dtgift$/);
   await phone.goto(new URL('/memory-books/gift',url).href);
   const input=phone.getByLabel('Wrapped book');
@@ -99,6 +112,8 @@ async function run(browser) {
   await snap(phone,'book-sound');
   await button(phone,'Play Seaside').tap();
   await phone.waitForFunction(()=>document.querySelector('dialog video')?.currentTime>1);
+  const duration=await phone.locator('dialog video').evaluate(el=>el.duration);
+  assert.ok(duration>1.8 && duration<2.2,'Expected a two-second gift clip, got '+duration);
   await button(phone,'Close film').tap();
   assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await button(phone,'Close gift').tap();

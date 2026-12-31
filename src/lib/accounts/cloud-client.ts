@@ -59,18 +59,24 @@ export async function commitCloud(owner:string,kind:SpaceKind,expected:number,ch
     return result;
   };
   if(payload.size<=directCloudRequestBytes)return confirmed(await cloudPost(owner,payload,{'Content-Type':'application/json'}));
+  return withCloudUpload(owner,payload,async(upload,parts)=>
+    confirmed(await requestCloud(owner,{action:'complete-upload',upload,parts})));
+}
 
+export async function withCloudUpload<T>(owner:string,payload:Blob,finish:(upload:string,parts:number)=>Promise<T>):Promise<T> {
+  // Staged reads require at least two pieces, including small wrapped gifts.
   const upload=crypto.randomUUID();
-  const parts=Math.ceil(payload.size/cloudChunkBytes);
+  const size=payload.size>cloudChunkBytes ? cloudChunkBytes : Math.ceil(payload.size/2);
+  const parts=Math.ceil(payload.size/size);
   try {
     for(let index=0;index<parts;index++) {
-      const offset=index*cloudChunkBytes;
-      const part=await cloudPost<{staged:boolean}>(owner,payload.slice(offset,offset+cloudChunkBytes),{
+      const offset=index*size;
+      const part=await cloudPost<{staged:boolean}>(owner,payload.slice(offset,offset+size),{
         'Content-Type':'application/octet-stream','X-Dear-Transfer':upload,'X-Dear-Part':String(index),
       });
       if(part.staged!==true)throw new Error('The cloud could not confirm this upload fragment. Keep your draft open and retry.');
     }
-    return confirmed(await requestCloud(owner,{action:'complete-upload',upload,parts}));
+    return await finish(upload,parts);
   } catch(error) {
     await requestCloud(owner,{action:'cancel-upload',upload}).catch(()=>{});
     throw error;
