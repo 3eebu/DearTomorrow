@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { templatePages, templateCover, type AdventureTemplate } from '@/lib/adventure-templates';
+import { TemplatePicker } from './template-picker';
 import { createBook, formats, valleyDesign, uid, LIMITS, projectBytes, type CoverDesign, type MemoryBookDocument } from '@/lib/memory-books';
 import {readPhoto} from '@/lib/memory-book-storage';
 import { deskPapers } from '@/lib/bookmaking';
@@ -20,7 +22,8 @@ type Props = {
   onCreate:(book:MemoryBookDocument,from?:ClosedBook)=>void; onClose:()=>void; handingOff:boolean;
 };
 const sections=[['design','Cover'],['art','Art'],['spine','Spine'],['trim','Trim'],['paper','Paper'],['pages','Size']] as const;
-const pictures=[['valley','Valley'],['moon','Moonrise'],['monogram','Initials'],['none','Title only']] as const;
+const pictures=[['valley','Valley'],['moon','Moonrise'],['monogram','Initials'],['none','Title only'],
+  ['swans','Swans'],['cake','Cake'],['bouquet','Bouquet']] as const;
 const letteringOptions=<>
   <option value="gold">Gold foil</option><option value="silver">Silver foil</option>
   <option value="rose">Rose gold</option><option value="engraved">Engraved</option>
@@ -100,6 +103,25 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
   const designing=panel!=='name';
   const [colour,setColour]=useState(editing?.cover.color??colours[0][1]);
   const [blank,setBlank]=useState(false);
+  const [picker,setPicker]=useState(false);
+  const [template,setTemplate]=useState<AdventureTemplate>();
+  function pick(next?:AdventureTemplate) {
+    // Swap defaults, keeping any personal title, uploaded photo and manual choices.
+    if (!title.trim() || title===(template?.title??sampleTitle)) setTitle(next?.title??sampleTitle);
+    if (colour===(template?.colour??colours[0][1])) setColour(next?.colour??colours[0][1]);
+    if (fabric===(template?.fabric??'leather')) setFabric(next?.fabric??'leather');
+    if (lettering===(template?.foil??'gold')) setLettering(next?.foil??'gold');
+    if (paper===(template?.paper??deskPapers[0])) setPaper(next?.paper??deskPapers[0]);
+    if (ribbon===(template?.ribbon??ribbons[0][1])) setRibbon(next?.ribbon??ribbons[0][1]);
+    const ornament=(item?:AdventureTemplate)=>item?templateCover(item).design?.ornament:undefined;
+    setExtras({...extras,
+      illustration:art===(template?.art??'valley')?next?.art:art,
+      ornament:extras.ornament===ornament(template)?ornament(next):extras.ornament,
+    });
+    setTemplate(next);
+    if(next)setBlank(false);
+    setPicker(false);
+  }
   const [format,setFormat]=useState<Format>(formats[4]);
   const [unit,setUnit]=useState<'mm'|'in'>('mm');
   const [dimensions,setDimensions]=useState<number[]>(editing?[editing.widthMm,editing.heightMm]:[format[1],format[2]]);
@@ -155,16 +177,17 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
   },[designing]);
   useEffect(()=>{
     function escape(e:KeyboardEvent) {
-      if(e.key!=='Escape'||e.defaultPrevented||submitted.current||uploading)return;
+      if(e.key!=='Escape'||e.defaultPrevented||submitted.current||uploading||picker)return;
       if(panel==='name'||editing)onClose();
       else setPanel('name');
     }
     document.addEventListener('keydown',escape);
     return ()=>document.removeEventListener('keydown',escape);
-  },[panel,onClose,editing,uploading]);
+  },[panel,onClose,editing,uploading,picker]);
 
   const ink=editing?.cover.color===colour?original?.ink:undefined;
   const selectedPhoto=art==='photo'?photo:undefined;
+  const story=useMemo(()=>template?templatePages(template,widthMm/heightMm,paper):undefined,[template,widthMm,heightMm,paper]);
   const book:MemoryBookDocument={
     ...seed,title:title.trim(),subtitle:subtitle.trim(),widthMm,heightMm,
     assets:selectedPhoto?{...seed.assets,[selectedPhoto.id]:{name:selectedPhoto.name,data:selectedPhoto.data}}:seed.assets,
@@ -175,7 +198,8 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
       photoId:art==='photo'?(selectedPhoto?.id??original?.photoId):undefined,
       spineTitle:spine.trim(),ribbon:marked?ribbon:undefined,
     }},
-    pages:editing?seed.pages:seed.pages.map(p=>({...p,paper:paper.paper,texture:paper.texture})),
+    chapters:story?.chapters??seed.chapters,
+    pages:story?.pages??(editing?seed.pages:seed.pages.map(p=>({...p,paper:paper.paper,texture:paper.texture}))),
     bookmaking:editing?seed.bookmaking:{version:1,desk:blank?'blank':'memory'},
   };
 
@@ -231,10 +255,14 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
           {designing?'Bind your book.':'Name your adventure.'}
         </h1>
         <div className={s.fields} hidden={panel!=='name'}>
+          <button className={s.templates} type="button" aria-haspopup="dialog" onClick={()=>setPicker(true)}>
+            <span aria-hidden><i/><i/><i/></span>
+            {template?template.occasion+' · 7 pages':'Browse templates'} <b aria-hidden>›</b>
+          </button>
           <label className={s.title}>Book title
             <input type="text" ref={input} value={title} maxLength={120} required={panel==='name'} pattern=".*\S.*"
               placeholder="Your book title" title="Enter a title for your book" autoComplete="off"
-              onFocus={e=>{if(title===sampleTitle)e.currentTarget.select();}} onChange={e=>setTitle(e.target.value)}/>
+              onFocus={e=>{if(title===(template?.title??sampleTitle))e.currentTarget.select();}} onChange={e=>setTitle(e.target.value)}/>
           </label>
           <div className={s.label}>Book shape</div>
           <div className={s.shapes} role="group" aria-label="Book shape">
@@ -339,7 +367,11 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
                   {stock.name}
                 </button>)}
               </div>
-              <label>Start with<select value={blank?'blank':'starter'} onChange={e=>setBlank(e.target.value==='blank')}>
+              <label>Start with<select value={template?'guided':blank?'blank':'starter'} onChange={e=>{
+                if(template)pick(undefined);
+                setBlank(e.target.value==='blank');
+              }}>
+                {template && <option value="guided">{template.occasion} · 7 pages</option>}
                 <option value="starter">Photo and writing prompts</option><option value="blank">Two blank pages</option>
               </select></label>
             </>}
@@ -370,6 +402,7 @@ export function CreateBook({simple,paused,tea,pour,onCreate,onClose,handingOff,p
           <button disabled={uploading} className={s.primary} type="submit">{editing?'Save binding':'Done'}</button>
         </>}
       </form>
+      {picker && <TemplatePicker current={template} seed={seed} close={()=>setPicker(false)} choose={pick}/>}
       {!simple && <>
         <button type="button" className={room.deskTea} aria-label="Tea steam" aria-pressed={tea} onClick={pour}><i/><i/></button>
         <button type="button" className={room.deskPen} disabled={uploading} aria-label="Write the book title"

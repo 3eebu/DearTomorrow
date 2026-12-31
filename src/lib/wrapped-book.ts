@@ -17,7 +17,9 @@ export function wrapBook(source: MemoryBookDocument) {
       }
       return {...e, name:undefined, assetId:photo ? e.assetId : undefined};
     });
-    return {...page,elements};
+    const copy={...page,elements};
+    delete copy.deskGuide;
+    return copy;
   }
   const pages = source.pages.map(visible);
   const design = source.cover.design;

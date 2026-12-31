@@ -4,6 +4,12 @@ Updated 31 December 2026. This page tracks implementation and verification by en
 
 ## Implemented in the application
 
+### 21S · Adventure Book templates
+
+Choose **Browse templates** when creating a book to preview Anniversary, Birthday, Long distance, Travel or Personal memories. Each edition includes an illustrated binding, four photo pages and three letters. The desk offers writing prompts. Creative Studio can edit the headings and stationery as individual objects. Wrapped copies omit the prompts.
+
+The [document checks](../tests/adventure-templates.test.cjs) exercise the five designs across five aspect ratios and check the gift format. The [browser rehearsal](../tests/adventure-templates.browser.cjs) covers the picker, writing, photos, preview, reopening the library and downloading a gift.
+
 ### 21R · From Studio to a wrapped book
 
 Wrapping preserves the page editor’s undo history. Page edits can be undone without losing the recipient or message. Preview keeps the password and expiry in the current sharing form. After publication, changing the wrapping shows a reminder that the existing link still opens its original copy. Signed-out senders see the file option first.

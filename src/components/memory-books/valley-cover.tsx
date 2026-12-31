@@ -93,7 +93,7 @@ export function ValleyCover({book,back=false}:{book:CoverBook;back?:boolean}) {
           {book.subtitle && <div className={s.subtitle}>{book.subtitle}</div>}
         </div>}
       </div>
-      {(art==='valley'||art==='moon') && <div className={s.valley} aria-hidden>{foil && <i data-foil-light/>}</div>}
+      {['valley','moon','swans','cake','bouquet'].includes(art) && <div className={s.valley} aria-hidden>{foil && <i data-foil-light/>}</div>}
       {art==='monogram' && <div className={s.seal}>
         <span style={{fontSize:Math.min(39,94/Math.max(1,monogram.replace(/\s/g,'').length))+'cqmin'}}>{monogram}</span>
       </div>}

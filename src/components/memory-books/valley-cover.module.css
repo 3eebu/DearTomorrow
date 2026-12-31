@@ -191,6 +191,9 @@
   border-image:var(--foil) 1;
 }
 .cloth[data-art=moon] .valley {mask-image:url(/study/moon-window.svg);mask-size:contain}
+.cloth[data-art=swans] .valley {mask-image:url(/study/swans.svg);mask-size:contain}
+.cloth[data-art=cake] .valley {mask-image:url(/study/cake.svg);mask-size:contain}
+.cloth[data-art=bouquet] .valley {mask-image:url(/study/bouquet.svg);mask-size:contain}
 .cloth[data-art=none] .type {inset:12% 8%}
 .cloth:is([data-art=monogram],[data-art=photo]) .type {top:6%;bottom:54%}
 .portrait,.seal {

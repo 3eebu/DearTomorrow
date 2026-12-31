@@ -3,6 +3,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { newElement, uid, type BookElement, type BookPage, type MemoryBookDocument } from '@/lib/memory-books';
 import { deskStock } from '@/lib/bookmaking';
+import { guidedLayout } from '@/lib/adventure-templates';
 import { PaperBackground } from './creative-objects';
 import { insertPhoto } from '@/lib/studio-document';
 import { readPhoto } from '@/lib/memory-book-storage';
@@ -66,31 +67,36 @@ export function MemoryPage({book,page,number,strip,update,busy,tools,error}:Prop
   const file=useRef<HTMLInputElement>(null);
   const [adjust,setAdjust]=useState(false);
   const [uploading,setUploading]=useState(false);
+  const guide=page.deskGuide;
+  const decoration=guide?page.elements.filter(e=>(e.kind==='text' && e.id.startsWith('heading-')) ||
+    (e.kind==='sticker' && e.id.startsWith('accent-'))):[];
   const photo=page.elements.find(e=>e.kind==='photo');
-  const writing=page.elements.find(e=>e.kind==='text');
-  const blank=book.bookmaking?.desk==='blank' && !photo;
+  const writing=page.elements.find(e=>e.kind==='text' && !decoration.includes(e));
+  const letter=guide?guide.layout==='letter':book.bookmaking?.desk==='blank';
+  const blank=letter && !photo;
   const ratio=book.widthMm/book.heightMm;
-  const shape=layout(ratio,!blank);
+  const geometry=guide?guidedLayout:layout;
+  const shape=geometry(ratio,!blank);
   const text=writing??{...newElement('text','pending'),...shape.writing,text:'',italic:true,color:'#502d28'};
   const frame=photo??{...newElement('photo','pending'),...shape.photo,text:''};
   // A freeform page belongs to Studio. Never flatten its layers into a template.
   const custom=page.backgroundAssetId || page.gradient || !deskStock(page) ||
-    page.elements.some(e=>e===photo ? !e.id.startsWith('mount-') || !matches(e,shape.photo)
-      : e!==writing || !e.id.startsWith('line-') || !matches(e,shape.writing));
+    page.elements.some(e=>!decoration.includes(e) && (e===photo ? !e.id.startsWith('mount-') || !matches(e,shape.photo)
+      : e!==writing || !e.id.startsWith('line-') || !matches(e,shape.writing)));
   if(custom)return <>
     <div className={s.custom}><PageContent page={page} book={book} strip={strip} editing/></div>
     <button className={s.customEdit} onClick={tools}>Edit in Studio</button>
   </>;
 
   function revise(elements:BookElement[]) {
-    return {...book,pages:book.pages.map(p=>p===page?{...p,elements}:p)};
+    return {...book,pages:book.pages.map(p=>p===page?{...p,elements:[...decoration,...elements]}:p)};
   }
   function write(value:string) {
     const next={...text,id:writing?.id??'line-'+uid(),text:value};
     update(revise([...(photo?[photo]:[]),...(value?[next]:[])]));
   }
   function framePage(next?:BookElement) {
-    const box=layout(ratio,!!next || book.bookmaking?.desk!=='blank');
+    const box=geometry(ratio,!!next || !letter);
     return revise([...(next?[next]:[]),...(writing?[{...writing,...box.writing}]:[])]);
   }
   async function upload(image:File) {
@@ -104,7 +110,8 @@ export function MemoryPage({book,page,number,strip,update,busy,tools,error}:Prop
   }
   const choose=()=>{setAdjust(false);file.current?.click();};
   return <>
-    <PaperBackground page={page} book={book}/>
+    {guide ? <PageContent book={book} page={{...page,elements:decoration}} strip={strip}/> :
+      <PaperBackground page={page} book={book}/>}
     {!strip && <input hidden ref={file} type="file" accept="image/jpeg,image/png,image/webp" aria-label={'Choose photo for page '+number}
       onChange={e=>{const picked=e.target.files?.[0];e.target.value='';if(picked)void upload(picked);}}/>}
     <button className={blank?s.addSmall:s.mount} aria-label={strip?undefined:(photo?'Adjust photo':'Add a photo')+' on page '+number}
@@ -118,7 +125,7 @@ export function MemoryPage({book,page,number,strip,update,busy,tools,error}:Prop
     </button>
     <textarea className={s.writing} readOnly={!!strip} aria-label={strip?undefined:'Write a memory on page '+number} data-writing={strip?undefined:true} data-ruled={["lines","graph","dots"].includes(page.texture)}
       style={{...elementStyle(text),'--rule':text.fontSize*(text.lineHeight??1.55)+'cqw'} as CSSProperties}
-      placeholder="Write a memory…" value={text.text} maxLength={20000} onChange={e=>write(e.target.value)}/>
+      placeholder={guide?.prompt??'Write a memory…'} value={text.text} maxLength={20000} onChange={e=>write(e.target.value)}/>
     <span className={s.number}>{number}</span>
     {adjust && photo && <PhotoEditor book={book} photo={photo} close={()=>setAdjust(false)} replace={choose}
       remove={()=>{setAdjust(false);update(framePage());}} save={next=>{setAdjust(false);update(framePage(next));}}/>}

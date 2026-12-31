@@ -46,7 +46,9 @@ export type BookElement = {
 export function songStyle(element: BookElement) {
   return element.playerStyle ?? (element.wood ? 'vinyl' : 'ticket');
 }
-export type BookPage = { id: string; chapterId: string; paper: string; texture: 'plain' | 'grain' | 'lines' | 'dots' | 'graph' | 'handmade' | 'vintage' | 'pattern'; elements: BookElement[]; textureStrength?: number; gradient?: string; backgroundAssetId?: string; backgroundX?: number; backgroundY?: number };
+export type BookPage = { id: string; chapterId: string; paper: string; texture: 'plain' | 'grain' | 'lines' | 'dots' | 'graph' | 'handmade' | 'vintage' | 'pattern'; elements: BookElement[]; textureStrength?: number; gradient?: string; backgroundAssetId?: string; backgroundX?: number; backgroundY?: number;
+  deskGuide?: {layout:'photo'|'letter'; prompt:string};
+};
 export type MemoryBookDocument = {
   version: 2; id: string; title: string; subtitle: string; dedication: string;
   createdAt: string; updatedAt: string; archived: boolean;
@@ -70,7 +72,7 @@ export type CoverDesign = {
   initials: string; recipient: string; date: string; branding: boolean;
   spineTitle: string; bands: boolean; ribbon?: string;
   surfaces: Partial<Record<CoverSurface,BookPage>>;
-  illustration?: 'valley'|'moon'|'monogram'|'photo'|'none';
+  illustration?: 'valley'|'moon'|'monogram'|'photo'|'none'|'swans'|'cake'|'bouquet';
   photoId?: string; photoX?: number; photoY?: number; photoZoom?: number;
   border?: 'sprigs'|'double'|'none';
   corners?: boolean; clasp?: boolean;
@@ -165,6 +167,7 @@ export function validateBook(input: unknown): MemoryBookDocument {
   const ids = new Set<string>();
   const optional = (v: unknown, check: (v: unknown) => boolean) => v === undefined || check(v);
   function page(p: BookPage): BookPage {
+    if (p?.deskGuide !== undefined && (!p.deskGuide || !['photo','letter'].includes(p.deskGuide.layout) || !str(p.deskGuide.prompt,160))) return fail();
     if (!p || !str(p.id, 100) || !str(p.chapterId, 100) || (p.chapterId && !b.chapters.some(c => c.id === p.chapterId)) || !color(p.paper) || !['plain', 'grain', 'lines', 'dots', 'graph', 'handmade', 'vintage', 'pattern'].includes(p.texture) || !Array.isArray(p.elements) || p.elements.length > LIMITS.elements) return fail();
     for (const key of ['textureStrength', 'backgroundX', 'backgroundY'] as const) if (!optional(p[key], v => num(v, 0, key === 'textureStrength' ? 1 : 100))) return fail();
     if (!optional(p.gradient, color) || !optional(p.backgroundAssetId, v => str(v, 100) && Object.hasOwn(b.assets, v as string))) return fail();
@@ -212,7 +215,7 @@ export function validateBook(input: unknown): MemoryBookDocument {
   if(b.bookmaking !== undefined){const m=b.bookmaking;if(!m||m.version!==1||!optional(m.desk,v=>v==='memory'||v==='blank')||!optional(m.collection,v=>str(v,100))||!optional(m.series,v=>str(v,100))||!optional(m.volume,v=>num(v,1,999)&&Number.isInteger(v))||!optional(m.contents,v=>typeof v==='boolean'))return fail();}
   if(b.cover.design !== undefined){const d=b.cover.design;
     if(!d||d.version!==1||(d.motif!==undefined&&d.motif!=='valley')||!['linen','cotton','velvet','leather','pebbled','suede','matte','vintage','modern'].includes(d.fabric)||!['matte','satin','gloss','textured','distressed'].includes(d.finish)||!letteringStyles.includes(d.lettering)||!color(d.ink)||![d.initials,d.recipient,d.date,d.spineTitle].every(v=>str(v,120))||typeof d.branding!=='boolean'||typeof d.bands!=='boolean'||!optional(d.ribbon,color)||!d.surfaces||typeof d.surfaces!=='object'||Array.isArray(d.surfaces)||Object.keys(d.surfaces).some(k=>!(coverSurfaces as readonly string[]).includes(k)))return fail();
-    if(!optional(d.illustration,v=>typeof v==='string'&&['valley','moon','monogram','photo','none'].includes(v))
+    if(!optional(d.illustration,v=>typeof v==='string'&&['valley','moon','monogram','photo','none','swans','cake','bouquet'].includes(v))
       || !optional(d.photoId,v=>str(v,100)&&Object.hasOwn(b.assets,v as string))
       || (d.illustration==='photo'&&!d.photoId)
       || ![d.photoX,d.photoY].every(n=>optional(n,v=>num(v,0,100)))

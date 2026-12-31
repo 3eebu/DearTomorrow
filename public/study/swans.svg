@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" fill="none" stroke="black" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1">
+  <g id="swan">
+    <path d="M139 55Q134 42 125 43C112 24 88 37 91 58C94 78 131 80 124 101C104 120 60 104 47 80Q62 83 71 79Q84 77 95 86"/>
+    <path d="M138 55L123 52C99 35 96 58 113 67C134 79 143 95 124 106C98 120 64 103 47 80"/>
+    <path d="M99 97Q74 75 50 63Q51 93 92 103M55 70Q58 84 81 94M65 78L84 90M77 100Q96 110 113 102"/>
+    <path fill="black" d="M125 44L138 54L123 51Z"/><circle cx="118" cy="44" r="1.4" fill="black"/>
+    <path d="M48 111H88M76 117H131M97 123H120M52 121H65M35 105H48M34 102Q32 82 16 69Q18 91 34 102M37 97Q49 88 41 75Q33 79 37 97M27 99L10 94"/>
+    <path d="M72 51l3-8 3 8-3 8zM57 38v8M53 42h8"/>
+  </g>
+  <use href="#swan" transform="translate(280 0) scale(-1 1)"/>
+  <path fill="black" d="M140 36C109 13 139 8 140 22C147 7 168 18 140 36Z"/>
+  <path d="M128 128q12 5 24 0M134 135h12"/>
+</svg>

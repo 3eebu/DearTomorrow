@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" fill="none" stroke="black" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1">
+  <g id="petals">
+    <circle r="5" fill="black"/>
+    <path id="petal" d="M-3-6Q-13-24 0-22Q13-24 3-6L0-14Z"/>
+    <use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(135)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(225)"/><use href="#petal" transform="rotate(270)"/><use href="#petal" transform="rotate(315)"/>
+  </g>
+  <use href="#petals" transform="translate(99 58) scale(.8)"/>
+  <use href="#petals" transform="translate(149 28) scale(.96)"/>
+  <use href="#petals" transform="translate(185 56) scale(.71)"/>
+  <path d="M150 50Q134 103 135 138M104 75Q140 106 147 138M181 71Q144 94 128 135M124 129Q177 69 216 83M152 132Q122 83 62 93"/>
+  <g id="leaves">
+    <path d="M139 112Q114 53 70 37M113 69Q118 43 83 23Q82 34 98 37M132 86Q115 50 134 51Q137 62 130 70M77 41Q56 43 48 28Q69 27 77 41M84 47Q59 42 52 57Q75 59 84 47M98 96Q85 82 65 85Q73 95 98 96M119 103Q97 117 85 105Q92 99 119 103"/>
+    <circle cx="116" cy="28" r="3"/><path d="M116 31L122 52M54 81v-9M50 76h8"/>
+  </g>
+  <use href="#leaves" transform="translate(280 0) scale(-1 1)"/>
+  <path d="M138 111Q93 77 102 112Q107 126 138 111Q175 125 176 110Q177 89 138 111Q125 113 113 138M139 112Q149 114 169 133"/>
+  <circle cx="139" cy="111" r="5" fill="black"/>
+</svg>
