@@ -1,8 +1,16 @@
 # Dear Tomorrow development status
 
-Updated 28 December 2026. This page tracks implementation and verification by environment. The [historical build record](PROGRESS_HISTORY.md) preserves earlier milestones in their original context. The [original audit](https://github.com/3eebu/DearTomorrow/tree/1fa2c6fbadc9d8c82136579829f83c5ec6fba14c/docs/audit) and [remediation tracker](remediation/README.md) track findings and resolutions.
+Updated 31 December 2026. This page tracks implementation and verification by environment. The [historical build record](PROGRESS_HISTORY.md) preserves earlier milestones in their original context. The [original audit](https://github.com/3eebu/DearTomorrow/tree/1fa2c6fbadc9d8c82136579829f83c5ec6fba14c/docs/audit) and [remediation tracker](remediation/README.md) track findings and resolutions.
 
 ## Implemented in the application
+
+### 21Q · Adventure Book editing and preview
+
+Preview opens on the current page or its facing spread. Back to Studio returns to the original edit even after browsing other pages. Undo and redo survive a preview within the same editing session. On phones, selecting a thumbnail dismisses the drawer and the last page offers a plus button to add a page.
+
+The standalone reader and desk now share a page turn. Escape cancels a turn and reduced motion skips the animation. Odd-length books stop at the last real spread. The [local Chrome check](../tests/study-preview.browser.cjs) covers page text, navigation, motion and editing history at 320, 390 and 1440 pixels. The [spread tests](../tests/book-physics.test.cjs) check documents up to 200 pages.
+
+### Feature history
 
 | Surface | Current behavior | Reference |
 |---|---|---|

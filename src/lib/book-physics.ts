@@ -24,7 +24,7 @@ export function paperSurface(progress: number, count: number, corner: number, si
   });
 }
 export function lastSpread(pages: number, single: boolean) {
-  return single ? pages - 1 : Math.ceil(pages / 2) * 2;
+  return single ? pages - 1 : Math.floor(pages / 2) * 2;
 }
 export function visiblePages(cursor: number, pages: number, single: boolean) {
   return (single ? [cursor] : [cursor - 1, cursor]).filter(i => i >= 0 && i < pages);

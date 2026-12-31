@@ -32,6 +32,11 @@ import s from './studio.module.css';
 import shared from './memory-books.module.css';
 
 type Tool = 'pages' | 'writing' | 'media' | 'photos' | 'surprises' | 'decorations' | 'draw' | 'paper' | 'templates' | 'layers' | 'book' | 'pan';
+// Retain the current edit session only across a read-only preview.
+export type StudioSession = {
+  pageId:string; history:StudioHistory; selectedIds:string[]; tool:Tool;
+  collection:boolean; properties:boolean; film:boolean; zoom:number;
+};
 type PhotoTarget = { page: string; object: string; hidden?: { type: SurpriseKind; itemId?: string } };
 type Gesture = { snap: ReturnType<typeof dragGuides>; active: boolean; originals: BookElement[]; next: BookElement[]; x: number; y: number; rect: DOMRect; mode: string; pageId: string; nodes: Map<string, HTMLElement>; frames: number[]; previous: number };
 const tools: [Tool, string, string][] = [
@@ -40,13 +45,14 @@ const tools: [Tool, string, string][] = [
   ['templates', '▤', 'Templates'], ['layers', '▰', 'Layers'], ['book', '⌑', 'Book settings'], ['pan', '✥', 'Hand'],
 ];
 const handles = ['nw','n','ne','e','se','s','sw','w'];
-export function BookStudio({ inRoom = false, book, onChange, status, onRead, onDone, onError, onCover, onGift, cloud, deskMode = false, surfaceMode = false }: {
-  inRoom?: boolean; cloud: boolean; deskMode?: boolean; surfaceMode?: boolean; book: MemoryBookDocument; onChange: (book: MemoryBookDocument) => void; status: string; onRead: (pageIndex:number) => void; onDone: () => void; onError: (message: string) => void;
+export function BookStudio({ inRoom = false, resume, book, onChange, status, onRead, onDone, onError, onCover, onGift, cloud, deskMode = false, surfaceMode = false }: {
+  inRoom?: boolean; cloud: boolean; deskMode?: boolean; surfaceMode?: boolean; book: MemoryBookDocument; onChange: (book: MemoryBookDocument) => void; status: string; resume?:StudioSession; onRead: (pageIndex:number, session:StudioSession) => void; onDone: () => void; onError: (message: string) => void;
   onCover?: () => void; onGift?: () => void;
 }) {
   const [samples]=useState(()=>templateNames.map(name=>templatePage(name,'')));
   const editingKey = 'dt-editing:' + book.id;
   const [pageId, setPageId] = useState(() => {
+    if(resume) return resume.pageId;
     if (!surfaceMode) {
       try {
         const last = localStorage.getItem(editingKey);
@@ -54,15 +60,17 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
       } catch { /* Page position is optional when storage is unavailable. */ }
     }
     return book.pages[0].id;
-  }), [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [tool, setTool] = useState<Tool>(surfaceMode?'writing':'decorations'), [collection, setCollection] = useState(true), [properties, setProperties] = useState(surfaceMode);
+  }), [selectedIds, setSelectedIds] = useState<string[]>(resume?.selectedIds ?? []);
+  const [tool, setTool] = useState<Tool>(resume?.tool ?? (surfaceMode?'writing':'decorations'));
+  const [collection, setCollection] = useState(resume?.collection ?? true);
+  const [properties, setProperties] = useState(resume?.properties ?? surfaceMode);
   const [single,setSingle]=useState(surfaceMode);
   const [stationerySet,setStationerySet]=useState('The Post Office');
   const artInput=useRef<HTMLInputElement>(null);
   const uploadArt=()=>artInput.current?.click();
   const landing=useRef<string | null>(null);
   const options=useRef<HTMLDetailsElement>(null);
-  const [zoom, setZoom] = useState(1), [grid, setGrid] = useState(false), [safe, setSafe] = useState(false), [gutter, setGutter] = useState(false), [snap, setSnap] = useState(true), [bleed, setBleed] = useState(true);
+  const [zoom, setZoom] = useState(resume?.zoom ?? 1), [grid, setGrid] = useState(false), [safe, setSafe] = useState(false), [gutter, setGutter] = useState(false), [snap, setSnap] = useState(true), [bleed, setBleed] = useState(true);
   const [layoutName, setLayoutName] = useState<string | null>(null);
   const [fitWidth, setFitWidth] = useState(400);
   const [readyMs, setReadyMs] = useState<number>();
@@ -74,12 +82,12 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   const [clipboardCount, setClipboardCount] = useState(0);
   const [drawTool, setDrawTool] = useState<DrawingStroke['tool'] | 'eraser'>('pen'), [drawColor, setDrawColor] = useState('#643e4a'), [drawWidth, setDrawWidth] = useState(.5), [drawOpacity, setDrawOpacity] = useState(1);
   const latest = useRef(book); latest.current = book;
-  const history = useRef(new StudioHistory()), clipboard = useRef<BookElement[]>([]), photoInput = useRef<HTMLInputElement>(null), replaceTarget = useRef<PhotoTarget | null>(null);
+  const history = useRef(resume?.history ?? new StudioHistory()), clipboard = useRef<BookElement[]>([]), photoInput = useRef<HTMLInputElement>(null), replaceTarget = useRef<PhotoTarget | null>(null);
   const clipboardClips = useRef<MemoryBookDocument['clips']>(undefined);
   const [preparingClip,setPreparingClip]=useState(false);
   const movieInput=useRef<HTMLInputElement>(null);
   const [nextPlayer, setNextPlayer] = useState<SongPlayer>('vinyl');
-  const [film, setFilm] = useState(false);
+  const [film, setFilm] = useState(resume?.film ?? false);
   const clipboardVoice = useRef<MemoryBookDocument['voiceAssets']>(undefined);
   const canvas = useRef<HTMLDivElement>(null), viewport = useRef<HTMLDivElement>(null), draft = useRef<SVGPathElement>(null), guides = useRef<HTMLDivElement>(null);
   const frame = useRef(0), gesture = useRef<Gesture | null>(null), drawing = useRef<DrawingStroke | null>(null), erased = useRef(new Set<string>()), layerDrag = useRef('');
@@ -167,8 +175,10 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
   useLayoutEffect(() => {
     const media = matchMedia('(max-width:900px)');
     const adapt = () => { setSingle(surfaceMode||media.matches); if (media.matches) { setCollection(false); setProperties(false); } };
-    adapt(); media.addEventListener('change', adapt); return () => media.removeEventListener('change', adapt);
-  }, [surfaceMode]);
+    if(resume) setSingle(media.matches);
+    else adapt();
+    media.addEventListener('change', adapt); return () => media.removeEventListener('change', adapt);
+  }, [surfaceMode,resume]);
   useLayoutEffect(() => {
     const node = viewport.current; if (!node) return;
     const fit = () => {
@@ -501,17 +511,17 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
         {onGift && <button onClick={onGift}>Wrap as a gift</button>}
         <button onClick={() => exportBook(latest.current)}>Export backup</button>
       </div>
-    </details>}<button className={shared.primary} aria-label={surfaceMode?undefined:"Preview"} onClick={()=>onRead(pageIndex)}>{surfaceMode ? "Physical preview ↗" : "Preview"}</button></header>
+    </details>}<button className={shared.primary} aria-label={surfaceMode?undefined:"Preview"} onClick={()=>onRead(pageIndex,{pageId:page.id,history:history.current,selectedIds,tool,collection,properties,film,zoom})}>{surfaceMode ? "Physical preview ↗" : "Preview"}</button></header>
     {inRoom && <div className={desk.closeup+' '+s.deskSurface} inert aria-hidden><div className={desk.tabletop}/></div>}
     <div data-drawer={collection||properties} className={`${s.workspace} ${collection ? s.withCollection : ''} ${properties ? s.withProperties : ''}`}>
       {surfaceMode && <nav className={s.rail} aria-label="Creative tools">{tools.filter(t=>!surfaceMode || !["templates","book","surprises","media"].includes(t[0])).map(([name,icon,label]) => <button key={name} title={label} aria-pressed={collection && tool === name} onClick={() => { setTool(name); if(matchMedia('(max-width:900px)').matches)setProperties(false); setCollection(tool !== name || !collection); setSearch(''); }}><b aria-hidden="true">{icon}</b><span>{label}</span></button>)}</nav>}
       {collection && <aside key={tool} className={s.collection} data-tool={tool} aria-label={`${tool} collection`}><div className={s.panelHeading}><h2>{pageTool?'Pages':tool==='pan'?'Zoom & guides':tools.find(t=>t[0]===tool)?.[2]}</h2>{tool==='decorations' && <UploadArt upload={uploadArt} busy={uploading}/>}<button aria-label="Close collection" onClick={surfaceMode?()=>setCollection(false):closeDrawer}>×</button></div>
         {!surfaceMode && pageTool && <div className={s.tabs}>
-          {pageTools.map((id,index)=><button key={id} aria-pressed={tool===id} onClick={()=>setTool(id)}>{id==='pages'?'Browse':pageLabels[index]}</button>)}
+          {pageTools.map((id,index)=><button key={id} aria-pressed={tool===id} onClick={()=>setTool(id)}>{id==='pages'?'Browse':id==='book'?'Book':pageLabels[index]}</button>)}
         </div>}
         {tool==='pages' && <nav className={s.pages} aria-label="Book pages">
           <button className={s.addPage} onClick={()=>addPage()}>＋<small>Add page</small></button>
-          {book.pages.map((p,i)=><PageThumbnail key={p.id} book={book} page={p} current={p.id===page.id} index={i} onClick={()=>go(p.id)}/>)}
+          {book.pages.map((p,i)=><PageThumbnail key={p.id} book={book} page={p} current={p.id===page.id} index={i} onClick={()=>{go(p.id);if(single)closeDrawer();}}/>)}
         </nav>}
         {(tool==='media'||tool==='surprises') && <div className={s.tabs}>
           <button aria-pressed={tool==='media'&&!film} onClick={()=>{setFilm(false);setTool('media');}}>Sound</button>
@@ -628,7 +638,9 @@ export function BookStudio({ inRoom = false, book, onChange, status, onRead, onD
           <div className={s.stepper}>
             <button aria-label="Previous spread" disabled={pageIndex===0} onClick={()=>turn(-1)}>‹</button>
             <button aria-label="Browse pages" onClick={()=>chooseTool('pages')}>{pageIndex+1} of {book.pages.length}</button>
-            <button aria-label="Next spread" disabled={pageIndex+(single||!left?1:2)>=book.pages.length} onClick={()=>turn(1)}>›</button>
+            {single && pageIndex===book.pages.length-1 && book.pages.length<LIMITS.pages ?
+              <button aria-label="Add a page at the end" onClick={()=>{addPage();closeDrawer();}}>＋</button> :
+              <button aria-label="Next spread" disabled={pageIndex+(single||!left?1:2)>=book.pages.length} onClick={()=>turn(1)}>›</button>}
           </div>
           <StudioDock choose={chooseTool} active={collection?activeDock:undefined}/>
         </>}

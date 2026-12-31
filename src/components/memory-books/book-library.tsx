@@ -9,7 +9,7 @@ import { bookShelfEntry, type BookShelfEntry } from '@/lib/book-shelf';
 import { WritingDesk } from './writing-desk';
 import type { ClosedBook } from './desk-opening';
 import { CreateBook } from './create-book';
-import { BookStudio } from './book-studio';
+import { BookStudio, type StudioSession } from './book-studio';
 import {CoverStudio} from './cover-studio';
 import {ChapterOrganizer} from './chapter-organizer';
 import { BookReader } from './book-reader';
@@ -56,6 +56,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const [readingFromDesk,setReadingFromDesk]=useState(false);
   const [readingFromLibrary,setReadingFromLibrary]=useState(false);
   const [previewPage,setPreviewPage]=useState(0);
+  const [session,setSession]=useState<StudioSession>();
   const [studioPreview,setStudioPreview]=useState(false);
   const light=useLight(!room?.simple && (mode==='library'||mode==='writing'||mode==='studio'||readingFromDesk||readingFromLibrary||studioPreview));
   const desk=(readingFromLibrary||readingFromDesk||studioPreview) && room && !room.simple && (mode==='read'||(mode==='example'&&room.featured===sample.id))
@@ -145,6 +146,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     setLocateId(undefined);
     setReadingFromLibrary(mode==='library' && (next==='read'||next==='example'));
     setStudioPreview(mode==='studio' && next==='read');
+    if (next!=='studio' && next!=='read') setSession(undefined);
     setReadingFromDesk(mode==='writing' && next==='read');
     if(next!=='writing')setCoverStart(undefined);
     if(next==='library')setDeskTools(false);
@@ -239,7 +241,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const creation=room && (creating||mode==='writing'||mode==='studio') && <>
     {active && mode === 'studio' && <BookStudio key={active.id} inRoom={!room.simple} book={active} onChange={update} status={status} cloud={!!scope} deskMode={deskTools}
       onCover={() => { setFromStudio(true); go('cover'); }} onGift={() => { setFromStudio(true); go('gift'); }}
-      onRead={index=>{setPreviewPage(index);go('read');}} onDone={() => go(deskTools?'writing':'library')} onError={setNotice}/>}
+      resume={session} onRead={(index,state)=>{setSession(state);setPreviewPage(index);go('read');}} onDone={() => go(deskTools?'writing':'library')} onError={setNotice}/>}
     {(creating||coverStart) && <CreateBook prepare={setPrepared} handingOff={!!coverStart} simple={room.simple} paused={room.paused}
     tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={(book,from)=>{
       if(!canAdd()){cancelCreation();return;}
@@ -274,7 +276,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
       importBackup={()=>importRef.current?.click()} cloud={!!scope} loaded={loaded} opening={opening||exampleLoading}
       loadMs={profileBook()?loadMs:undefined} issue={issue} loadError={loadError} status={status}/>}
     {active && mode === 'read' && <BookReader key={active.id} book={active} desk={desk} previewPage={studioPreview?previewPage:undefined} exitLabel={studioPreview?'← Back to Studio':readingFromDesk?'← Back to writing':undefined}
-      onEdit={() => {if(readingFromDesk)setDeskTools(true);go('studio');}} onExit={() => go(studioPreview?'studio':readingFromDesk?'writing':'library')}/>}
+      onEdit={studioPreview?undefined:() => {if(readingFromDesk)setDeskTools(true);go('studio');}} onExit={() => go(studioPreview?'studio':readingFromDesk?'writing':'library')}/>}
     {active && mode === 'cover' && <CoverStudio book={active} onChange={update} status={status} cloud={!!scope}
       exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')} onError={setNotice}/>}
     {active && mode === 'organize' && <ChapterOrganizer book={active} onChange={update} onDone={() => go('library')} onError={setNotice}/>}

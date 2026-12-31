@@ -46,7 +46,11 @@ test('a single-page backward swipe is pinned at the right edge throughout', () =
 });
 test('every document page is visible once in resting spreads, including even and odd final pages', () => {
   for(const pages of [1,2,3,20,21,100,200]) for(const single of [false,true]) {
-    const seen=[];for(let i=0;i<=lastSpread(pages,single);i+=single?1:2) seen.push(...visiblePages(i,pages,single));
+    const seen=[];for(let i=0;i<=lastSpread(pages,single);i+=single?1:2) {
+      const visible=visiblePages(i,pages,single);
+      assert.ok(visible.length,'The last turn must not lead to a blank spread.');
+      seen.push(...visible);
+    }
     assert.deepEqual(seen,Array.from({length:pages},(_,i)=>i));
   }
 });
