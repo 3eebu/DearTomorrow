@@ -68,9 +68,11 @@ function Still({data, at}: {data:string; at:number}) {
     };
     clip.onerror=release;
     clip.onloadeddata=()=>{
-      if (at>0 && Number.isFinite(clip.duration)) {
+      // A re-encoded cut can signal loadeddata at zero before the first frame
+      // can be painted. Seek into that frame and wait for the decoder.
+      if (Number.isFinite(clip.duration) && clip.duration > 0) {
         clip.onseeked=draw;
-        clip.currentTime=Math.max(0,Math.min(at,clip.duration-.04));
+        clip.currentTime=Math.min(Math.max(.001,at),Math.max(.001,clip.duration-.04));
       } else draw();
     };
     const observer=new IntersectionObserver(entries=>{

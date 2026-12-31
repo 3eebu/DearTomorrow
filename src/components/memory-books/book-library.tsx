@@ -146,7 +146,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     setLocateId(undefined);
     setReadingFromLibrary(mode==='library' && (next==='read'||next==='example'));
     setStudioPreview(mode==='studio' && next==='read');
-    if (next!=='studio' && next!=='read') setSession(undefined);
+    if (next!=='studio' && next!=='read' && next!=='gift') setSession(undefined);
     setReadingFromDesk(mode==='writing' && next==='read');
     if(next!=='writing')setCoverStart(undefined);
     if(next==='library')setDeskTools(false);
@@ -240,7 +240,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const writing=creating?prepared:active;
   const creation=room && (creating||mode==='writing'||mode==='studio') && <>
     {active && mode === 'studio' && <BookStudio key={active.id} inRoom={!room.simple} book={active} onChange={update} status={status} cloud={!!scope} deskMode={deskTools}
-      onCover={() => { setFromStudio(true); go('cover'); }} onGift={() => { setFromStudio(true); go('gift'); }}
+      onCover={() => { setFromStudio(true); go('cover'); }} onGift={state=>{setSession(state);setFromStudio(true);go('gift');}}
       resume={session} onRead={(index,state)=>{setSession(state);setPreviewPage(index);go('read');}} onDone={() => go(deskTools?'writing':'library')} onError={setNotice}/>}
     {(creating||coverStart) && <CreateBook prepare={setPrepared} handingOff={!!coverStart} simple={room.simple} paused={room.paused}
     tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={(book,from)=>{

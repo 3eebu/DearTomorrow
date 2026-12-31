@@ -4,6 +4,12 @@ Updated 31 December 2026. This page tracks implementation and verification by en
 
 ## Implemented in the application
 
+### 21R · From Studio to a wrapped book
+
+Wrapping preserves the page editor’s undo history. Page edits can be undone without losing the recipient or message. Preview keeps the password and expiry in the current sharing form. After publication, changing the wrapping shows a reminder that the existing link still opens its original copy. Signed-out senders see the file option first.
+
+The [file rehearsal](../tests/wrapped-book.browser.cjs) follows a custom cover, text, framed photo, song and trimmed video through export and opening in a separate phone-sized browser. It checks actual poster pixels because a correctly sized canvas can still be blank. The [link rehearsal](../tests/book-gifts.browser.cjs) uses simulated sessions and disposable local PostgreSQL for password, expiry, snapshot and revocation checks.
+
 ### 21Q · Adventure Book editing and preview
 
 Preview opens on the current page or its facing spread. Back to Studio returns to the original edit even after browsing other pages. Undo and redo survive a preview within the same editing session. On phones, selecting a thumbnail dismisses the drawer and the last page offers a plus button to add a page.

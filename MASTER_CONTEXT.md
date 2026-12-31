@@ -7,7 +7,8 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Keepsakes → Adventure Book** at `/memory-books` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
-| Current milestone | **21Q · Adventure Book Studio and reader**. Preview opens at the edited page. Back to Studio restores the editing page, tool, selection, zoom and undo history for this session. [Chrome regression check](tests/study-preview.browser.cjs) |
+| Current milestone | **21R · Adventure Book gift handoff**. Returning from wrapping keeps the edit session. Preview keeps the link settings and warns when a newly published link has older wrapping. [Wrapped file](tests/wrapped-book.browser.cjs) · [Link flow](tests/book-gifts.browser.cjs) |
+| Studio and reader | **21Q**. Preview opens at the edited page. Back to Studio restores the editing page, tool, selection, zoom and undo history for this session. [Chrome regression check](tests/study-preview.browser.cjs) |
 | Journey Letters milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
 | Latest verification | [Hosted gift rehearsal](tests/book-gifts.hosted.cjs) on deartomorrow.site at `d8498b3`. A verified fictional sender shared a wrapped book with three signed-out sessions. All three lost access on reload after revocation. Chrome desktop and phone emulation played the song and trimmed film. Windows WebKit failed the standalone media probe, so its playback check was skipped. |
 | Next proposed task | [Physical iPhone Safari playback and handoff](docs/VERCEL_STAGING.md#adventure-book-gift-rehearsal). The local wrapped-book test can save a synthetic `Our June.dtgift` in `STUDY_SHOTS` for an independent reader check. |

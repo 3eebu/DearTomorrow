@@ -24,8 +24,21 @@ async function run(browser) {
   await page.goto(url.href);
   await click('＋ Create a book');
   await label('Book title').fill('Our June');
+  await click('Design cover');
+  await click('Midnight');
+  await click('Art');
+  await click('Moonrise');
+  await click('Done');
   await click('Open my book');
+  const note='The afternoon we took the long way home.';
+  await label('Write a memory on page 1').fill(note);
   await click('Creative Studio');
+  await click('Photos');
+  await page.locator('input[accept^="image/jpeg"]').last().setInputFiles(path.join(__dirname,'fixtures','book-photo.png'));
+  await page.locator('[data-current-page] [data-object] img').first().waitFor();
+  await click('Frame');
+  await click('Instant');
+  await label('Caption').fill('By the shore');
   await click('Pages');
   await click('Page 2');
   await click('Media');
@@ -77,7 +90,26 @@ async function run(browser) {
   await label('Book options').click();
   await click('Wrap as a gift');
   await label('Recipient').fill('Ari');
+  await label('Sender').fill('Jamie');
+  await page.getByRole('combobox',{name:'Paper pattern'}).selectOption('pinstripe');
+  await page.getByRole('combobox',{name:'Ribbon material'}).selectOption('cotton');
   await label('Opening message').fill('For all our summers.');
+  await click('← Studio');
+  assert.equal(await page.locator('[data-current-page]').getAttribute('data-current-page'),'2');
+  assert.equal(await styles.inputValue(),'album');
+  await click('Undo');
+  assert.equal(await styles.inputValue(),'waveform');
+  await click('Redo');
+  await label('Book options').click();
+  await click('Wrap as a gift');
+  assert.equal(await page.getByRole('textbox',{name:'Opening message'}).inputValue(),'For all our summers.');
+  await page.setViewportSize({width:320,height:700});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await snap(page,'book-wrap-phone');
+  await click('Share gift ↓');
+  await button(page,'Download wrapped book').waitFor();
+  await snap(page,'book-send-phone');
+  await page.setViewportSize({width:1440,height:900});
   const download=page.waitForEvent('download',{timeout:20000}).catch(async error=>{
     console.error(await page.locator('main').innerText());
     throw error;
@@ -93,6 +125,17 @@ async function run(browser) {
   if(process.env.STUDY_SHOTS)await file.saveAs(path.join(process.env.STUDY_SHOTS,'Our June.dtgift'));
   await snap(page,'book-sender');
   assert.match(file.suggestedFilename(),/\.dtgift$/);
+  await page.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
+  await page.reload();
+  await click('Simple library');
+  await label('Options for Our June').click();
+  await click('Wrap as a gift');
+  assert.equal(await label('Recipient').inputValue(),'Ari');
+  assert.equal(await page.getByRole('textbox',{name:'Opening message'}).inputValue(),'For all our summers.');
+  await click('Preview opening ↗');
+  await click('Skip wrapping');
+  await button(page,'Open Our June').waitFor();
+  await page.locator('[data-art=moon][data-back=false]').first().waitFor();
   await phone.goto(new URL('/memory-books/gift',url).href);
   const input=phone.getByLabel('Wrapped book');
   await input.setInputFiles({name:'bad.dtgift',mimeType:'application/octet-stream',buffer:Buffer.from('[]')});
@@ -100,6 +143,7 @@ async function run(browser) {
   await input.setInputFiles(await file.path());
   await button(phone,'Untie the ribbon').waitFor();
   await phone.getByRole('heading',{name:'For Ari'}).waitFor();
+  await phone.locator('[data-pattern=pinstripe][data-ribbon=cotton]').waitFor();
   await snap(phone,'book-gift');
   await button(phone,'Untie the ribbon').tap();
   await phone.getByText('For all our summers.').waitFor();
@@ -108,10 +152,18 @@ async function run(browser) {
   assert.equal(await button(phone,'Open Studio ↗').count(),0);
   await phone.keyboard.press('Escape');
   await button(phone,'Open Our June').tap();
+  await phone.getByText(note,{exact:true}).first().waitFor();
+  await phone.getByText('By the shore',{exact:true}).first().waitFor();
+  await snap(phone,'book-first-page');
   await button(phone,'Next →').tap();
   await button(phone,'Play June').waitFor();
-  await phone.waitForFunction(()=>document.querySelector('[data-film] canvas')?.width===320);
+  await phone.waitForFunction(()=>{
+    const canvas=document.querySelector('[data-film] canvas');
+    return canvas?.width===320 && canvas.getContext('2d').getImageData(40,40,1,1).data[3]===255;
+  });
   await snap(phone,'book-sound');
+  await button(phone,'Play June').tap();
+  await phone.waitForFunction(()=>document.querySelector('audio[data-book-audio]')?.currentTime>.15);
   await button(phone,'Play Seaside').tap();
   await phone.waitForFunction(()=>document.querySelector('dialog video')?.currentTime>1);
   const duration=await phone.locator('dialog video').evaluate(el=>el.duration);
@@ -121,7 +173,7 @@ async function run(browser) {
   await button(phone,'Close gift').tap();
   await button(phone,'Choose gift file').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('Passed film poster and playback range, music card, waveform, gift export and phone unwrapping.');
+  console.log('Passed custom book, photo, wrapping, undo, trimmed poster, music and phone playback.');
 }
 
 (async()=>{

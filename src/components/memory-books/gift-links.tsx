@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react';
 import {withCloudUpload} from '@/lib/accounts/cloud-client';
 import {giftAddress,giftRequest,SignInRequired,type GiftList} from '@/lib/gift-links';
 import {prepareGift} from '@/lib/gift-media';
+import {defaultGift} from '@/lib/book-gift';
 import type {MemoryBookDocument} from '@/lib/memory-books';
 import shared from './memory-books.module.css';
 import s from './gift-file.module.css';
@@ -23,6 +24,9 @@ export function GiftLinks({book,onPreparing,expectedOwner}:{
   const [days,setDays]=useState(30);
   const [password,setPassword]=useState('');
   const [address,setAddress]=useState('');
+  const [published,setPublished]=useState<{address:string;wrapping:string}>();
+  const wrapping=JSON.stringify(book?.gift ?? defaultGift);
+  const changed=published?.address===address && published.wrapping!==wrapping;
   const [confirm,setConfirm]=useState('');
   const [attempt,setAttempt]=useState(0);
   const selected=library?.links.find(link=>giftAddress(link.token)===address);
@@ -57,8 +61,10 @@ export function GiftLinks({book,onPreparing,expectedOwner}:{
         const {owner}=library;
         const result=await withCloudUpload(owner,file,(transfer,parts)=>
           giftRequest<{token:string}>({action:'publish',transfer,parts,days,password},owner));
-        setAddress(giftAddress(result.token));
-        setNotice(password?'Link ready. Send the password separately.':'Link ready to share.');
+        const url=giftAddress(result.token);
+        setPublished({address:url,wrapping});
+        setAddress(url);
+        setNotice('');
         setPassword('');
         setAttempt(n=>n+1);
       } else {
@@ -83,9 +89,22 @@ export function GiftLinks({book,onPreparing,expectedOwner}:{
     finally {setBusy(false);}
   }
 
+  const fileOptions=book && <div className={s.file}>
+    <h3>{guest?'Send a wrapped file':'Give a file instead'}</h3>
+    <p>Send the .dtgift file with the <a target="_blank" rel="noopener" href="/memory-books/gift">reader address</a>. Anyone with the file can open it without a password. Files never expire.</p>
+    <button className={guest?shared.primary:undefined} disabled={busy} onClick={()=>prepare(false)}>Download wrapped book</button>
+    <button disabled={busy} onClick={async()=>{
+      const url=new URL('/memory-books/gift',location.origin).href;
+      try { await navigator.clipboard.writeText(url); setNotice('File reader address copied. Attach the file too.'); }
+      catch { setNotice(url); }
+    }}>Copy file reader address</button>
+  </div>;
   return <section id="gift-sharing" tabIndex={-1} className={s.send} aria-label="Gift sharing">
     {book && <h2>Give them a book</h2>}
     {guest ? <>
+      {fileOptions}
+      {notice && <p role="status">{notice}</p>}
+      {book && <h3 className={s.linkHeading}>Share by link</h3>}
       <p>Sign in to create and manage links. Your recipient can read without an account.</p>
       <a href="/login" target="_blank" rel="noopener">Sign in ↗</a>
       <button onClick={()=>{setGuest(false);setAttempt(n=>n+1);}}>I’ve signed in</button>
@@ -106,6 +125,8 @@ export function GiftLinks({book,onPreparing,expectedOwner}:{
       </form>}
     {address && <>
       {selected && <p><strong>{selected.title}</strong><br/>{selected.locked?'Password required':'Anyone with the link'} · {selected.expires?'Expires '+date(selected.expires):'No expiry'}</p>}
+      {changed ? <p role="status">This link still opens the previous wrapping. Prepare another link to share your changes.</p> :
+        selected && !notice && <p role="status">{selected.locked?'Link ready. Send the password separately.':'Link ready to share.'}</p>}
       <div className={s.address}>
       <input readOnly aria-label="Gift link" value={address} onFocus={ev=>ev.target.select()}/>
       <button className={shared.primary} onClick={()=>copy(address)}>Copy link</button>
@@ -113,7 +134,7 @@ export function GiftLinks({book,onPreparing,expectedOwner}:{
       </div>
       {book && <button disabled={busy} onClick={()=>{setAddress('');setNotice('');setPassword('');}}>Prepare another link</button>}
     </>}
-    {notice && <p role="status">{notice}</p>}
+    {!guest && notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
     {library && <details className={s.list} open={!book}>
       <summary>My active links ({library.links.length})</summary>
@@ -132,15 +153,6 @@ export function GiftLinks({book,onPreparing,expectedOwner}:{
         </>}
       </div>)}
     </details>}
-    {book && <div className={s.file}>
-      <h3>Give a file instead</h3>
-      <p>Send the .dtgift file with the <a target="_blank" rel="noopener" href="/memory-books/gift">file reader</a> address. Files have no password or expiry.</p>
-      <button disabled={busy} onClick={()=>prepare(false)}>Download wrapped book</button>
-      <button disabled={busy} onClick={async()=>{
-        const url=new URL('/memory-books/gift',location.origin).href;
-        try { await navigator.clipboard.writeText(url); setNotice('File reader address copied. Attach the file too.'); }
-        catch { setNotice(url); }
-      }}>Copy file reader address</button>
-    </div>}
+    {!guest && fileOptions}
   </section>;
 }

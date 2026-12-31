@@ -32,7 +32,7 @@ import s from './studio.module.css';
 import shared from './memory-books.module.css';
 
 type Tool = 'pages' | 'writing' | 'media' | 'photos' | 'surprises' | 'decorations' | 'draw' | 'paper' | 'templates' | 'layers' | 'book' | 'pan';
-// Retain the current edit session only across a read-only preview.
+// Retain the edit session across preview and gift wrapping.
 export type StudioSession = {
   pageId:string; history:StudioHistory; selectedIds:string[]; tool:Tool;
   collection:boolean; properties:boolean; film:boolean; zoom:number;
@@ -47,7 +47,7 @@ const tools: [Tool, string, string][] = [
 const handles = ['nw','n','ne','e','se','s','sw','w'];
 export function BookStudio({ inRoom = false, resume, book, onChange, status, onRead, onDone, onError, onCover, onGift, cloud, deskMode = false, surfaceMode = false }: {
   inRoom?: boolean; cloud: boolean; deskMode?: boolean; surfaceMode?: boolean; book: MemoryBookDocument; onChange: (book: MemoryBookDocument) => void; status: string; resume?:StudioSession; onRead: (pageIndex:number, session:StudioSession) => void; onDone: () => void; onError: (message: string) => void;
-  onCover?: () => void; onGift?: () => void;
+  onCover?: () => void; onGift?: (state:StudioSession) => void;
 }) {
   const [samples]=useState(()=>templateNames.map(name=>templatePage(name,'')));
   const editingKey = 'dt-editing:' + book.id;
@@ -211,7 +211,19 @@ export function BookStudio({ inRoom = false, resume, book, onChange, status, onR
     changePage({ ...page, elements: page.elements.map(v => v.id === e.id ? next : v) }, key);
   }
   function applySelection(patch: Partial<BookElement>, includeLocked = false) { changePage({ ...page, elements: page.elements.map(v => selectedIds.includes(v.id) && (includeLocked || !v.locked) ? { ...v, ...patch } : v) }); }
-  function restore(forward: boolean) { finish(true); const next = forward ? history.current.redo(latest.current) : history.current.undo(latest.current); if (next) { latest.current = next; onChange(next); setInline(null); setHistoryTick(v => v + 1); } }
+  function session(): StudioSession {
+    return {pageId:page.id,history:history.current,selectedIds,tool,collection,properties,film,zoom};
+  }
+  function restore(forward: boolean) {
+    finish(true);
+    const next = forward ? history.current.redo(latest.current) : history.current.undo(latest.current);
+    if (!next) return;
+    // Wrapping belongs to Gift Studio, outside the page editor's undo stack.
+    latest.current = {...next,gift:latest.current.gift};
+    onChange(latest.current);
+    setInline(null);
+    setHistoryTick(v => v + 1);
+  }
   function addElement(kind: ElementKind, patch: Partial<BookElement> = {}) {
     if (page.elements.length >= LIMITS.elements) { onError('This page supports 100 objects. Add another page to keep creating.'); return; }
     const object = { ...newElement(kind), ...patch };
@@ -508,10 +520,10 @@ export function BookStudio({ inRoom = false, resume, book, onChange, status, onR
         <button onClick={()=>{chooseTool('pan');if(options.current)options.current.open=false;}}>Zoom &amp; guides</button>
         <button onClick={()=>{setMultiSelect(v=>!v);if(options.current)options.current.open=false;}}>Select several</button>
         {onCover && <button onClick={onCover}>Cover Studio</button>}
-        {onGift && <button onClick={onGift}>Wrap as a gift</button>}
+        {onGift && <button onClick={()=>onGift(session())}>Wrap as a gift</button>}
         <button onClick={() => exportBook(latest.current)}>Export backup</button>
       </div>
-    </details>}<button className={shared.primary} aria-label={surfaceMode?undefined:"Preview"} onClick={()=>onRead(pageIndex,{pageId:page.id,history:history.current,selectedIds,tool,collection,properties,film,zoom})}>{surfaceMode ? "Physical preview ↗" : "Preview"}</button></header>
+    </details>}<button className={shared.primary} aria-label={surfaceMode?undefined:"Preview"} onClick={()=>onRead(pageIndex,session())}>{surfaceMode ? "Physical preview ↗" : "Preview"}</button></header>
     {inRoom && <div className={desk.closeup+' '+s.deskSurface} inert aria-hidden><div className={desk.tabletop}/></div>}
     <div data-drawer={collection||properties} className={`${s.workspace} ${collection ? s.withCollection : ''} ${properties ? s.withProperties : ''}`}>
       {surfaceMode && <nav className={s.rail} aria-label="Creative tools">{tools.filter(t=>!surfaceMode || !["templates","book","surprises","media"].includes(t[0])).map(([name,icon,label]) => <button key={name} title={label} aria-pressed={collection && tool === name} onClick={() => { setTool(name); if(matchMedia('(max-width:900px)').matches)setProperties(false); setCollection(tool !== name || !collection); setSearch(''); }}><b aria-hidden="true">{icon}</b><span>{label}</span></button>)}</nav>}
