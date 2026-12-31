@@ -8,8 +8,8 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | --- | --- |
 | Active work | **Keepsakes → Adventure Book** at `/memory-books` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
 | Previous milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |
-| Latest implementation | 21P · [Adventure Book gift links](src/components/memory-books/gift-links.tsx) with optional passwords, expiry and revocation. |
-| Next proposed task | Test a hosted gift from a verified sender on a second physical device, including Safari media playback. |
+| Latest verification | [Hosted gift rehearsal](tests/book-gifts.hosted.cjs) on deartomorrow.site at `d8498b3`. A verified fictional sender shared a wrapped book with three signed-out sessions. All three lost access on reload after revocation. Chrome desktop and phone emulation played the song and trimmed film. Windows WebKit failed the standalone media probe, so its playback check was skipped. |
+| Next proposed task | [Physical iPhone Safari playback and handoff](docs/VERCEL_STAGING.md#adventure-book-gift-rehearsal). The local wrapped-book test can save a synthetic `Our June.dtgift` in `STUDY_SHOTS` for an independent reader check. |
 | Sources | [Repository rules](AGENTS.md) · [Built features and verification](docs/PROGRESS.md) · [Local setup](README.md) |
 
 This file carries decisions between laptops and cloud tasks. It cannot carry a private conversation, browser library, local preview or uncommitted work. Check the current Git history for newer work. The milestone above is a reference point, never a reason to roll back a checkout. The founder's latest request determines the task.

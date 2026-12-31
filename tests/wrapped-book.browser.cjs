@@ -89,6 +89,8 @@ async function run(browser) {
   assert.equal(card.film.start,0);
   assert.equal(card.film.end,undefined);
   assert.ok(!Object.values(doc.clips).includes('data:video/mp4;base64,'+video.toString('base64')));
+  // Optional synthetic fixture for checking playback on a physical device.
+  if(process.env.STUDY_SHOTS)await file.saveAs(path.join(process.env.STUDY_SHOTS,'Our June.dtgift'));
   await snap(page,'book-sender');
   assert.match(file.suggestedFilename(),/\.dtgift$/);
   await phone.goto(new URL('/memory-books/gift',url).href);

@@ -54,6 +54,22 @@ Streaming is the Vercel-documented approach for larger responses. Test actual ga
 
 The locally supplied About recording is excluded from staging. A public recording requires a separately cleared asset.
 
+## Adventure Book gift rehearsal
+
+The [hosted test](../tests/book-gifts.hosted.cjs) uses one temporary, confirmed fictional account on the shared project. It signs in through the staging site, publishes synthetic audio and video as a password-protected gift, opens it in separate signed-out sessions and checks fresh visits after revocation. Cleanup removes only the sender created by this run and checks that its gift is unavailable. Do not interrupt the process during cleanup.
+
+Run from the repository root in PowerShell with the matching local Supabase configuration in `.env.local`, FFmpeg on PATH and Playwright with Chromium and WebKit installed. Set `STUDY_PLAYWRIGHT` or `STUDY_CHROME` if using non-default paths. The command requires the staging origin and project reference explicitly.
+
+```powershell
+$env:DT_TEST_GIFT_ORIGIN='https://deartomorrow.site'
+$env:DT_TEST_SUPABASE_HOSTED_REF='ryubhqpqfwuwrtyomsmz'
+node --env-file=.env.local tests/book-gifts.hosted.cjs
+```
+
+The test probes a standalone embedded MP4 before checking WebKit playback. If that probe fails, WebKit still checks the password, wrapping, navigation, layout and revocation. Record the media check as skipped. Desktop and touch Chrome playback remain mandatory.
+
+For a physical iPhone, open a fictional gift link in a signed-out Safari tab. Try a wrong password and then the right one. Untie the ribbon, turn a page, start the music and play the trimmed film. Check that the music stops, the cut ends at the intended frame and returning from the lock screen leaves the controls usable. Revoke the link on the sender device and reload on the phone. Record the device, iOS version and outcome without including the link or password.
+
 ## Historical readiness check · before staging configuration
 
 - Node 22, a clean locked npm install, Next.js 16.4.6, and the official Vercel Next.js adapter passed locally. The adapter packaged the private API and both auth callbacks. The CLI's local Windows symlink setup failed, so the adapter ran directly in an isolated fixture with fictional staging values.
