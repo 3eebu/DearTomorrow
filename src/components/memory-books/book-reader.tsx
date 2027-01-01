@@ -11,7 +11,7 @@ import { ReadingInteractions, SimpleSurprise } from './paper-surprise';
 import type { Interaction } from '@/lib/book-surprises';
 import { VoiceCard, VoicePlayer } from './voice-memory';
 import { profileBook } from '@/lib/book-perf';
-import { GiftActions, WrappedCover, useGiftPresentation } from './gift-presentation';
+import { GiftActions, GiftEnding, GiftGreeting, WrappedCover, useGiftPresentation } from './gift-presentation';
 import giftStyles from './gift-presentation.module.css';
 import s from './book-reader.module.css';
 import details from './binding.module.css';
@@ -34,6 +34,8 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
   const singleQuery=inline?'(max-width:820px),(max-aspect-ratio:6/5)':'(max-width:700px)';
   const atDesk=inline||!!desk;
   const gift = useGiftPresentation(startWrapped && !!book.gift, book.id);
+  const [finished,setFinished]=useState(false);
+  const presentation=gift.presented ? book.gift : undefined;
   const preview = previewPage !== undefined;
   const initiallyOpen = atDesk || preview;
   const atmosphere=useEnvironment(book.id,atDesk);
@@ -44,7 +46,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
   const [landed,setLanded]=useState(false);
   const opening=coverMotion||!!source&&!landed;
   const [index, setIndex] = useState(()=>previewPage ?? (atDesk?savedPageIndex(book):0)), [single, setSingle] = useState(()=>typeof window!=='undefined' && matchMedia(singleQuery).matches), [linear, setLinear] = useState(false);
-  const compact = inline || startWrapped || preview || single;
+  const compact = inline || !!presentation || preview || single;
   const [advancedAvailable, setAdvancedAvailable] = useState(true);
   const [turn, setTurn] = useState<Direction | null>(null);
   const [interactions, setInteractions] = useState<ReadonlyMap<string, Interaction>>(new Map());
@@ -57,6 +59,21 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
   const thickness = Math.max(2.2, book.pages.length * .22); // Visual stock allowance in CSS px, including scrapbook inserts.
   const commands = useRef({ next: () => {}, previous: () => {}, cancel: () => {} });
   const menu=useRef<HTMLDetailsElement>(null);
+  const phase=!presentation ? undefined : finished?'end':gift.wrapped?'parcel':linear?'text':opened?'reading':'cover';
+  const returnToEnd=useRef(false);
+  useLayoutEffect(()=>{
+    const root=scene.current;
+    if (!phase || !root) return;
+    const lastArticle=phase==='text' && returnToEnd.current;
+    returnToEnd.current=false;
+    const target=root.querySelector<HTMLElement>(lastArticle?'article:last-of-type h2':
+      phase==='cover'?'[data-binding-detail][aria-label]':phase==='reading'?'[aria-label="Adventure Book reading area"]':'h1');
+    if(target){
+      if(phase!=='cover')target.tabIndex=-1;
+      target.focus({preventScroll:true});
+    }
+    (lastArticle?target:root)?.scrollIntoView({block:'start',behavior:'instant'});
+  },[phase]);
   useLayoutEffect(()=>{if(inline&&!preparing)scene.current?.focus({preventScroll:true});},[inline,preparing]);
   useEffect(()=>{
     if(!compact||preparing)return;
@@ -153,7 +170,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     });
   }
   function start(direction: Direction, event?: PointerEvent<HTMLButtonElement>) {
-    if (!opened || opening || (direction === -1 ? index === 0 : index >= last)) return;
+    if (!opened || opening || finished || (direction === -1 ? index === 0 : index >= last)) return;
     if(settling.current && event)return;
     if(reduced.current && !event) {
       setIndex(i => clamp(i + direction * step, 0, last));
@@ -249,7 +266,23 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(direction); } if (e.key === 'Escape') commands.current.cancel(); }}><span aria-hidden="true">{direction === 1 ? '›' : '‹'}</span></button>;
   const soundControls = useRef<HTMLDivElement>(null);
   // Keep audio on the current page through a resize. Leaving the page stops its player on unmount.
-  const voiceScope = linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}` : 'closed-or-turning';
+  const voiceScope = finished ? 'finished' : linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}` : 'closed-or-turning';
+  function resumeGift(action:'first'|'replay'|'last') {
+    setFinished(false);
+    setBackPreview(false);
+    setIndex(action==='last'?last:0);
+    returnToEnd.current=action==='last';
+    if(action!=='last')setInteractions(new Map());
+    if(action==='replay'){
+      setLinear(false);
+      setOpened(false);
+      coverTarget.current=false;
+      openAmount.current=0;
+      gift.replay();
+    }
+  }
+  const finishGift=presentation && <button type="button" disabled={opening || turn!==null}
+    onClick={()=>setFinished(true)}>{presentation.closing?.trim()?'Last note':'Finish'} →</button>;
   function closeMenu(){
     if(!menu.current)return;
     menu.current.open=false;
@@ -306,7 +339,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
       if (updated.size > 500) updated.delete(updated.keys().next().value!);
       return updated;
     }),
-  }}><div className={`${s.reader} ${environment.world}`} data-book-desk data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) { event.preventDefault(); event.stopPropagation();
+  }}><div className={`${s.reader} ${environment.world}`} data-book-desk data-gift={phase} data-inline={inline} inert={preparing} aria-hidden={preparing||undefined} data-preparing={preparing} tabIndex={inline?-1:undefined} data-scene={environmentScene} ref={scene} onKeyDownCapture={event => { if (inline && event.key === 'Escape' && !(event.target as HTMLElement).closest('dialog')) { event.preventDefault(); event.stopPropagation();
       if (active.current) commands.current.cancel();
       else if (backPreview) setBackPreview(false);
       else if (menu.current?.open) {menu.current.open=false; menu.current.querySelector('summary')?.focus();}
@@ -317,10 +350,10 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
         menu.current.querySelector('summary')?.focus();
       }
     }}>
-      <button onClick={onExit}>{exitLabel}</button><span>{book.title}</span>
+      <button onClick={onExit}>{exitLabel}</button><span>{gift.wrapped?'':book.title}</span>
       {compact ? <>
         {inline && <button onClick={onDeskClose}>Close book</button>}
-        {!gift.wrapped &&
+        {!gift.wrapped && !finished &&
         <details className={s.readMenu} ref={menu}>
           <summary>Reading options</summary>
           <div>{tools}{back}{places}{chapters}
@@ -331,11 +364,10 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     </header>
     {environmentScene!=='study' && <ReadingAtmosphere scene={environmentScene} paused={atmosphere.paused}/>}
     {!compact && <>{places}{back}</>}
-    {gift.wrapped && <div className={giftStyles.greeting}>
-      <h1>{book.gift?.to ? 'For '+book.gift.to : book.gift?.tag || 'Something for you'}</h1>
-      {book.gift?.from && <p>From {book.gift.from}</p>}
-    </div>}
-    {gift.presented && !gift.wrapped && !opened && book.gift?.message && <p className={giftStyles.openingMessage} role="status">{book.gift.message}</p>}{linear ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{!e.clipId && e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,aspectRatio:(e.width*book.widthMm)/(e.height*book.heightMm)}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice?.style === 'folded' && <div style={{maxWidth:360,aspectRatio:'1/.45'}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{e.voice && e.voice.style !== 'folded' && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}</Area> : <>
+    {finished && presentation ? <GiftEnding title={book.title} gift={presentation}
+      read={()=>resumeGift('first')} replay={()=>resumeGift('replay')} back={()=>resumeGift('last')} canReplay={advancedAvailable}/> : <>
+    {presentation && !opened && <GiftGreeting gift={presentation} wrapped={gift.wrapped}/>}
+    {linear && !gift.wrapped ? <Area className={s.linearReader}><h1>{book.title}</h1>{book.dedication && <p>{book.dedication}</p>}{book.pages.map((page, i) => <article key={page.id}><h2>Page {i + 1}</h2>{page.elements.filter(e => !e.hidden).map(e => <div key={e.id}>{["shape", "sticker", "drawing"].includes(e.kind) && <div style={{ width: "min(100%, 400px)", aspectRatio: (e.width * book.widthMm) / (e.height * book.heightMm), containerType: "inline-size" }}><ElementContent element={e} book={book}/></div>}{!e.clipId && e.assetId && book.assets[e.assetId] && <img src={book.assets[e.assetId].data} alt={e.text || 'Personal memory'}/>}{e.clipId && <div style={{maxWidth:360,aspectRatio:(e.width*book.widthMm)/(e.height*book.heightMm)}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{!e.clipId && e.text && e.kind !== 'surprise' && <p style={{ whiteSpace: 'pre-wrap' }}>{e.text}</p>}{e.surprise && <SimpleSurprise element={e} book={book}/>} {e.voice?.style === 'folded' && <div style={{maxWidth:360,aspectRatio:'1/.45'}}><ElementContent pageId={page.id} element={e} book={book} interactive/></div>}{e.voice && e.voice.style !== 'folded' && <VoiceCard element={e} book={book} pageId={page.id} interactive linear/>}</div>)}</article>)}{finishGift && <div className={giftStyles.giftActions}>{finishGift}</div>}</Area> : <>
       <Area className={`${s.readStage} ${single ? s.singleStage : ''}`} aria-label="Adventure Book reading area">
         {environmentScene==='study' && desk}
         <div className={s.groundShadow} aria-hidden="true"/>
@@ -367,10 +399,20 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
         </div>
       </Area>
       <div className={s.listenRow}>
-      {gift.wrapped ? <GiftActions releasing={gift.releasing} unwrap={gift.unwrap} skip={gift.skip}/> : <div data-book-tools className={s.readControls}>{opened ? <><button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button><span aria-live="polite">{label}</span><button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button></> : <p>A story made to be opened. Tap the cover.</p>}</div>}
+      {gift.wrapped ? <GiftActions releasing={gift.releasing} unwrap={gift.unwrap} skip={gift.skip}/> :
+        presentation && !opened ? <div className={giftStyles.giftActions}>
+          <button onClick={()=>openCover(true)}>Open book →</button>
+        </div> : <div data-book-tools className={s.readControls}>
+          {opened ? <>
+            <button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button>
+            <span aria-live="polite">{label}</span>
+            {presentation && index>=last ? finishGift : <button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button>}
+          </> : <p>A story made to be opened. Tap the cover.</p>}
+        </div>}
       <div ref={soundControls} className={s.soundSlot}/>
       </div>
       {opened && !compact && <footer className={s.readerFoot}><button onClick={() => openCover(false)}>Close book</button>{chapters}<small>Drag a page edge · Arrow keys to turn · Escape to let go</small></footer>}
+    </>}
     </>}
   </div></ReadingInteractions.Provider></VoicePlayer>;
 }

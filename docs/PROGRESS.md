@@ -4,6 +4,12 @@ Updated 31 December 2026. This page tracks implementation and verification by en
 
 ## Implemented in the application
 
+### 21T · Opening a gifted Adventure Book
+
+Gift Studio, .dtgift files and links share the same opening. The title stays off the header until the ribbon comes off. Recipients can skip the animation or open the full text of a long greeting. Gift Studio accepts an optional closing note of up to 1,000 characters. The final page leads to that note or a simple ending for gifts without one. Recipients can reread the book, return to the final page or replay the wrapping. Simple reading also offers the ending.
+
+The [file rehearsal](../tests/wrapped-book.browser.cjs) checks reading modes and replay. The [link rehearsal](../tests/book-gifts.browser.cjs) exercises the route with local database fixtures, including long greetings, closing notes, stopping music, expiry and revocation.
+
 ### 21S · Adventure Book templates
 
 Choose **Browse templates** when creating a book to preview Anniversary, Birthday, Long distance, Travel or Personal memories. Each edition includes an illustrated binding, four photo pages and three letters. The desk offers writing prompts. Creative Studio can edit the headings and stationery as individual objects. Wrapped copies omit the prompts.

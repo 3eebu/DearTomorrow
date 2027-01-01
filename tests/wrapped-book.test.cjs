@@ -8,6 +8,16 @@ const { newSurprise } = load('./book-surprises');
 
 const make=()=>createBook('Us',180,240,'#643e4a','linen',false);
 const wav=voiceWav(new Float32Array(320),'Tune');
+test('closing notes are optional, bounded and independent of the opening message',()=>{
+  const gift=wrapBook(make());
+  assert.equal(unwrapBook(gift).gift.closing,undefined);
+  const withNote=closing=>({...gift,book:{...gift.book,gift:{...gift.book.gift,message:'Welcome',closing}}});
+  const book=unwrapBook(withNote('x'.repeat(1000)));
+  const copy=unwrapBook(JSON.parse(JSON.stringify(wrapBook(book))));
+  assert.equal(copy.gift.message,'Welcome');
+  assert.equal(copy.gift.closing,'x'.repeat(1000));
+  for(const bad of [null,[],123,'x'.repeat(1001)])assert.throws(()=>unwrapBook(withNote(bad)));
+});
 test('gift is a separate snapshot and includes deliberate surprises but no hidden layers or template assets',()=>{
   const book=make();
   const page=book.pages[1];

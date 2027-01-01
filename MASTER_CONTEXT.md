@@ -7,7 +7,8 @@ Dear Tomorrow is a place to write letters, make books and keep memories for some
 | | Handoff |
 | --- | --- |
 | Active work | **Keepsakes → Adventure Book** at `/memory-books` on [`codex/22b-journeys-globe`](https://github.com/3eebu/DearTomorrow/tree/codex/22b-journeys-globe) |
-| Current milestone | **21S · Adventure Book templates**. Create a book → Browse templates. Five illustrated editions with seven editable pages each. [Template model](src/lib/adventure-templates.ts) · [Browser rehearsal](tests/adventure-templates.browser.cjs) |
+| Current milestone | **21T · Opening a gifted Adventure Book**. Untie the bow to reveal the cover. Gift Studio can add an optional closing note. After the final page, read again, replay the wrapping or return to that page. [File rehearsal](tests/wrapped-book.browser.cjs) · [Link rehearsal](tests/book-gifts.browser.cjs) |
+| Book templates | **21S**. Create a book → Browse templates. Five illustrated editions with seven editable pages each. [Template model](src/lib/adventure-templates.ts) · [Browser rehearsal](tests/adventure-templates.browser.cjs) |
 | Gift handoff | **21R**. Returning from wrapping keeps the edit session. Preview keeps the link settings and warns when a newly published link has older wrapping. [Wrapped file](tests/wrapped-book.browser.cjs) · [Link flow](tests/book-gifts.browser.cjs) |
 | Studio and reader | **21Q**. Preview opens at the edited page. Back to Studio restores the editing page, tool, selection, zoom and undo history for this session. [Chrome regression check](tests/study-preview.browser.cjs) |
 | Journey Letters milestone | [22J · Restoring shared Journey Letters](https://github.com/3eebu/DearTomorrow/commit/00ef44980d55ac7984d01290b25962642f6a2dea) |

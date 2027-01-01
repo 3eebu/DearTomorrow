@@ -262,6 +262,28 @@
   .reader[data-inline=true] .soundSlot {top:48px;left:auto;right:8px}
 }
 .listenRow {display:contents}
+.reader[data-gift] {scroll-margin-block-start:var(--dt-header-height,64px)}
+.reader[data-gift] :is(h1,h2,.readStage):focus {outline:none}
+.reader[data-gift] h2 {scroll-margin-top:calc(var(--dt-header-height,64px) + 18px)}
+.reader[data-gift] .readStage {
+  --space:calc(100svh - var(--dt-header-height,64px) - 122px - clamp(68px,10dvh,100px));
+}
+.reader:is([data-gift=parcel],[data-gift=cover]) .readStage {
+  min-height:max(215px,var(--space));padding-block:24px 32px;
+}
+.reader[data-gift] .readStage .physicalBook {
+  width:min(100%,1050px,calc(max(155px,var(--space) - 64px) * var(--ratio) * 2));
+}
+.reader[data-gift] .singleStage .physicalBook {
+  width:min(100%,550px,calc(max(155px,var(--space) - 64px) * var(--ratio)));
+}
+.reader[data-gift=reading] .readControls button {white-space:nowrap}
+.reader[data-gift=reading] .readControls span {text-align:center}
+.reader[data-gift=reading] .readStage {min-height:max(225px,calc(100svh - var(--dt-header-height,64px) - 146px))}
+@media(prefers-reduced-motion:no-preference) {
+  .reader[data-gift=reading] .readStage:has(.opening.bookOpened) {animation:liftGift .64s ease-out}
+  @keyframes liftGift {from{translate:0 calc(clamp(68px,10dvh,100px) / 2 + 8px)}}
+}
 .reader[data-inline=false] .soundSlot section:has(p) {flex-wrap:wrap}
 .reader[data-inline=false] .soundSlot section p {position:static;flex:0 0 100%;box-shadow:none;padding:8px 4px}
 @media(min-width:900px) {

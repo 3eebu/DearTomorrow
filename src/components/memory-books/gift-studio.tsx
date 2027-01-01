@@ -57,6 +57,9 @@ export function GiftStudio({ book, onChange, onDone, status, exitLabel = '← Li
             <input maxLength={key === 'tag' ? 60 : 80} value={gift[key]} onChange={event => update({ [key]: event.target.value })}/>
           </label>)}
           <label>Opening message<textarea maxLength={1000} value={gift.message} onChange={event => update({ message: event.target.value })}/></label>
+          <label>Closing note (optional)<textarea maxLength={1000} value={gift.closing ?? ''}
+            placeholder="A few words for after the last page…"
+            onChange={event => update({ closing: event.target.value || undefined })}/></label>
         </fieldset>
         <GiftLinks book={book} expectedOwner={owner} onPreparing={setPreparing}/>
       </main>
