@@ -69,6 +69,27 @@ async function check(browser,width,height,index){
   await snap('spread');
   if(!await label('Write a memory on page 3').isVisible())await click('Next page');
   await label('Write a memory on page 3').fill('One more story.');
+  await click('Next page');
+  await label('Write a memory on page 4').fill('A fourth day.');
+  await click('Read my book →');
+  const position=n=>page.getByText('Page '+n+' of 7',{exact:true}).waitFor();
+  await position(width<=700?'4':'4–5');
+  // Crossing the breakpoint must not replace page 4 with the right page.
+  await page.setViewportSize({width:width<=700?1100:390,height:844});
+  await position(width<=700?'4–5':'4');
+  await page.setViewportSize({width,height});
+  await position(width<=700?'4':'4–5');
+  await click('Next →');
+  if(width<=700){await click('Next →');await click('Next →');}
+  await position(width<=700?'7':'6–7');
+  await snap('finish');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click('Wrap as a gift');
+  await label('Closing note (optional)').fill('Until the next trip.');
+  await click('← Back to writing');
+  assert.equal(await label('Write a memory on page 4').inputValue(),'A fourth day.');
+  await click('Previous page');
+  await label('Write a memory on page 3').focus();
   await click('Creative Studio');
   await page.locator('[data-current-page="3"]').waitFor();
   await click('Preview');
@@ -84,6 +105,7 @@ async function check(browser,width,height,index){
   await click('Download wrapped book');
   const {book}=JSON.parse(require('node:fs').readFileSync(await (await download).path(),'utf8'));
   assert.equal(book.pages.length,7);
+  assert.equal(book.gift.closing,'Until the next trip.');
   assert.equal(book.cover.design.illustration,theme.art);
   assert.ok(book.pages[0].elements.some(e=>e.assetId && book.assets[e.assetId]));
   assert.ok(book.pages[0].elements.some(e=>e.text==='This is our day.'));

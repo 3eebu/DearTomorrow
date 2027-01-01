@@ -4,7 +4,8 @@ import { StationeryConfirm, StationeryDialog } from '@/components/stationery-dia
 import {cloudBooks} from '@/lib/accounts/cloud-client';
 import type {CloudScope} from '@/lib/accounts/documents';
 import { LIMITS, uid, validateBook, type MemoryBookDocument } from '@/lib/memory-books';
-import { exportBook, loadLibrary, saveLibrary } from '@/lib/memory-book-storage';
+import { exportBook } from '@/lib/memory-book-storage';
+import { guestBooks } from '@/lib/guest-books';
 import { bookShelfEntry, type BookShelfEntry } from '@/lib/book-shelf';
 import { WritingDesk } from './writing-desk';
 import type { ClosedBook } from './desk-opening';
@@ -23,20 +24,10 @@ import { LibraryCatalogue, initialFilters, type LibraryAction } from './library-
 import { ReadingDesk, useLight } from './study/lighting';
 import s from './memory-books.module.css';
 
-function fullBook(entry:BookShelfEntry) {
-  if(!entry.document)throw new Error('This book could not be opened.');
-  return entry.document;
-}
-const localBooks = {
-  loadLibrary:async()=>(await loadLibrary()).map(bookShelfEntry),
-  loadBook:async(entry:BookShelfEntry)=>fullBook(entry),
-  saveLibrary:(next:BookShelfEntry[],previous:BookShelfEntry[])=>saveLibrary(next.map(fullBook),previous.map(fullBook)),
-};
-
 export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:string}={}) {
   const {room,update:updateRoom,issue}=useStudy(scope?.owner??'guest');
   const [destination,setDestination]=useState('shelf');
-  const store=useMemo(()=>scope?cloudBooks(scope):localBooks,[scope]);
+  const store=useMemo<ReturnType<typeof cloudBooks> & {close?:()=>void}>(()=>scope?cloudBooks(scope):guestBooks(),[scope]);
   const savedLabel=scope?'Saved to My Space':'Saved on this device';
   const [books, setBooks] = useState<BookShelfEntry[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -78,7 +69,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   },[studyDialog]);
   const [example, setExample] = useState<MemoryBookDocument>();
   const [exampleLoading, setExampleLoading] = useState(false);
-  const [fromStudio, setFromStudio] = useState(false);
+  const [returnMode,setReturnMode]=useState<'studio'|'writing'|'library'>('library');
   const [filters,filter]=useState(initialFilters);
   const [locateId,setLocateId]=useState<string>();
   const revision = useRef(0);
@@ -88,6 +79,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const savedBooks = useRef<BookShelfEntry[]>([]);
   const saveQueue = useRef(Promise.resolve());
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const mountedStore=useRef<typeof store | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const save = useCallback(() => {
     clearTimeout(saveTimer.current);
@@ -112,6 +104,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     return () => { cancelled = true; };
   }, [store,savedLabel]);
   useEffect(() => {
+    mountedStore.current=store;
     const leave = (event: BeforeUnloadEvent) => {
       if (revision.current === savedRevision.current) return;
       save();
@@ -126,9 +119,14 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
       window.removeEventListener('beforeunload', leave);
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', save);
-      clearTimeout(saveTimer.current);
+      // Client-side navigation can unmount the desk before the debounce expires.
+      save();
+      mountedStore.current=null;
+      void saveQueue.current.then(()=>{
+        if(mountedStore.current!==store) store.close?.();
+      });
     };
-  }, [save]);
+  }, [save,store]);
   function change(next: (current: BookShelfEntry[]) => BookShelfEntry[]) {
     drafts.current = next(drafts.current);
     revision.current++;
@@ -157,7 +155,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     if ((next==='read'||next==='studio') && !book.archived) updateRoom({lastBook:book.id});
     setActiveId(book.id);
     setOpenedBook(book);
-    setFromStudio(false);
+    setReturnMode('library');
     if (status !== 'Unable to save') setNotice('');
     go(next==='studio' && book.bookmaking?.desk?'writing':next);
   }
@@ -240,7 +238,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
   const writing=creating?prepared:active;
   const creation=room && (creating||mode==='writing'||mode==='studio') && <>
     {active && mode === 'studio' && <BookStudio key={active.id} inRoom={!room.simple} book={active} onChange={update} status={status} cloud={!!scope} deskMode={deskTools}
-      onCover={() => { setFromStudio(true); go('cover'); }} onGift={state=>{setSession(state);setFromStudio(true);go('gift');}}
+      onCover={() => { setReturnMode('studio'); go('cover'); }} onGift={state=>{setSession(state);setReturnMode('studio');go('gift');}}
       resume={session} onRead={(index,state)=>{setSession(state);setPreviewPage(index);go('read');}} onDone={() => go(deskTools?'writing':'library')} onError={setNotice}/>}
     {(creating||coverStart) && <CreateBook prepare={setPrepared} handingOff={!!coverStart} simple={room.simple} paused={room.paused}
     tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} onClose={cancelCreation} onCreate={(book,from)=>{
@@ -252,7 +250,7 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
     }}/>}
     {mode!=='studio' && writing && <WritingDesk key={writing.id} preparing={creating} book={writing} from={coverStart} opened={finishOpening} simple={room.simple} paused={room.paused}
         tea={room.tea} pour={()=>updateRoom({tea:!room.tea})} status={status} change={update} error={setNotice}
-        tools={()=>{setDeskTools(true);go('studio');}} read={()=>go('read')} leave={()=>go('library')}/>}
+        tools={()=>{setDeskTools(true);go('studio');}} read={index=>{setPreviewPage(index);go('read');}} leave={()=>go('library')}/>}
   </>;
   return <div className={s.app} style={inStudy?{minHeight:0}:undefined}>
     <FrameProbe/>
@@ -275,13 +273,15 @@ export function BookLibrary({scope,displayName}:{scope?:CloudScope;displayName?:
       create={()=>begin()} example={browseExample} guide={()=>setGuide(true)}
       importBackup={()=>importRef.current?.click()} cloud={!!scope} loaded={loaded} opening={opening||exampleLoading}
       loadMs={profileBook()?loadMs:undefined} issue={issue} loadError={loadError} status={status}/>}
-    {active && mode === 'read' && <BookReader key={active.id} book={active} desk={desk} previewPage={studioPreview?previewPage:undefined} exitLabel={studioPreview?'← Back to Studio':readingFromDesk?'← Back to writing':undefined}
+    {active && mode === 'read' && <BookReader key={active.id} book={active} desk={desk} previewPage={studioPreview||readingFromDesk?previewPage:undefined} exitLabel={studioPreview?'← Back to Studio':readingFromDesk?'← Back to writing':undefined}
+      onWrap={readingFromDesk?()=>{setReturnMode('writing');go('gift');window.scrollTo({top:0,behavior:'instant'});}:undefined}
       onEdit={studioPreview?undefined:() => {if(readingFromDesk)setDeskTools(true);go('studio');}} onExit={() => go(studioPreview?'studio':readingFromDesk?'writing':'library')}/>}
     {active && mode === 'cover' && <CoverStudio book={active} onChange={update} status={status} cloud={!!scope}
-      exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')} onError={setNotice}/>}
+      exitLabel={returnMode==='studio' ? '← Studio' : undefined} onDone={() => go(returnMode)} onError={setNotice}/>}
     {active && mode === 'organize' && <ChapterOrganizer book={active} onChange={update} onDone={() => go('library')} onError={setNotice}/>}
     {active && mode === 'gift' && <GiftStudio book={active} onChange={update} status={status} owner={scope?.owner}
-      exitLabel={fromStudio ? '← Studio' : undefined} onDone={() => go(fromStudio ? 'studio' : 'library')}/>}
+      exitLabel={returnMode==='studio'?'← Studio':returnMode==='writing'?'← Back to writing':undefined}
+      onDone={()=>{go(returnMode);if(returnMode==='writing')window.scrollTo({top:0,behavior:'instant'});}}/>}
     {example && mode === 'example' && <BookReader book={example} desk={desk} editLabel="Make an editable copy ↗" onExit={() => go('library')} onEdit={()=>copyExample(example)}/>}
     {notice && <div className={s.toast} role="alert"><span>{notice}</span><button onClick={() => setNotice('')}>Dismiss</button>{status === 'Unable to save' && <><button onClick={save}>Retry saving</button>{active && <button onClick={() => exportBook(active)}>Export current book</button>}</>}</div>}
     <input hidden ref={importRef} type="file" accept=".json,application/json" onChange={async event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; try { if (file.size > LIMITS.projectBytes) throw new Error('Choose a project smaller than 30 MB.'); const book = structuredClone(validateBook(JSON.parse(await file.text()))); book.id = uid(); book.title = (book.title + ' — imported').slice(0, 120); book.archived = false; book.createdAt = book.updatedAt = new Date().toISOString(); add(book); } catch (error) { setNotice(error instanceof Error ? error.message : 'Unable to import this project.'); } }}/>
@@ -305,8 +305,8 @@ function BookGuide({ onClose, onExample, onCreate }: { onClose: () => void; onEx
     <ol>
       <li><strong>Give it a shape.</strong> Name the book and choose a shape. Page options lets you set an exact size or start with blank pages.</li>
       <li><strong>Make the cover yours.</strong> Choose Design cover for colour and fabric. Choose Open my book to save it and begin writing.</li>
-      <li><strong>Start with one memory.</strong> Tap the photo frame or write on the page. More tools opens Studio for detailed edits.</li>
-      <li><strong>Turn the page.</strong> Choose Add page to keep going, then Read my book to open the finished cover.</li>
+      <li><strong>Start with one memory.</strong> Tap the photo frame or write on the page. Choose Creative Studio for detailed edits.</li>
+      <li><strong>Turn the page.</strong> Choose Add page to keep going, then Read my book to preview the current page.</li>
     </ol>
     <div className={s.dialogActions}><button className="dt-tactile-secondary" onClick={onExample}>Explore the example</button>{onCreate &&
       <button className="dt-tactile-primary" onClick={onCreate}>Make a book ↗</button>}</div>

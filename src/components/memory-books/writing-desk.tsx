@@ -18,7 +18,7 @@ type Props={
   preparing:boolean;
   book:MemoryBookDocument; from?:ClosedBook; opened:()=>void; status:string; simple:boolean; paused:boolean; tea:boolean;
   pour:()=>void; change:(next:MemoryBookDocument)=>void; error:(message:string)=>void;
-  leave:()=>void; tools:()=>void; read:()=>void;
+  leave:()=>void; tools:()=>void; read:(index:number)=>void;
 };
 const narrow='(max-width:970px), (max-aspect-ratio:6/5)';
 const reduce='(prefers-reduced-motion:reduce)';
@@ -185,7 +185,7 @@ export function WritingDesk({book,preparing,from,opened,status,simple,paused,tea
         Creative Studio
       </button>
       <button className={s.add} disabled={!!turn} onClick={add} aria-label="Add page">＋ Add page</button>
-      <button className={s.read} onClick={()=>navigate(read)}>Read my book →</button>
+      <button className={s.read} onClick={()=>navigate(()=>read(Math.max(0,number-1)))}>Read my book →</button>
     </div>
   </section></VoicePlayer>;
 }

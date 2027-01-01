@@ -4,6 +4,14 @@ Updated 31 December 2026. This page tracks implementation and verification by en
 
 ## Implemented in the application
 
+### 21U · Adventure Book quality and performance
+
+**Read my book** previews the edited page in both libraries. Switching between single pages and spreads preserves the selected page. The author's desk preview offers **Wrap as a gift** in Reading options and on the final page. Closing the wrapper restores the writing desk.
+
+Guest books use a dedicated worker to validate and write the shelf. The editor sends edited documents and references to unchanged books. The worker still holds a shelf snapshot and writes the whole library in the existing IndexedDB format. Browsers without worker support use the original local path. Cloud storage is unchanged. Leaving the editor through site navigation queues pending edits before cleanup.
+
+In one local Chrome production-build comparison, four text edits with eight other 3 MiB books caused five main-thread tasks of at least 50 ms before the change (longest 157 ms) and zero afterwards. This measures blocking during the edits, not frame rate or total time to durable storage. The [autosave rehearsal](../tests/book-autosave.browser.cjs) logs timing, checks which books cross the worker boundary and exercises stale-tab protection. The [template rehearsal](../tests/adventure-templates.browser.cjs) covers the change of screen width, preview, wrapping, return to writing and gift export.
+
 ### 21T · Opening a gifted Adventure Book
 
 Gift Studio, .dtgift files and links share the same opening. The title stays off the header until the ribbon comes off. Recipients can skip the animation or open the full text of a long greeting. Gift Studio accepts an optional closing note of up to 1,000 characters. The final page leads to that note or a simple ending for gifts without one. Recipients can reread the book, return to the final page or replay the wrapping. Simple reading also offers the ending.

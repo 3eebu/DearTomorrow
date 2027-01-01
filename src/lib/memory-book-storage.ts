@@ -44,22 +44,25 @@ export async function saveLibrary(books: MemoryBookDocument[], expected?: Memory
       const tx = db.transaction('library', 'readwrite');
       const store = tx.objectStore('library');
       const version = store.get('revision');
-      const stored = store.get('books');
       let next = 0;
       let conflict = false;
+      function write() {
+        store.put(books, 'books');
+        store.put(next, 'revision');
+      }
       version.onsuccess = () => {
         const previous = typeof version.result === 'number' ? version.result : 0;
-        if (loadedRevision === null || loadedRevision !== previous) {
-          // A development module reload can lose the in-memory revision. Only
-          // recover it when the caller's last saved snapshot still matches disk.
-          if (!expected || JSON.stringify(stored.result ?? []) !== JSON.stringify(expected)) { conflict = true; tx.abort(); return; }
-        }
         next = previous + 1;
-        store.put(books, 'books'); store.put(next, 'revision');
+        if (loadedRevision === previous) { write(); return; }
+        // Read the full shelf only when recovering a lost revision or resolving
+        // a potential conflict. Compare and write in the same transaction.
+        if (!expected) { conflict = true; tx.abort(); return; }
+        const stored = store.get('books');
+        stored.onsuccess = () => {
+          if (JSON.stringify(stored.result ?? []) !== JSON.stringify(expected)) { conflict = true; tx.abort(); return; }
+          write();
+        };
       };
-      // Both requests finish in order; make the comparison after reading books.
-      stored.onsuccess = version.onsuccess;
-      version.onsuccess = null;
       tx.oncomplete = () => { loadedRevision = next; resolve(); };
       tx.onabort = () => reject(new Error(conflict ? 'Another tab changed this library. Export your current book, then reload before editing again. Neither version was overwritten.' : 'Unable to save on this device. Storage may be full. Export a backup before leaving.'));
       tx.onerror = () => reject(new Error('Unable to save on this device. Export a backup before leaving.'));

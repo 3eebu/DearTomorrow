@@ -125,6 +125,18 @@ test('local saving completes only after the transaction commits and reload resto
   const book=make();await h.api.saveLibrary([book]);assert.equal(h.get('books')[0].id,book.id);
   const restored=await h.api.loadLibrary();assert.equal(restored[0].title,book.title);
 });
+test('a lost revision recovers only when the expected shelf still matches disk',async()=>{
+  const h=storageHarness();
+  await h.api.loadLibrary();
+  const before=make(),after={...before,title:'Next chapter'};
+  await h.api.saveLibrary([before]);
+  h.externalRevision();
+  await h.api.saveLibrary([after],[before]);
+  assert.equal(h.get('books')[0].title,after.title);
+  h.externalRevision();
+  await assert.rejects(h.api.saveLibrary([],[before]),/Another tab/);
+  assert.equal(h.get('books')[0].title,after.title);
+});
 test('an aborted storage transaction rejects without claiming or storing a save',async()=>{
   const h=storageHarness(true);await h.api.loadLibrary();await assert.rejects(h.api.saveLibrary([make()]),/Unable to save/);assert.equal(h.get('books'),undefined);
 });

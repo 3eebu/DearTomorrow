@@ -24,7 +24,8 @@ import making from './bookmaking.module.css';
 import environment from './reader-environment.module.css';
 type Direction = 1 | -1;
 type Gesture = { x: number; y: number; last: number; time: number; velocity: number; width: number; height: number; initial: number; corner: number; moved: boolean };
-export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '← Library', editLabel = 'Open Studio ↗', startWrapped = false, desk, source, preparing=false, onDeskClose, pauseMotion = false }: {
+export function BookReader({ book, previewPage, onEdit, onWrap, onExit, exitLabel = '← Library', editLabel = 'Open Studio ↗', startWrapped = false, desk, source, preparing=false, onDeskClose, pauseMotion = false }: {
+  onWrap?:()=>void;
   book: MemoryBookDocument; onEdit?: () => void; onExit: () => void; exitLabel?: string; editLabel?: string;
   previewPage?: number; startWrapped?: boolean; desk?: React.ReactNode; source?:ClosedBook; preparing?:boolean; onDeskClose?:()=>void; pauseMotion?:boolean;
 }) {
@@ -45,7 +46,12 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
   const [opened, setOpened] = useState(initiallyOpen), [coverMotion, setOpening] = useState(false);
   const [landed,setLanded]=useState(false);
   const opening=coverMotion||!!source&&!landed;
-  const [index, setIndex] = useState(()=>previewPage ?? (atDesk?savedPageIndex(book):0)), [single, setSingle] = useState(()=>typeof window!=='undefined' && matchMedia(singleQuery).matches), [linear, setLinear] = useState(false);
+  // A spread is addressed by its right edge. Keep the actual page separately
+  // so opening the left page on a phone survives a trip through landscape.
+  const [pageIndex,setPageIndex]=useState(()=>previewPage ?? (atDesk?savedPageIndex(book):0));
+  const [single,setSingle]=useState(()=>typeof window!=='undefined' && matchMedia(singleQuery).matches);
+  const [linear,setLinear]=useState(false);
+  const index=single?pageIndex:Math.ceil(pageIndex/2)*2;
   const compact = inline || !!presentation || preview || single;
   const [advancedAvailable, setAdvancedAvailable] = useState(true);
   const [turn, setTurn] = useState<Direction | null>(null);
@@ -101,7 +107,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     const resize = () => {
       settling.current=false;
       cancelAnimationFrame(frame.current); active.current = null; drag.current = null; queued.current = null; setTurn(null);
-      setSingle(media.matches); setIndex(i => media.matches ? Math.min(i, book.pages.length - 1) : Math.ceil(i / 2) * 2);
+      setSingle(media.matches);
     };
     const preference = () => {
       reduced.current = pauseMotion || motion.matches;
@@ -137,6 +143,13 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     }
   }, [turn, single]);
 
+  function advance(direction:Direction) {
+    setPageIndex(current=>{
+      const cursor=single?current:Math.ceil(current/2)*2;
+      const next=clamp(cursor+direction*step,0,last);
+      return single?next:Math.max(0,next-1);
+    });
+  }
   function finish(complete: boolean) {
     // Development-only measurements describe actual animation callbacks, not a claimed FPS target.
     if (profileBook() && volume.current) {
@@ -148,7 +161,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     }
     settling.current=false;
     const direction = active.current;
-    if (direction && complete) setIndex(i => clamp(i + direction * step, 0, last));
+    if (direction && complete) advance(direction);
     else stacks(index);
     active.current = null; drag.current = null; setTurn(null);
   }
@@ -173,7 +186,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     if (!opened || opening || finished || (direction === -1 ? index === 0 : index >= last)) return;
     if(settling.current && event)return;
     if(reduced.current && !event) {
-      setIndex(i => clamp(i + direction * step, 0, last));
+      advance(direction);
       return;
     }
     if (active.current && !event) { queued.current = direction; return; }
@@ -231,7 +244,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
       volume.current?.style.setProperty('--open', String(amount));
       volume.current?.style.setProperty('--cover-shadow', String(Math.sin(Math.PI * amount)));
       if (t < 1) coverFrame.current = requestAnimationFrame(tick);
-      else { setOpening(false); if (!next) setIndex(0); }
+      else { setOpening(false); if (!next) setPageIndex(0); }
     };
     coverFrame.current = requestAnimationFrame(tick);
   }
@@ -256,7 +269,7 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     const target = book.pages.findIndex(page => page.id === id);
     if (target < 0 || opening || turn !== null || linear || gift.wrapped) return;
     if (!opened) openCover(true);
-    setIndex(single ? target : Math.ceil(target / 2) * 2);
+    setPageIndex(target);
   }
   const label = visible.length ? `Page ${visible.map(i => i + 1).join('–')} of ${book.pages.length}` : `End of ${book.pages.length} pages`;
   const edge = (direction: Direction) => <button type="button" className={`${s.turnEdge} ${direction === 1 ? s.nextEdge : s.previousEdge}`} disabled={direction === 1 ? index >= last : index === 0}
@@ -266,11 +279,11 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
     onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(direction); } if (e.key === 'Escape') commands.current.cancel(); }}><span aria-hidden="true">{direction === 1 ? '›' : '‹'}</span></button>;
   const soundControls = useRef<HTMLDivElement>(null);
   // Keep audio on the current page through a resize. Leaving the page stops its player on unmount.
-  const voiceScope = finished ? 'finished' : linear ? 'simple' : opened && !opening && turn === null ? `spread:${index}` : 'closed-or-turning';
+  const voiceScope = finished ? 'finished' : linear ? 'simple' : opened && !opening && turn === null ? `page:${pageIndex}` : 'closed-or-turning';
   function resumeGift(action:'first'|'replay'|'last') {
     setFinished(false);
     setBackPreview(false);
-    setIndex(action==='last'?last:0);
+    setPageIndex(action==='last'?book.pages.length-1:0);
     returnToEnd.current=action==='last';
     if(action!=='last')setInteractions(new Map());
     if(action==='replay'){
@@ -321,12 +334,13 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
       <button onClick={()=>{setBackPreview(false);gift.replay();}}>{gift.presented?'Replay gift opening':'Present wrapped'}</button>}
     <button disabled={gift.wrapped} aria-pressed={backPreview} onClick={()=>setBackPreview(v=>!v)}>Back cover</button>
     {onEdit && <button onClick={onEdit}>{editLabel}</button>}
+    {onWrap && !presentation && (linear || !opened || index<last) && <button onClick={onWrap}>Wrap as a gift</button>}
   </div>;
   const back=backPreview && <div className={making.backPreview+' '+s.previewBack} style={{aspectRatio:book.widthMm/book.heightMm}}>
     <BookSurface book={book} surface="back"/>
   </div>;
   const places=<>
-    {!preparing && !linear && !gift.wrapped && <ReaderPlaces book={book} pageId={opened?book.pages[visible[0]]?.id:undefined}
+    {!preparing && !linear && !gift.wrapped && <ReaderPlaces book={book} pageId={opened?book.pages[pageIndex]?.id:undefined}
       onJump={id=>{jumpToPage(id);closeMenu();}}/>}
     <ReaderEnvironment {...atmosphere} desk={atDesk}/>
   </>;
@@ -406,7 +420,9 @@ export function BookReader({ book, previewPage, onEdit, onExit, exitLabel = '←
           {opened ? <>
             <button disabled={index === 0 || opening} onClick={() => start(-1)}>← Previous</button>
             <span aria-live="polite">{label}</span>
-            {presentation && index>=last ? finishGift : <button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button>}
+            {index>=last && presentation ? finishGift : index>=last && onWrap ?
+              <button disabled={opening || turn!==null} onClick={onWrap}>Wrap as a gift</button> :
+              <button disabled={index >= last || opening} onClick={() => start(1)}>Next →</button>}
           </> : <p>A story made to be opened. Tap the cover.</p>}
         </div>}
       <div ref={soundControls} className={s.soundSlot}/>
